@@ -1,19 +1,13 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { AddScheduleEntryForm } from "./add-schedule-entry-form";
-import { ScheduleEntryRow, type ScheduleEntry } from "./schedule-entry-row";
+import { buildScheduleShareText, shiftByWeek, shiftHours, weekDatesContaining, type DutyShiftKey } from "@/lib/duty-schedule";
+import { harareDateOf, harareToday } from "@/lib/time";
+import { EmptyNote, PageHeader } from "../page-header";
+import { ScheduleBoard } from "./schedule-board";
 import { ShareScheduleButton } from "./share-schedule-button";
-import {
-  DUTY_SHIFT_KEYS,
-  DUTY_SHIFTS,
-  buildScheduleShareText,
-  shiftByWeek,
-  weekDatesContaining,
-  type DutyShiftKey,
-} from "@/lib/duty-schedule";
-import { formatHarareDateShort, harareDateOf, harareToday, harareWeekdayLong } from "@/lib/time";
+import type { ScheduleEntry } from "./shift-form";
 
 // Shape AND real-calendar-date validity: "2026-02-30" passes a shape-only
 // regex and silently rolls over to March 2 (JS Date normalizes out-of-
@@ -24,6 +18,16 @@ function isValidIsoDate(value: string): boolean {
   const parsed = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && harareDateOf(parsed) === value;
 }
+
+// "21 to 27 December", or "28 December to 3 January".
+function describeWeek(start: string, end: string): string {
+  const day = (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", ...options }).format(new Date(`${date}T00:00:00Z`));
+  return `${day(start, start.slice(0, 7) === end.slice(0, 7) ? {} : { month: "long" })} to ${day(end, { month: "long" })}`;
+}
+
+const weekButton =
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95";
 
 type ScheduleRow = {
   id: string;
@@ -43,7 +47,8 @@ export default async function SchedulePage({
   const { profile, estateName } = await requireProfile();
   const { week } = await searchParams;
 
-  const anchor = week && isValidIsoDate(week) ? week : harareToday();
+  const today = harareToday();
+  const anchor = week && isValidIsoDate(week) ? week : today;
   const dates = weekDatesContaining(anchor);
   const weekStart = dates[0];
   const weekEnd = dates[6];
@@ -73,121 +78,56 @@ export default async function SchedulePage({
       .order("shift"),
   ]);
 
-  if (guardsError) {
-    console.error("profiles (guards) query failed", guardsError);
-  }
-  if (entriesError) {
-    console.error("duty_schedule query failed", entriesError);
-  }
+  // A failed query must never look like "no guards" or "no shifts": the
+  // week would read as unassigned, and sharing it would tell everyone so.
+  const failed = guardsError ?? entriesError;
+  if (failed) throw new Error(`Could not load the duty schedule: ${failed.message}`);
 
-  // A failed query must never be treated as "no guards" / "no shifts" -
-  // that reads as a real, empty state instead of the actual problem, and
-  // for entries specifically would make "Share this week" send a roster
-  // claiming everyone is unassigned.
-  const guardList = guardsError ? [] : guards ?? [];
-  const entryRows = entriesError ? [] : ((entries ?? []) as unknown as ScheduleRow[]);
-  const entryList: ScheduleEntry[] = entryRows.map((row) => ({
-    id: row.id,
-    guard_id: row.guard_id,
-    guard_name: row.guard?.full_name ?? "Unknown guard",
-    duty_date: row.duty_date,
-    shift: row.shift,
-    status: row.status,
-    note: row.note,
+  const guardList = guards ?? [];
+  const entryList: ScheduleEntry[] = ((entries ?? []) as unknown as ScheduleRow[]).map(({ guard, ...row }) => ({
+    ...row,
+    guard_name: guard?.full_name ?? "Unknown guard",
   }));
-
-  const shareText = buildScheduleShareText(
-    estateName,
-    dates,
-    entryList.map(({ duty_date, shift, status, guard_name }) => ({ duty_date, shift, status, guard_name })),
-  );
-
-  const entriesByDateShift = new Map<string, ScheduleEntry[]>();
-  for (const entry of entryList) {
-    const key = `${entry.duty_date}|${entry.shift}`;
-    const list = entriesByDateShift.get(key) ?? [];
-    list.push(entry);
-    entriesByDateShift.set(key, list);
-  }
+  const thisWeek = dates.includes(today);
 
   return (
     <>
-      <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
-          <CalendarDays className="h-5 w-5 text-navy/50" aria-hidden="true" />
-          Assign a shift
-        </h2>
-        {guardsError ? (
-          <p className="text-sm font-medium text-danger">Couldn&apos;t load your guards. Refresh the page to try again.</p>
-        ) : guardList.length === 0 ? (
-          <p className="text-sm text-navy/60">Add a guard first, then you can schedule their shifts here.</p>
-        ) : (
-          <AddScheduleEntryForm guards={guardList} />
-        )}
-      </section>
+      <PageHeader title="Duty schedule" note={`Day shift ${shiftHours("day")}, night shift ${shiftHours("night")}.`}>
+        <ShareScheduleButton text={buildScheduleShareText(estateName, dates, entryList)} />
+      </PageHeader>
 
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          href={`/manager/schedule?week=${shiftByWeek(weekStart, -1)}`}
-          aria-label="Previous week"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-navy shadow-sm active:scale-95"
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      <div className="flex items-center gap-2">
+        <Link href={`/manager/schedule?week=${shiftByWeek(weekStart, -1)}`} aria-label="Previous week" className={weekButton}>
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
-        <p className="text-sm font-semibold text-navy">
-          {formatHarareDateShort(weekStart)} - {formatHarareDateShort(weekEnd)}
-        </p>
-        <Link
-          href={`/manager/schedule?week=${shiftByWeek(weekStart, 1)}`}
-          aria-label="Next week"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-navy shadow-sm active:scale-95"
-        >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        <Link href={`/manager/schedule?week=${shiftByWeek(weekStart, 1)}`} aria-label="Next week" className={weekButton}>
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </Link>
+        <h2 className="min-w-0 flex-1 pl-1.5 text-lg font-semibold">
+          {thisWeek ? "This week, " : ""}
+          {describeWeek(weekStart, weekEnd)}
+        </h2>
+        {thisWeek ? null : (
+          <Link
+            href="/manager/schedule"
+            className="flex h-11 items-center rounded-full bg-white px-4 text-[15px] font-semibold transition-transform duration-100 active:scale-95"
+          >
+            This week
+          </Link>
+        )}
       </div>
 
-      {entriesError ? (
-        <div className="rounded-[20px] border border-dashed border-danger/30 bg-white p-4 text-center">
-          <p className="text-sm font-semibold text-danger">Couldn&apos;t load this week&apos;s schedule.</p>
-          <p className="mt-1 text-xs text-navy/60">Refresh the page to try again.</p>
-        </div>
-      ) : (
-        <>
-          <ShareScheduleButton text={shareText} />
-          <div className="flex flex-col gap-4">
-            {dates.map((date) => (
-              <div key={date} className="flex flex-col gap-2">
-                <h3 className="text-sm font-bold text-navy">
-                  {date === harareToday() ? `${harareWeekdayLong(date)} (Today)` : harareWeekdayLong(date)}
-                </h3>
-                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                  {DUTY_SHIFT_KEYS.map((shiftKey) => {
-                    const shiftEntries = entriesByDateShift.get(`${date}|${shiftKey}`) ?? [];
-                    return (
-                      <div key={shiftKey} className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">
-                          {DUTY_SHIFTS[shiftKey].label} · {DUTY_SHIFTS[shiftKey].start}-{DUTY_SHIFTS[shiftKey].end}
-                        </p>
-                        {shiftEntries.length === 0 ? (
-                          <p className="rounded-[20px] border border-dashed border-navy/20 bg-white p-3 text-sm text-navy/50">
-                            Unassigned
-                          </p>
-                        ) : (
-                          <ul className="flex flex-col gap-2">
-                            {shiftEntries.map((entry) => (
-                              <ScheduleEntryRow key={entry.id} entry={entry} guards={guardList} />
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      {guardList.length === 0 ? (
+        <section className="rounded-[26px] bg-white">
+          <EmptyNote title="No guards to schedule yet">
+            <Link href="/manager/guards" className="font-semibold text-success underline">
+              Add your guards
+            </Link>{" "}
+            and you can plan their shifts here.
+          </EmptyNote>
+        </section>
+      ) : null}
+      <ScheduleBoard key={weekStart} dates={dates} entries={entryList} guards={guardList} today={today} />
     </>
   );
 }

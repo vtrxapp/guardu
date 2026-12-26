@@ -1,23 +1,23 @@
-import { AlertCircle, ChevronLeft, Lock, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { RoleShell } from "@/components/role-shell";
 import { Button } from "@/components/button";
-import { LinkButton } from "@/components/link-button";
+import { FormError, PasswordField } from "@/components/form-fields";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { changePassword, removeAvatar, uploadAvatar } from "./actions";
 import { ContactDetailsForm } from "./contact-details-form";
 import { AvatarUploadForm } from "./avatar-upload-form";
 import { PushNotificationsToggle } from "./push-notifications-toggle";
 
-const BADGE_BY_ROLE: Record<string, string> = {
+const ROLE_NAMES: Record<string, string> = {
   resident: "Resident",
   guard: "Guard",
   manager: "Manager",
 };
 
-const inputClass =
-  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
+const card = "flex flex-col gap-4 rounded-[26px] bg-white p-5";
+const heading = "text-lg font-semibold";
+const note = "mt-0.5 text-[15px] text-navy/65";
 
 // The company's own WhatsApp number - where a manager's "Contact support"
 // goes straight to. Residents and guards go to their own estate's manager
@@ -25,7 +25,7 @@ const inputClass =
 const COMPANY_SUPPORT_PHONE = "+12048907109";
 
 function supportMessage(details: { role: string; estateName: string; fullName: string }): string {
-  return `Hi, this is ${details.fullName} (${BADGE_BY_ROLE[details.role] ?? details.role}) at ${details.estateName}. I need help with:\n\n`;
+  return `Hi, this is ${details.fullName} (${ROLE_NAMES[details.role] ?? details.role}) at ${details.estateName}. I need help with:\n\n`;
 }
 
 export default async function SettingsPage({
@@ -62,115 +62,91 @@ export default async function SettingsPage({
     }
   }
 
+  const isResident = profile.role === "resident";
+
   return (
-    <RoleShell
-      badge={BADGE_BY_ROLE[profile.role] ?? "Settings"}
-      fullName={profile.full_name}
-      estateName={estateName}
-      avatarUrl={profile.avatar_url}
-    >
-      <div className="flex flex-col gap-4">
-        <h1 className="text-lg font-bold text-navy">Settings</h1>
-
-        {error ? (
-          <p className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[20px] bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            {error}
-          </p>
-        ) : null}
-
-        <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-          <h2 className="text-base font-bold text-navy">Profile photo</h2>
-          <AvatarUploadForm
-            avatarUrl={profile.avatar_url}
-            uploadAction={uploadAvatar}
-            removeAction={removeAvatar}
-          />
-        </section>
-
-        {profile.role === "resident" ? (
-          <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-            <h2 className="text-base font-bold text-navy">Contact details</h2>
-            <p className="text-sm text-navy/60">
-              This is your login email and the phone number your manager and the gate guard see.
-            </p>
-            <ContactDetailsForm email={email} phone={profile.phone ?? ""} />
+    <div className="flex flex-col gap-3">
+      <FormError>{error}</FormError>
+      <div className="grid items-start gap-3 md:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <section className={card}>
+            <AvatarUploadForm
+              name={profile.full_name}
+              note={`${ROLE_NAMES[profile.role]} at ${estateName}`}
+              avatarUrl={profile.avatar_url}
+              uploadAction={uploadAvatar}
+              removeAction={removeAvatar}
+            />
           </section>
-        ) : null}
 
-        {profile.role === "resident" ? (
-          <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-            <h2 className="text-base font-bold text-navy">Visitor notification</h2>
-            <PushNotificationsToggle />
+          {isResident ? (
+            <section className={card}>
+              <div>
+                <h2 className={heading}>Contact details</h2>
+                <p className={note}>Your login email, and the phone number your manager and the guards see.</p>
+              </div>
+              <ContactDetailsForm email={email} phone={profile.phone ?? ""} />
+            </section>
+          ) : null}
+
+          <section className={card}>
+            <div>
+              <h2 className={heading}>Need help?</h2>
+              <p className={note}>
+                {profile.role === "manager" ? "Message us on WhatsApp." : "Message your estate manager on WhatsApp."}
+              </p>
+            </div>
+            {supportWhatsappLink ? (
+              <a
+                href={supportWhatsappLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-12 items-center justify-center gap-2 rounded-full bg-bg px-5 text-base font-semibold transition-transform duration-100 active:scale-[0.98]"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                Contact support
+              </a>
+            ) : (
+              <p className="text-[15px] font-medium text-danger">{supportUnavailableReason}</p>
+            )}
           </section>
-        ) : null}
+        </div>
 
-        <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-          <h2 className="text-base font-bold text-navy">Need help?</h2>
-          <p className="text-sm text-navy/60">
-            {profile.role === "manager" ? "Message us on WhatsApp." : "Message your estate manager on WhatsApp."}
-          </p>
-          {supportWhatsappLink ? (
-            <a
-              href={supportWhatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-14 items-center justify-center gap-2 rounded-[20px] bg-navy/5 px-4 text-lg font-semibold text-navy lg:w-auto lg:min-w-[200px] lg:self-start"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              Contact support
-            </a>
-          ) : (
-            <p className="text-sm text-danger">{supportUnavailableReason}</p>
-          )}
-        </section>
+        <div className="flex flex-col gap-3">
+          {isResident ? (
+            <section className={card}>
+              <PushNotificationsToggle />
+            </section>
+          ) : null}
 
-        <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-          <h2 className="text-base font-bold text-navy">Change password</h2>
-          <p className="text-sm text-navy/60">Signed in as {email}</p>
-
-          <form action={changePassword} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-                <Lock className="h-4 w-4 text-navy/50" aria-hidden="true" />
-                New password
-              </span>
-              <input
-                type="password"
+          <section className={card}>
+            <div>
+              <h2 className={heading}>Change password</h2>
+              <p className={`${note} break-words`}>Signed in as {email}</p>
+            </div>
+            <form action={changePassword} className="flex flex-col gap-4">
+              <PasswordField
+                label="New password"
                 name="password"
                 required
                 minLength={8}
                 autoComplete="new-password"
-                className={inputClass}
+                hint="At least 8 characters."
               />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-navy">Confirm new password</span>
-              <input
-                type="password"
+              <PasswordField
+                label="Confirm new password"
                 name="confirm_password"
                 required
                 minLength={8}
                 autoComplete="new-password"
-                className={inputClass}
               />
-            </label>
-            <Button type="submit" loadingText="Updating..." className="lg:w-auto lg:min-w-[200px] lg:self-start">
-              Update password
-            </Button>
-          </form>
-        </section>
-
-        <LinkButton
-          href={`/${profile.role}`}
-          variant="ghost"
-          size="sm"
-          fullWidth={false}
-          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
-        >
-          Back
-        </LinkButton>
+              <Button type="submit" loadingText="Updating...">
+                Update password
+              </Button>
+            </form>
+          </section>
+        </div>
       </div>
-    </RoleShell>
+    </div>
   );
 }

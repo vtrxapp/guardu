@@ -13,6 +13,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
   tone = "light",
+  size = "md",
   disabled,
 }: {
   label: string;
@@ -21,6 +22,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   /** "dark" when it sits on an ink surface. */
   tone?: "light" | "dark";
+  size?: "sm" | "md";
   disabled?: boolean;
 }) {
   const colors = TONES[tone];
@@ -45,7 +47,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`relative h-12 rounded-full text-[17px] font-semibold transition-colors duration-200 ${
+          className={`relative rounded-full font-semibold ${size === "sm" ? "h-11 text-[15px]" : "h-12 text-[17px]"} transition-colors duration-200 ${
             option.value === value ? colors.on : colors.off
           }`}
         >

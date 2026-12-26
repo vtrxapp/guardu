@@ -1,13 +1,9 @@
-import { SkeletonBlock } from "@/components/skeleton-block";
+import { ListSkeleton, PageSkeleton } from "../page-skeleton";
 
 export default function BlockedLoading() {
   return (
-    <div className="flex flex-col gap-4">
-      <SkeletonBlock className="h-56" />
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock className="h-16" />
-        <SkeletonBlock className="h-16" />
-      </div>
-    </div>
+    <PageSkeleton title="Blocked list">
+      <ListSkeleton />
+    </PageSkeleton>
   );
 }

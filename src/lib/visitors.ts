@@ -125,7 +125,8 @@ export function upcomingVisit(pass: VisitorPass, now: Now): string | null {
   return nextVisitDate(pass, now, leftToday(pass, now));
 }
 
-function moment(timestamp: string, today: string): string {
+// "2:06 PM" today, otherwise "yesterday, 2:06 PM" or "Sat 2 Jan, 2:06 PM".
+export function moment(timestamp: string, today: string): string {
   const day = relativeDay(harareDateOf(timestamp), today);
   const time = formatHarareClockTime(timestamp);
   return day === "Today" ? time : `${midSentence(day)}, ${time}`;

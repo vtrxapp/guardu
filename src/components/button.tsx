@@ -23,9 +23,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-10 rounded-[20px] px-4 text-sm gap-1.5",
-  md: "h-12 rounded-[20px] px-5 text-base gap-2",
-  lg: "h-14 rounded-[20px] px-6 text-lg gap-2",
+  sm: "h-10 rounded-full px-4 text-sm gap-1.5",
+  md: "h-12 rounded-full px-5 text-base gap-2",
+  lg: "h-14 rounded-full px-6 text-lg gap-2",
   // The gate's own size: a pill big enough to hit without looking.
   xl: "h-16 rounded-full px-6 text-lg gap-2.5 split:h-[clamp(3.5rem,9vh,4.5rem)] split:text-xl",
 };
@@ -42,7 +42,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
 }
 
-// The one button used everywhere in the app: a consistent 20px radius,
+// The one button used everywhere in the app: a pill,
 // a built-in loading spinner (automatic inside a <form>, or explicit via
 // the `loading` prop for manual async actions), and a small set of
 // variants instead of one-off Tailwind classes scattered across pages.

@@ -8,10 +8,10 @@ import { useEffect } from "react";
 // instead, following Next.js's own recommended pattern for this file.
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -34,19 +34,19 @@ export default function GlobalError({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo.svg" alt="Vaultex" width={200} height={40} />
-          <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, marginTop: 8 }}>Something went wrong</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0, marginTop: 8 }}>Something went wrong</h1>
           <p style={{ maxWidth: 400, margin: 0 }}>
             Please reload the page. If this keeps happening, contact your estate manager.
           </p>
           {error.digest ? (
-            <p style={{ fontSize: 12, color: "#10130fb3", margin: 0 }}>Reference: {error.digest}</p>
+            <p style={{ fontSize: 14, color: "#10130fb3", margin: 0 }}>Reference: {error.digest}</p>
           ) : null}
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => retry()}
             style={{
               height: 56,
-              borderRadius: 12,
+              borderRadius: 28,
               background: "#cdf83c",
               color: "#10130f",
               fontWeight: 600,

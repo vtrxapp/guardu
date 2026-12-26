@@ -6,7 +6,6 @@ import {
   formatTime12h,
   harareDateOf,
   harareDayRangeUtc,
-  harareDaysAgo,
   harareGreeting,
   harareWeekdayShort,
 } from "@/lib/time";
@@ -76,16 +75,6 @@ describe("harareDateOf", () => {
   test("gives the Harare calendar date for an instant", () => {
     // 23:30 UTC on 1 Dec is already 1:30 AM on 2 Dec in Harare (UTC+2)
     expect(harareDateOf("2026-12-01T23:30:00Z")).toBe("2026-12-02");
-  });
-});
-
-describe("harareDaysAgo", () => {
-  test("subtracts whole calendar days from today", () => {
-    const sevenDaysAgo = harareDaysAgo(7);
-    const { start: todayStart } = harareDayRangeUtc(harareDateOf(new Date()));
-    const { start: sevenDaysAgoStart } = harareDayRangeUtc(sevenDaysAgo);
-    const diffDays = (new Date(todayStart).getTime() - new Date(sevenDaysAgoStart).getTime()) / 86_400_000;
-    expect(diffDays).toBe(7);
   });
 });
 

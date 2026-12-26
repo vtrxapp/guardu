@@ -1,15 +1,14 @@
-import { Shield, UserPlus } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { AddGuardForm } from "./add-guard-form";
-import { GuardsList } from "./guards-list";
-import { formatHarareClockTime } from "@/lib/time";
+import { harareToday } from "@/lib/time";
+import { moment } from "@/lib/visitors";
+import { Guards } from "./guards";
 
 export default async function GuardsPage() {
   const { profile } = await requireProfile();
-
   const supabase = await createClient();
-  const [{ data: guards }, { data: openShifts }] = await Promise.all([
+
+  const [guards, openShifts] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name, email, phone, avatar_url")
@@ -18,31 +17,11 @@ export default async function GuardsPage() {
       .order("full_name"),
     supabase.from("shifts").select("guard_id, started_at").eq("estate_id", profile.estate_id).is("ended_at", null),
   ]);
+  const failed = guards.error ?? openShifts.error;
+  if (failed) throw new Error(`Could not load guards: ${failed.message}`);
 
-  const guardList = guards ?? [];
-  const onDutySince = Object.fromEntries(
-    (openShifts ?? []).map((s) => [s.guard_id, formatHarareClockTime(s.started_at)]),
-  );
+  const today = harareToday();
+  const onDutySince = Object.fromEntries((openShifts.data ?? []).map((s) => [s.guard_id, moment(s.started_at, today)]));
 
-  return (
-    <>
-      <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
-          <UserPlus className="h-5 w-5 text-navy/50" aria-hidden="true" />
-          Add a guard
-        </h2>
-        <AddGuardForm />
-      </section>
-
-      <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
-        <Shield className="h-5 w-5 text-navy/50" aria-hidden="true" />
-        Guards
-      </h2>
-      {guardList.length === 0 ? (
-        <p className="text-sm text-navy/60">No guards yet.</p>
-      ) : (
-        <GuardsList guards={guardList} onDutySince={onDutySince} />
-      )}
-    </>
-  );
+  return <Guards guards={guards.data ?? []} onDutySince={onDutySince} />;
 }

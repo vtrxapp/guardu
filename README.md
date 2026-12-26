@@ -399,6 +399,29 @@ of moving between its tabs:
 - The words and dates a resident sees come from `src/lib/visitors.ts`, which
   has its own tests.
 
+## The new manager screens, sign-in and settings
+
+- **Overview** answers four things at a glance: who is inside, how many
+  arrived, how many were turned away, and which coming shifts have nobody
+  down for them. The switch at the top changes the period, and each number
+  leads to the entries or shifts behind it.
+- **Visitor log** searches as you type and filters by status and dates.
+  Download gives a spreadsheet of everything that matches. Supabase hands
+  back at most 1,000 rows at a time, so `src/lib/fetch-all.ts` keeps asking
+  until it has them all.
+- **Duty schedule** is a week board: day over night, with gaps showing as
+  "Assign". Tap a name to move, cancel or remove that shift.
+- **Residents and houses**, **Guards** and the **Blocked list** each have one
+  search and one Add button, which opens a panel at the side. Removing
+  anything asks first.
+- On a phone the sidebar becomes a menu.
+- If something can't be loaded, the page says so and offers to try again. It
+  never shows an empty list instead.
+- **Settings** is one page for all three roles. **Sign in**, forgot password
+  and new password share one frame, `src/components/auth-shell.tsx`.
+- Pop-ups and side panels are all built on `src/components/modal.tsx`, and
+  form boxes on `src/components/form-fields.tsx`.
+
 ## Project status
 
 All five milestones from the original plan are done, plus the design

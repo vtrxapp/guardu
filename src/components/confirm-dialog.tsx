@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "./button";
+import { Modal } from "./modal";
 
 export function ConfirmDialog({
   triggerLabel,
@@ -39,6 +40,7 @@ export function ConfirmDialog({
   const [pending, startTransition] = useTransition();
 
   function setOpen(next: boolean) {
+    if (next === open) return;
     onOpenChange?.(next);
     if (openProp === undefined) setInternalOpen(next);
   }
@@ -64,18 +66,11 @@ export function ConfirmDialog({
         </button>
       )}
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/60 px-6 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-dialog-title"
-        >
-          <div className="w-full max-w-sm rounded-[20px] bg-white p-6 shadow-2xl">
-            <h2 id="confirm-dialog-title" className="text-lg font-bold text-navy">
-              {title}
-            </h2>
-            <p className="mt-2 text-sm text-navy/70">{description}</p>
+      <Modal open={open} onClose={() => setOpen(false)} label={title} locked={pending}>
+        {open ? (
+          <div className="p-6">
+            <h2 className="text-lg font-semibold">{title}</h2>
+            <p className="mt-2 text-[15px] text-navy/70">{description}</p>
             <div className="mt-6 flex gap-3">
               <Button variant="outline" onClick={() => setOpen(false)} disabled={pending} size="md">
                 {cancelLabel}
@@ -85,8 +80,8 @@ export function ConfirmDialog({
               </Button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </Modal>
     </>
   );
 }

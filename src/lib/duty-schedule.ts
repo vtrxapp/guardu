@@ -1,4 +1,4 @@
-import { formatHarareDateShort, harareDateOf } from "./time";
+import { addDays, formatHarareDateShort, formatTime12h, isoDowOf } from "./time";
 
 export type DutyShiftKey = "day" | "night";
 
@@ -11,29 +11,21 @@ export const DUTY_SHIFTS: Record<DutyShiftKey, { label: string; start: string; e
 
 export const DUTY_SHIFT_KEYS = Object.keys(DUTY_SHIFTS) as DutyShiftKey[];
 
-// A Harare calendar date `days` away from the given one (negative goes back).
-function shiftIsoDate(dateIso: string, days: number): string {
-  const d = new Date(`${dateIso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return harareDateOf(d);
-}
-
-// 1 = Monday .. 7 = Sunday, matching the recurring_days column's convention.
-function isoDowOf(dateIso: string): number {
-  const dow = new Date(`${dateIso}T00:00:00Z`).getUTCDay();
-  return dow === 0 ? 7 : dow;
+// "6 AM to 6 PM"
+export function shiftHours(shift: DutyShiftKey): string {
+  return `${formatTime12h(DUTY_SHIFTS[shift].start)} to ${formatTime12h(DUTY_SHIFTS[shift].end)}`;
 }
 
 // The Monday-to-Sunday week (as 7 Harare calendar dates) containing `dateIso`.
 export function weekDatesContaining(dateIso: string): string[] {
-  const monday = shiftIsoDate(dateIso, -(isoDowOf(dateIso) - 1));
-  return Array.from({ length: 7 }, (_, i) => shiftIsoDate(monday, i));
+  const monday = addDays(dateIso, -(isoDowOf(dateIso) - 1));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
 // The same weekday one or more weeks earlier/later - used for the
 // schedule page's previous/next week navigation.
 export function shiftByWeek(dateIso: string, weeks: number): string {
-  return shiftIsoDate(dateIso, weeks * 7);
+  return addDays(dateIso, weeks * 7);
 }
 
 export type ScheduleEntryForShare = {

@@ -1,15 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, User } from "lucide-react";
+import { Camera } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { initials } from "@/lib/visitors";
 
 export function AvatarUploadForm({
+  name,
+  note,
   avatarUrl,
   uploadAction,
   removeAction,
 }: {
+  name: string;
+  note: string;
   avatarUrl: string | null;
   uploadAction: (formData: FormData) => void;
   removeAction: () => Promise<void>;
@@ -40,18 +45,21 @@ export function AvatarUploadForm({
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex items-center gap-4">
       <div className="relative">
         <Avatar
           src={preview ?? avatarUrl}
-          size={88}
-          fallback={<User className="h-9 w-9 text-navy/40" aria-hidden="true" />}
+          size={80}
+          className="!bg-navy text-2xl font-semibold text-white"
+          fallback={<span aria-hidden="true">{initials(name)}</span>}
         />
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Change profile photo"
-          className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-accent text-navy shadow"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="absolute -right-2 -bottom-2 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-accent text-navy transition-transform duration-100 active:scale-95"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -61,13 +69,13 @@ export function AvatarUploadForm({
             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
             <div
               role="menu"
-              className="absolute left-1/2 top-full z-50 mt-2 w-44 -translate-x-1/2 overflow-hidden rounded-[16px] bg-white py-1 shadow-xl"
+              className="absolute top-full left-0 z-50 mt-4 w-48 origin-top-left animate-[pop-in_0.15s_ease-out] overflow-hidden rounded-[20px] bg-white p-1.5 shadow-[0_12px_40px_rgb(16_19_15/0.2)] motion-reduce:animate-none"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => openPicker(true)}
-                className="block w-full px-4 py-2.5 text-left text-sm font-medium text-navy active:bg-navy/5"
+                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-bg"
               >
                 Take photo
               </button>
@@ -75,7 +83,7 @@ export function AvatarUploadForm({
                 type="button"
                 role="menuitem"
                 onClick={() => openPicker(false)}
-                className="block w-full px-4 py-2.5 text-left text-sm font-medium text-navy active:bg-navy/5"
+                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-bg"
               >
                 Choose photo
               </button>
@@ -87,7 +95,7 @@ export function AvatarUploadForm({
                     setMenuOpen(false);
                     setDeleteOpen(true);
                   }}
-                  className="block w-full px-4 py-2.5 text-left text-sm font-medium text-danger active:bg-danger/5"
+                  className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium text-danger hover:bg-danger/5"
                 >
                   Delete photo
                 </button>
@@ -95,6 +103,11 @@ export function AvatarUploadForm({
             </div>
           </>
         ) : null}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-xl leading-tight font-semibold">{name}</p>
+        <p className="mt-0.5 text-[15px] text-navy/65">{note}</p>
       </div>
 
       <form ref={formRef} action={uploadAction}>

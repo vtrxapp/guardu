@@ -14,11 +14,11 @@ export function harareToday(): string {
   return harareDateOf(new Date());
 }
 
-// A Harare calendar date `days` before today, e.g. harareDaysAgo(7) a week ago.
-export function harareDaysAgo(days: number): string {
-  const d = new Date(`${harareToday()}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - days);
-  return harareDateOf(d);
+// An instant as Harare wall-clock time, "YYYY-MM-DDTHH:MM". Plain arithmetic
+// (the offset is always +02:00), so it is cheap enough to run on thousands
+// of log rows, which formatting each one through Intl is not.
+export function harareIso(timestamp: string): string {
+  return new Date(Date.parse(timestamp) + 2 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
 // Moves a calendar date (YYYY-MM-DD) by whole days. No time zone involved.

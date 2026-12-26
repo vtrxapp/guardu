@@ -1,61 +1,85 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { ResidentRow } from "./resident-row";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SearchBox } from "@/components/search-box";
+import { useToast } from "@/components/toast-provider";
+import { EmptyNote } from "../page-header";
+import { dangerIconButton, iconButton, matchesPerson, PersonRow, removeIcon } from "../people";
+import { removeResident } from "./actions";
+import type { House, Resident } from "./resident-form";
 
-type House = { id: string; label: string };
-type Resident = {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  house_id: string | null;
-  avatar_url: string | null;
-};
+export function ResidentsList({
+  residents,
+  houses,
+  onEdit,
+}: {
+  residents: Resident[];
+  houses: House[];
+  onEdit: (resident: Resident) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const router = useRouter();
+  const { showToast } = useToast();
+  const houseById = new Map(houses.map((h) => [h.id, h.label]));
+  const houseOf = (r: Resident) => (r.house_id ? houseById.get(r.house_id) : undefined);
+  const matching = residents.filter((r) => matchesPerson(r, search, houseOf(r)));
 
-export function ResidentsList({ residents, houses }: { residents: Resident[]; houses: House[] }) {
-  const [query, setQuery] = useState("");
-  const trimmedQuery = query.trim().toLowerCase();
+  async function remove(resident: Resident) {
+    const res = await removeResident(resident.id);
+    if (!res.ok) {
+      showToast("error", res.message);
+      return;
+    }
+    showToast("success", `${resident.full_name} removed`);
+    router.refresh();
+  }
 
-  const houseLabelById = useMemo(() => new Map(houses.map((h) => [h.id, h.label.toLowerCase()])), [houses]);
-
-  const filtered = useMemo(() => {
-    if (!trimmedQuery) return residents;
-    return residents.filter(
-      (r) =>
-        r.full_name.toLowerCase().includes(trimmedQuery) ||
-        r.email.toLowerCase().includes(trimmedQuery) ||
-        (r.phone ?? "").toLowerCase().includes(trimmedQuery) ||
-        (r.house_id ? (houseLabelById.get(r.house_id) ?? "") : "").includes(trimmedQuery),
-    );
-  }, [residents, trimmedQuery, houseLabelById]);
+  if (residents.length === 0) {
+    return <EmptyNote title="No residents yet">Add someone and they can start inviting visitors straight away.</EmptyNote>;
+  }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/40"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search residents by name, email, phone or house"
-          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
-        />
-      </div>
-
-      {filtered.length === 0 ? (
-        <p className="text-sm text-navy/60">No residents match this search.</p>
+    <>
+      <SearchBox
+        className="mx-4 mb-4 max-w-md"
+        label="Search residents"
+        placeholder="Name, house, email or phone"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {matching.length === 0 ? (
+        <EmptyNote title="Nobody matches that">Try part of a name, a house, an email or a phone number.</EmptyNote>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {filtered.map((resident) => (
-            <ResidentRow key={resident.id} resident={resident} houses={houses} />
+        <ul>
+          {matching.map((resident) => (
+            <PersonRow
+              key={resident.id}
+              person={resident}
+              note={houseOf(resident) ?? "No house"}
+              actions={
+                <>
+                  <button type="button" onClick={() => onEdit(resident)} aria-label={`Edit ${resident.full_name}`} className={iconButton}>
+                    <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </button>
+                  <ConfirmDialog
+                    triggerLabel={`Remove ${resident.full_name}`}
+                    hideTriggerLabel
+                    triggerIcon={removeIcon}
+                    triggerClassName={dangerIconButton}
+                    title={`Remove ${resident.full_name}?`}
+                    description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
+                    confirmLabel="Remove"
+                    onConfirm={() => remove(resident)}
+                  />
+                </>
+              }
+            />
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }
