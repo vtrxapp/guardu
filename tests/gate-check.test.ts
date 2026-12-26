@@ -5,6 +5,7 @@ const NOW = { today: "2026-06-10", time: "10:00", isoDow: 3 }; // a Wednesday
 
 function onePass(overrides: Partial<PassForGateCheck> = {}): PassForGateCheck {
   return {
+    pass_kind: "entry",
     status: "active",
     pass_type: "one_visit",
     valid_from: "2026-06-10",
@@ -19,6 +20,18 @@ function onePass(overrides: Partial<PassForGateCheck> = {}): PassForGateCheck {
 describe("evaluatePassValidity", () => {
   test("no pass at all is not found", () => {
     expect(evaluatePassValidity(null, false, NOW)).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  test("an exit code never lets anyone in, even inside its window", () => {
+    expect(evaluatePassValidity(onePass({ pass_kind: "exit" }), false, NOW)).toEqual({
+      ok: false,
+      reason: "wrong_direction",
+    });
+  });
+
+  test("an exit code is accepted when checking someone out, and an entry code is not", () => {
+    expect(evaluatePassValidity(onePass({ pass_kind: "exit" }), false, NOW, "exit")).toEqual({ ok: true });
+    expect(evaluatePassValidity(onePass(), false, NOW, "exit")).toEqual({ ok: false, reason: "wrong_direction" });
   });
 
   test("a cancelled pass is denied as cancelled, even inside its window", () => {

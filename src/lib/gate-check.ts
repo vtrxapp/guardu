@@ -4,6 +4,7 @@
 // through, and if not, exactly why.
 export type GateReason =
   | "not_found"
+  | "wrong_direction"
   | "cancelled"
   | "used"
   | "blocked"
@@ -13,6 +14,7 @@ export type GateReason =
 
 export const REASON_LABELS: Record<GateReason, string> = {
   not_found: "Code not found",
+  wrong_direction: "This is an exit code, not an entry code",
   cancelled: "This pass was cancelled",
   used: "This code has already been used",
   blocked: "This visitor is blocked",
@@ -22,6 +24,7 @@ export const REASON_LABELS: Record<GateReason, string> = {
 };
 
 export type PassForGateCheck = {
+  pass_kind: "entry" | "exit";
   status: string;
   pass_type: "one_visit" | "recurring";
   valid_from: string;
@@ -37,8 +40,12 @@ export function evaluatePassValidity(
   pass: PassForGateCheck | null,
   isBlocked: boolean,
   now: { today: string; time: string; isoDow: number },
+  direction: "entry" | "exit" = "entry",
 ): GateCheckResult {
   if (!pass) return { ok: false, reason: "not_found" };
+  // Entry and exit passes share one code namespace, so an exit code typed in
+  // at entry does find a pass - it just must never let anyone in.
+  if (pass.pass_kind !== direction) return { ok: false, reason: "wrong_direction" };
   if (pass.status === "cancelled") return { ok: false, reason: "cancelled" };
   if (pass.status === "used") return { ok: false, reason: "used" };
   if (isBlocked) return { ok: false, reason: "blocked" };

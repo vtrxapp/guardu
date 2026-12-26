@@ -70,7 +70,7 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
   const { data: pass } = await supabase
     .from("visitor_passes")
     .select(
-      "id, visitor_name, visitor_phone, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
+      "id, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
     )
     .eq("estate_id", profile.estate_id)
     .eq("code", code)
@@ -178,12 +178,15 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
 
   const { data: pass } = await supabase
     .from("visitor_passes")
-    .select("id, estate_id, pass_type, status, resident_id, visitor_name")
+    .select("id, estate_id, pass_type, pass_kind, status, resident_id, visitor_name")
     .eq("id", passId)
     .single();
 
   if (!pass) {
     return { ok: false, message: "This pass could not be found." };
+  }
+  if (pass.pass_kind !== "entry") {
+    return { ok: false, message: "This is an exit code, so it can't be used to let someone in." };
   }
 
   const { data: estate } = await supabase.from("estates").select("name").eq("id", pass.estate_id).single();
@@ -352,7 +355,7 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
   const { data: exitPass } = await supabase
     .from("visitor_passes")
     .select(
-      "id, visitor_name, vehicle_plate, pass_type, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
+      "id, visitor_name, vehicle_plate, pass_type, pass_kind, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
     )
     .eq("estate_id", profile.estate_id)
     .eq("code", code)
@@ -364,11 +367,12 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
   // A standing exit pass isn't about letting someone in, so the blocked
   // list (which exists to stop entry) has no bearing on whether a guest
   // already on the property may leave.
-  const result = evaluatePassValidity(exitPass, false, {
-    today: harareToday(),
-    time: harareNowTime(),
-    isoDow: harareIsoDow(),
-  });
+  const result = evaluatePassValidity(
+    exitPass,
+    false,
+    { today: harareToday(), time: harareNowTime(), isoDow: harareIsoDow() },
+    "exit",
+  );
 
   if (!result.ok) {
     await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
