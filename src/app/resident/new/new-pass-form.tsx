@@ -1,11 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Car, ChevronDown, LogIn, LogOut, Phone, Star, User } from "lucide-react";
-import { createPass, deleteSavedVisitor } from "./actions";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { AlertCircle, Car, ChevronDown, ChevronLeft, MessageCircle, User } from "lucide-react";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
-import { StickyActionBar } from "@/components/sticky-action-bar";
+import { Segmented } from "@/components/segmented";
+import { addDays } from "@/lib/time";
+import { describeInvite, firstName, initials, keepTimesTogether, type Now } from "@/lib/visitors";
+import { createPass, deleteSavedVisitor } from "./actions";
 
 type SavedVisitor = {
   id: string;
@@ -17,266 +20,471 @@ type SavedVisitor = {
 type EntryPass = {
   id: string;
   visitor_name: string;
+  visitor_phone: string;
+  vehicle_plate: string | null;
   pass_type: "one_visit" | "recurring";
-  valid_from: string;
-  valid_until: string;
 };
 
-const DAYS: { value: number; label: string }[] = [
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-  { value: 7, label: "Sun" },
+type Visitor = { name: string; phone: string; plate: string };
+type When = "today" | "tomorrow" | "pick" | "repeat";
+type Between = "day" | "afternoon" | "custom";
+
+const WINDOWS = {
+  day: { start: "08:00", end: "18:00" },
+  afternoon: { start: "14:00", end: "16:00" },
+};
+
+const DAYS = [
+  { value: 1, short: "M", label: "Monday" },
+  { value: 2, short: "T", label: "Tuesday" },
+  { value: 3, short: "W", label: "Wednesday" },
+  { value: 4, short: "T", label: "Thursday" },
+  { value: 5, short: "F", label: "Friday" },
+  { value: 6, short: "S", label: "Saturday" },
+  { value: 7, short: "S", label: "Sunday" },
 ];
 
-const inputClass =
-  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
+const chipClass = (on: boolean) =>
+  `flex h-12 items-center justify-center rounded-full px-4 text-base font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
+    on ? "bg-navy text-white" : "bg-white"
+  }`;
+
+// Shares the row out, so four choices fit across a phone without wrapping.
+const choiceClass = (on: boolean) => `${chipClass(on)} flex-auto !px-2 whitespace-nowrap max-[389px]:!text-[15px]`;
+
+const legendClass = "mb-2.5 text-[17px] font-semibold";
+
+function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <label className="flex min-h-16 items-center gap-3.5 rounded-[20px] bg-white px-4 focus-within:ring-2 focus-within:ring-navy">
+      <span className="shrink-0 text-navy/65">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col py-2">
+        <span className="text-[13px] leading-tight text-navy/65">{label}</span>
+        {children}
+      </span>
+    </label>
+  );
+}
+
+const fieldInput = "w-full bg-transparent text-[17px] font-medium outline-none placeholder:font-normal placeholder:text-navy/45";
 
 export function NewPassForm({
   savedVisitors,
   entryPasses,
+  initialSavedId,
+  initialVisitor,
+  now,
 }: {
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
+  initialSavedId: string | null;
+  initialVisitor: Visitor | null;
+  now: Now;
 }) {
-  const [passKind, setPassKind] = useState<"entry" | "exit">("entry");
+  const [state, formAction, pending] = useActionState(createPass, { error: null });
+
+  // An error describes what was sent, so it goes as soon as that's edited.
+  const [edited, setEdited] = useState(false);
+
+  const [saved, setSaved] = useState(savedVisitors);
+  const initialSaved = savedVisitors.find((v) => v.id === initialSavedId);
+  const [savedId, setSavedId] = useState(initialSaved?.id ?? "");
+  const [visitor, setVisitor] = useState<Visitor>(
+    initialSaved ? fromSaved(initialSaved) : (initialVisitor ?? { name: "", phone: "", plate: "" }),
+  );
+  const [kind, setKind] = useState<"entry" | "exit">("entry");
   const [linkedPassId, setLinkedPassId] = useState("");
-  const [passType, setPassType] = useState<"one_visit" | "recurring">("one_visit");
-  const [visitors, setVisitors] = useState(savedVisitors);
-  const [selectedVisitorId, setSelectedVisitorId] = useState("");
 
-  const nameRef = useRef<HTMLInputElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
-  const plateRef = useRef<HTMLInputElement>(null);
+  // Late in the evening "today" has nothing left to offer, so start on tomorrow.
+  const [when, setWhen] = useState<When>(now.time < "21:00" ? "today" : "tomorrow");
+  const [pickedDate, setPickedDate] = useState("");
+  const [from, setFrom] = useState(now.today);
+  const [until, setUntil] = useState(() => addDays(now.today, 30));
+  const [days, setDays] = useState<number[]>([]);
 
-  function applySavedVisitor(visitor: SavedVisitor) {
-    if (nameRef.current) nameRef.current.value = visitor.full_name;
-    if (phoneRef.current) phoneRef.current.value = visitor.phone ?? "";
-    if (plateRef.current) plateRef.current.value = visitor.vehicle_plate ?? "";
+  const eveningNow = { start: `${now.time.slice(0, 2)}:00`, end: now.time < "21:00" ? "22:00" : "23:59" };
+  const startsLate = when === "today" && now.time > WINDOWS.day.end;
+  const [between, setBetween] = useState<Between>(startsLate ? "custom" : "day");
+  const [custom, setCustom] = useState(startsLate ? eveningNow : WINDOWS.day);
+  const { start, end } = between === "custom" ? custom : WINDOWS[between];
+
+  const date = when === "today" ? now.today : when === "tomorrow" ? addDays(now.today, 1) : pickedDate;
+  const summary = describeInvite(
+    { name: visitor.name, kind, repeat: when === "repeat", date, from, until, days, start, end },
+    now,
+  );
+
+  const selected = saved.find((v) => v.id === savedId);
+  const unchanged = selected !== undefined && same(fromSaved(selected), visitor);
+
+  function chooseSaved(person: SavedVisitor) {
+    setEdited(true);
+    if (person.id === savedId) {
+      setSavedId("");
+      setVisitor({ name: "", phone: "", plate: "" });
+      return;
+    }
+    setSavedId(person.id);
+    setVisitor(fromSaved(person));
   }
 
-  function handleSelectVisitor(id: string) {
-    setSelectedVisitorId(id);
-    const visitor = visitors.find((v) => v.id === id);
-    if (visitor) applySavedVisitor(visitor);
-  }
-
-  async function removeSavedVisitor(id: string) {
-    setVisitors((prev) => prev.filter((v) => v.id !== id));
-    setSelectedVisitorId((current) => (current === id ? "" : current));
+  async function forget(id: string) {
+    setSaved((prev) => prev.filter((v) => v.id !== id));
+    setSavedId("");
     await deleteSavedVisitor(id);
   }
 
+  function chooseLinked(id: string) {
+    setLinkedPassId(id);
+    const pass = entryPasses.find((p) => p.id === id);
+    if (pass) {
+      setSavedId("");
+      setVisitor({ name: pass.visitor_name, phone: pass.visitor_phone, plate: pass.vehicle_plate ?? "" });
+    }
+  }
+
+  function chooseWhen(next: When) {
+    setEdited(true);
+    setWhen(next);
+    // Picking today after the usual hours means tonight, not 8 AM to 6 PM.
+    if (next === "today" && now.time > end) {
+      setCustom(eveningNow);
+      setBetween("custom");
+    }
+  }
+
+  function chooseBetween(next: Between) {
+    setEdited(true);
+    // Start "Set time" from whatever was showing, so it's a nudge, not a restart.
+    if (next === "custom" && between !== "custom") setCustom(WINDOWS[between]);
+    setBetween(next);
+  }
+
   return (
-    <form action={createPass} className="flex flex-col gap-5 pb-28">
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-navy">Code type</span>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant={passKind === "entry" ? "secondary" : "outline"}
-            size="lg"
-            icon={<LogIn className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setPassKind("entry")}
-          >
-            Entry
-          </Button>
-          <Button
-            type="button"
-            variant={passKind === "exit" ? "secondary" : "outline"}
-            size="lg"
-            icon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => setPassKind("exit")}
-          >
-            Exit
-          </Button>
-        </div>
-        <input type="hidden" name="pass_kind" value={passKind} />
-      </div>
-
-      {passKind === "exit" ? (
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-navy">Link to an entry code (optional)</span>
-          <div className="relative">
-            <select
-              value={linkedPassId}
-              onChange={(e) => setLinkedPassId(e.target.value)}
-              name="linked_pass_id"
-              className={`${inputClass} w-full appearance-none pr-11`}
+    <main className="flex flex-1 flex-col bg-bg text-navy">
+      <form
+        action={formAction}
+        onSubmit={(e) => {
+          // Submitted by hand because React clears a form once its action
+          // finishes, which would wipe the chosen values after an error.
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          setEdited(false);
+          startTransition(() => formAction(data));
+        }}
+        onChange={() => setEdited(true)}
+        className="flex flex-1 flex-col"
+      >
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-5 pt-5 pb-8">
+          <header className="flex items-center gap-3">
+            <Link
+              href="/resident"
+              aria-label="Back"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95"
             >
-              <option value="">No linked entry code (guest arrived another way)</option>
-              {entryPasses.map((pass) => (
-                <option key={pass.id} value={pass.id}>
-                  {pass.visitor_name} - {pass.pass_type === "recurring" ? "recurring" : "one visit"}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="text-xs text-navy/50">
-            Link this to the guest&apos;s entry code so using it closes out their current visit. Leave it unlinked
-            for a guest who didn&apos;t arrive with their own code - like one who came in your car.
-          </p>
-        </div>
-      ) : null}
+              <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            </Link>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+              {kind === "exit" ? "Who's leaving?" : "Who's coming?"}
+            </h1>
+          </header>
 
-      {visitors.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-            <Star className="h-4 w-4 text-success" aria-hidden="true" />
-            Saved visitors
-          </span>
-          <div className="relative">
-            <select
-              value={selectedVisitorId}
-              onChange={(e) => handleSelectVisitor(e.target.value)}
-              className={`${inputClass} w-full appearance-none pr-11`}
-            >
-              <option value="">Choose a saved visitor...</option>
-              {visitors.map((visitor) => (
-                <option key={visitor.id} value={visitor.id}>
-                  {visitor.full_name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/50"
-              aria-hidden="true"
-            />
-          </div>
-          {selectedVisitorId ? (
-            <button
-              type="button"
-              onClick={() => removeSavedVisitor(selectedVisitorId)}
-              className="self-start text-sm font-semibold text-danger"
-            >
-              Forget this visitor
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+          <Segmented
+            label="Which way are they going?"
+            options={[
+              { value: "entry", label: "Coming in" },
+              { value: "exit", label: "Going out" },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
+          <input type="hidden" name="pass_kind" value={kind} />
 
-      <label className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-          <User className="h-4 w-4 text-navy/50" aria-hidden="true" />
-          Visitor name
-        </span>
-        <input ref={nameRef} name="visitor_name" required className={inputClass} placeholder="e.g. John Banda" />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-          <Phone className="h-4 w-4 text-navy/50" aria-hidden="true" />
-          Visitor WhatsApp number
-        </span>
-        <input
-          ref={phoneRef}
-          name="visitor_phone"
-          required
-          type="tel"
-          inputMode="tel"
-          className={inputClass}
-          placeholder="077 123 4567 or +27 82 123 4567"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-          <Car className="h-4 w-4 text-navy/50" aria-hidden="true" />
-          Vehicle plate (optional)
-        </span>
-        <input ref={plateRef} name="vehicle_plate" className={inputClass} placeholder="e.g. ABC 1234" />
-      </label>
-
-      <label className="flex items-center gap-2 rounded-[20px] bg-white px-4 py-3 text-sm font-medium text-navy">
-        <input type="checkbox" name="remember_visitor" className="h-5 w-5" />
-        Remember this visitor for next time
-      </label>
-
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-navy">Visit type</span>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant={passType === "one_visit" ? "secondary" : "outline"}
-            size="lg"
-            onClick={() => setPassType("one_visit")}
-          >
-            One visit
-          </Button>
-          <Button
-            type="button"
-            variant={passType === "recurring" ? "secondary" : "outline"}
-            size="lg"
-            onClick={() => setPassType("recurring")}
-          >
-            Recurring
-          </Button>
-        </div>
-        <input type="hidden" name="pass_type" value={passType} />
-      </div>
-
-      {passType === "one_visit" ? (
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-navy">Visit date</span>
-          <DateField name="visit_date" required className="h-14 px-4 text-lg" />
-        </label>
-      ) : (
-        <>
-          <div className="flex gap-3">
-            <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm font-semibold text-navy">From date</span>
-              <DateField name="valid_from" required className="h-14 px-4 text-lg" />
-            </label>
-            <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm font-semibold text-navy">To date</span>
-              <DateField name="valid_until" required className="h-14 px-4 text-lg" />
-            </label>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-navy">Days of the week</span>
-            <div className="flex flex-wrap gap-2">
-              {DAYS.map((day) => (
-                <label
-                  key={day.value}
-                  className="flex h-12 items-center gap-2 rounded-[20px] border border-navy/15 bg-white px-3 text-base font-medium text-navy has-checked:border-navy has-checked:bg-accent/40"
-                >
-                  <input type="checkbox" name="recurring_days" value={day.value} className="h-5 w-5" />
-                  {day.label}
+          {kind === "exit" ? (
+            <div className="flex flex-col gap-2">
+              <div className="relative rounded-[20px] bg-white focus-within:ring-2 focus-within:ring-navy">
+                <label className="flex min-h-16 flex-col justify-center py-2 pr-12 pl-4">
+                  <span className="text-[13px] leading-tight text-navy/65">Their entry code (optional)</span>
+                  <select
+                    name="linked_pass_id"
+                    value={linkedPassId}
+                    onChange={(e) => chooseLinked(e.target.value)}
+                    className="w-full cursor-pointer appearance-none bg-transparent text-[17px] font-medium text-ellipsis outline-none"
+                  >
+                    <option value="">They came in another way</option>
+                    {entryPasses.map((pass) => (
+                      <option key={pass.id} value={pass.id}>
+                        {pass.visitor_name}, {pass.pass_type === "recurring" ? "repeat visits" : "one visit"}
+                      </option>
+                    ))}
+                  </select>
                 </label>
+                <ChevronDown
+                  className="pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-navy/65"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="px-1 text-[15px] leading-snug text-navy/65">
+                Choosing one closes that visit when they leave. Skip it for someone who had no code, like a guest who
+                came in your car.
+              </p>
+            </div>
+          ) : null}
+
+          <fieldset className="min-w-0">
+            <legend className="sr-only">Visitor</legend>
+            {saved.length > 0 ? (
+              <ul aria-label="Saved visitors" className="no-scrollbar -mx-5 mb-3 flex gap-2 overflow-x-auto px-5">
+                {saved.map((person) => (
+                  <li key={person.id} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={savedId === person.id}
+                      onClick={() => chooseSaved(person)}
+                      className={`${chipClass(savedId === person.id)} gap-2 !pl-1.5`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] ${
+                          savedId === person.id ? "bg-accent text-navy" : "bg-bg"
+                        }`}
+                      >
+                        {initials(person.full_name)}
+                      </span>
+                      {person.full_name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            <div className="flex flex-col gap-2">
+              <Field icon={<User className="h-5 w-5" aria-hidden="true" />} label="Name">
+                <input
+                  name="visitor_name"
+                  required
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  value={visitor.name}
+                  onChange={(e) => setVisitor({ ...visitor, name: e.target.value })}
+                  className={fieldInput}
+                  placeholder="John Banda"
+                />
+              </Field>
+              <Field icon={<MessageCircle className="h-5 w-5" aria-hidden="true" />} label="WhatsApp number">
+                <input
+                  name="visitor_phone"
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  value={visitor.phone}
+                  onChange={(e) => setVisitor({ ...visitor, phone: e.target.value })}
+                  className={fieldInput}
+                  placeholder="077 123 4567"
+                />
+              </Field>
+              <Field icon={<Car className="h-5 w-5" aria-hidden="true" />} label="Number plate (optional)">
+                <input
+                  name="vehicle_plate"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  value={visitor.plate}
+                  onChange={(e) => setVisitor({ ...visitor, plate: e.target.value })}
+                  className={fieldInput}
+                  placeholder="ABC 1234"
+                />
+              </Field>
+            </div>
+
+            {unchanged ? (
+              <button
+                type="button"
+                onClick={() => forget(selected.id)}
+                className="mt-1 h-12 px-1 text-base font-semibold text-danger"
+              >
+                Forget {firstName(selected.full_name)}
+              </button>
+            ) : (
+              <label className="mt-1 flex h-12 cursor-pointer items-center gap-3 px-1 text-base">
+                <input type="checkbox" name="remember_visitor" className="h-6 w-6 shrink-0 accent-navy" />
+                Remember them for next time
+              </label>
+            )}
+          </fieldset>
+
+          <fieldset className="min-w-0">
+            <legend className={legendClass}>When</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["today", "Today"],
+                  ["tomorrow", "Tomorrow"],
+                  ["pick", "Pick day"],
+                  ["repeat", "Repeat"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={when === value}
+                  onClick={() => chooseWhen(value)}
+                  className={choiceClass(when === value)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
+            <input type="hidden" name="pass_type" value={when === "repeat" ? "recurring" : "one_visit"} />
+            {when === "today" || when === "tomorrow" ? <input type="hidden" name="visit_date" value={date} /> : null}
+
+            {when === "pick" ? (
+              <div className="mt-3">
+                <DateField
+                  name="visit_date"
+                  required
+                  min={now.today}
+                  defaultValue={pickedDate}
+                  onValueChange={setPickedDate}
+                  label="Visit day"
+                  className="h-14 !border-0 px-4 text-[17px]"
+                />
+              </div>
+            ) : null}
+
+            {when === "repeat" ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <div role="group" aria-label="Days of the week" className="grid grid-cols-7 gap-1.5">
+                  {DAYS.map((day) => (
+                    <button
+                      key={day.value}
+                      type="button"
+                      aria-label={day.label}
+                      aria-pressed={days.includes(day.value)}
+                      onClick={() =>
+                        setDays((prev) =>
+                          prev.includes(day.value) ? prev.filter((d) => d !== day.value) : [...prev, day.value],
+                        )
+                      }
+                      className={`${chipClass(days.includes(day.value))} !px-0`}
+                    >
+                      {day.short}
+                    </button>
+                  ))}
+                </div>
+                {days.map((day) => (
+                  <input key={day} type="hidden" name="recurring_days" value={day} />
+                ))}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="mb-1 block px-1 text-[15px] text-navy/65">First day</span>
+                    <DateField
+                      name="valid_from"
+                      required
+                      min={now.today}
+                      defaultValue={from}
+                      onValueChange={setFrom}
+                      label="First day"
+                      className="h-14 !border-0 px-4 text-base"
+                    />
+                  </div>
+                  <div>
+                    <span className="mb-1 block px-1 text-[15px] text-navy/65">Last day</span>
+                    <DateField
+                      name="valid_until"
+                      required
+                      min={from || now.today}
+                      defaultValue={until}
+                      onValueChange={setUntil}
+                      label="Last day"
+                      className="h-14 !border-0 px-4 text-base"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </fieldset>
+
+          <fieldset className="min-w-0">
+            <legend className={legendClass}>Between</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["day", "All day"],
+                  ["afternoon", "Afternoon"],
+                  ["custom", "Set time"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={between === value}
+                  onClick={() => chooseBetween(value)}
+                  className={choiceClass(between === value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {between === "custom" ? (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {(["start", "end"] as const).map((key) => (
+                  <label
+                    key={key}
+                    className="flex min-h-16 min-w-0 flex-col justify-center rounded-[20px] bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-navy"
+                  >
+                    <span className="text-[13px] leading-tight text-navy/65">{key === "start" ? "From" : "Until"}</span>
+                    <input
+                      type="time"
+                      required
+                      value={custom[key]}
+                      onChange={(e) => setCustom({ ...custom, [key]: e.target.value })}
+                      className="w-full min-w-0 bg-transparent text-[17px] font-medium outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            <input type="hidden" name="arrival_time_start" value={start} />
+            <input type="hidden" name="arrival_time_end" value={end} />
+          </fieldset>
+        </div>
+
+        <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-navy text-white">
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            {state.error && !pending && !edited ? (
+              <p
+                role="alert"
+                className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger px-4 py-3 text-base font-medium motion-reduce:animate-none"
+              >
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                {state.error}
+              </p>
+            ) : null}
+            <p role="status" className="text-[17px] leading-snug text-pretty">
+              {keepTimesTogether(summary.text)}
+            </p>
+            <Button
+              type="submit"
+              size="lg"
+              className="!rounded-full disabled:!bg-white/20 disabled:!text-white/75"
+              disabled={!summary.ok}
+              loading={pending}
+              loadingText="Creating..."
+            >
+              {kind === "exit" ? "Create exit code" : "Create pass"}
+            </Button>
           </div>
-        </>
-      )}
-
-      <div className="flex gap-3">
-        <label className="flex flex-1 flex-col gap-1">
-          <span className="text-sm font-semibold text-navy">{passKind === "exit" ? "Valid from" : "Arrival from"}</span>
-          <input name="arrival_time_start" type="time" required defaultValue="08:00" className={inputClass} />
-        </label>
-        <label className="flex flex-1 flex-col gap-1">
-          <span className="text-sm font-semibold text-navy">{passKind === "exit" ? "Valid until" : "Arrival until"}</span>
-          <input name="arrival_time_end" type="time" required defaultValue="18:00" className={inputClass} />
-        </label>
-      </div>
-
-      <StickyActionBar className="max-w-sm">
-        <Button
-          type="submit"
-          size="lg"
-          loadingText={passKind === "exit" ? "Creating exit code..." : "Creating pass..."}
-        >
-          {passKind === "exit" ? "Create exit code" : "Create pass"}
-        </Button>
-      </StickyActionBar>
-    </form>
+        </div>
+      </form>
+    </main>
   );
+}
+
+function fromSaved(person: SavedVisitor): Visitor {
+  return { name: person.full_name, phone: person.phone ?? "", plate: person.vehicle_plate ?? "" };
+}
+
+function same(a: Visitor, b: Visitor): boolean {
+  return a.name === b.name && a.phone === b.phone && a.plate === b.plate;
 }

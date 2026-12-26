@@ -125,7 +125,7 @@ configured with the same environment variables as `.env.local` above.
 
 ## Resident flow (milestone 2)
 
-A resident signs in, taps **New visitor pass**, fills in the visitor's name,
+A resident signs in, taps **Invite a visitor**, fills in the visitor's name,
 WhatsApp number, optional vehicle plate, whether it's a one-visit or
 recurring pass, the date(s), and the arrival window. Vaultex then:
 
@@ -380,6 +380,24 @@ of moving between its tabs:
   top. The guard's last few checks show under the prompt.
 - **An exit code can no longer be used to come in.** It used to be accepted
   as a valid entry code.
+
+## The new resident screens
+
+- **Home** opens on the next visitor due, with their code and a Send button
+  that goes straight to WhatsApp. Below it: people to invite again in one tap,
+  and everyone Expected, Inside or Past.
+- **Inside** means a guard let them in and nobody has logged them leaving. It
+  only counts arrivals from today and yesterday, because exits aren't always
+  logged at the gate.
+- **Invite a visitor** is one screen: who, when (Today, Tomorrow, Pick day or
+  Repeat) and between what times. It says back in plain words what the pass
+  will do before it's created, and keeps what was typed if something is wrong.
+- **The pass** has its own screen with the QR code, the code to copy, Send on
+  WhatsApp, Change time and Cancel. For someone inside, it also makes and
+  sends their exit code.
+- **All visitors** (the people icon) has the search and every status filter.
+- The words and dates a resident sees come from `src/lib/visitors.ts`, which
+  has its own tests.
 
 ## Project status
 

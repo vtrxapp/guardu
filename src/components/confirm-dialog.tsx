@@ -14,6 +14,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   confirmVariant = "danger",
   onConfirm,
 }: {
@@ -28,6 +29,8 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  /** For when "Cancel" would be ambiguous, e.g. next to "Cancel pass". */
+  cancelLabel?: string;
   confirmVariant?: "danger" | "primary";
   onConfirm: () => void | Promise<void>;
 }) {
@@ -75,7 +78,7 @@ export function ConfirmDialog({
             <p className="mt-2 text-sm text-navy/70">{description}</p>
             <div className="mt-6 flex gap-3">
               <Button variant="outline" onClick={() => setOpen(false)} disabled={pending} size="md">
-                Cancel
+                {cancelLabel}
               </Button>
               <Button variant={confirmVariant} onClick={handleConfirm} loading={pending} size="md">
                 {confirmLabel}

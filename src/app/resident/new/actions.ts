@@ -5,19 +5,20 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
 import { generatePassCode } from "@/lib/pass-code";
-import { harareToday } from "@/lib/time";
-import { withToast } from "@/lib/toast-redirect";
+import { harareNowTime, harareToday } from "@/lib/time";
 
-export async function createPass(formData: FormData) {
+export type CreatePassState = { error: string | null };
+
+// Problems come back as state rather than a redirect, so the form keeps
+// everything the resident already typed.
+export async function createPass(_previous: CreatePassState, formData: FormData): Promise<CreatePassState> {
   const { profile } = await requireProfile();
 
   if (profile.role !== "resident") {
     redirect("/");
   }
   if (!profile.house_id) {
-    redirect(
-      `/resident?error=${encodeURIComponent("Your account has no house assigned. Contact your estate manager.")}`,
-    );
+    return { error: "Your account has no house assigned. Contact your estate manager." };
   }
 
   const visitorName = String(formData.get("visitor_name") ?? "").trim();
@@ -64,6 +65,8 @@ export async function createPass(formData: FormData) {
       errors.push("Choose the visit date.");
     } else if (validFrom < today) {
       errors.push("The visit date cannot be in the past.");
+    } else if (validFrom === today && arrivalEnd && harareNowTime() > arrivalEnd) {
+      errors.push("That time has already passed today. Choose a later time or another day.");
     }
   } else if (passType === "recurring") {
     validFrom = String(formData.get("valid_from") ?? "");
@@ -105,7 +108,7 @@ export async function createPass(formData: FormData) {
   }
 
   if (errors.length > 0) {
-    redirect(`/resident/new?error=${encodeURIComponent(errors.join(" "))}`);
+    return { error: errors.join(" ") };
   }
 
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -147,21 +150,18 @@ export async function createPass(formData: FormData) {
             { onConflict: "resident_id,full_name" },
           );
       }
-      redirect(
-        withToast(`/resident/passes/${data.id}`, "success", passKind === "exit" ? "Exit code created" : "Pass created"),
-      );
+      // The pass screen opens with its own "ready" moment, so no toast.
+      redirect(`/resident/passes/${data.id}?created=1`);
     }
 
     // 23505 = Postgres unique_violation: another active pass in this
     // estate already has this code, try again with a different one.
     if (error && error.code !== "23505") {
-      redirect(
-        `/resident/new?error=${encodeURIComponent("Something went wrong creating the pass. Please try again.")}`,
-      );
+      return { error: "Something went wrong creating the pass. Please try again." };
     }
   }
 
-  redirect(`/resident/new?error=${encodeURIComponent("Could not create a unique code, please try again.")}`);
+  return { error: "Could not create a unique code, please try again." };
 }
 
 export async function deleteSavedVisitor(savedVisitorId: string) {

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { formatPassCode } from "@/lib/visitors";
 
-export function PassCodeChip({ code, size = "md" }: { code: string; size?: "md" | "lg" }) {
+// A code big enough to read out over the phone, that copies when tapped.
+export function PassCodeChip({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -20,21 +22,23 @@ export function PassCodeChip({ code, size = "md" }: { code: string; size?: "md" 
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? "Code copied" : "Copy code"}
-      className={`flex items-center gap-3 rounded-[20px] border-2 border-dashed border-navy/20 bg-bg active:bg-navy/10 ${
-        size === "lg" ? "px-6 py-4" : "px-4 py-2.5"
-      }`}
+      aria-label={copied ? "Code copied" : `Copy code ${code.split("").join(" ")}`}
+      className="flex items-center gap-3 rounded-full pl-2 transition-transform duration-100 active:scale-[0.97]"
     >
-      <span
-        className={`font-mono font-bold tracking-[0.15em] text-navy ${size === "lg" ? "text-5xl" : "text-2xl"}`}
-      >
-        {code}
+      <span className="font-mono text-[clamp(2.25rem,11vw,2.75rem)] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap">
+        {formatPassCode(code)}
       </span>
-      {copied ? (
-        <Check className={size === "lg" ? "h-6 w-6 text-success" : "h-5 w-5 text-success"} aria-hidden="true" />
-      ) : (
-        <Copy className={size === "lg" ? "h-6 w-6 text-navy/40" : "h-5 w-5 text-navy/40"} aria-hidden="true" />
-      )}
+      <span
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ${
+          copied ? "bg-accent" : "bg-bg"
+        }`}
+      >
+        {copied ? (
+          <Check className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+        ) : (
+          <Copy className="h-5 w-5" aria-hidden="true" />
+        )}
+      </span>
     </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Delete, Phone, ScanQrCode } from "lucide-react";
+import { Segmented } from "@/components/segmented";
 
 export type Direction = "in" | "out";
 
@@ -41,28 +42,17 @@ export function CodePad({
       aria-label="Enter a code"
       className={`flex flex-col gap-[clamp(0.5rem,1.6vh,0.75rem)] rounded-[32px] bg-navy p-4 text-white split:p-[clamp(0.75rem,2.4vh,1.25rem)] ${className}`}
     >
-      <div role="group" aria-label="Which way are they going?" className="relative grid grid-cols-2 rounded-full bg-white/10 p-1">
-        <span
-          aria-hidden="true"
-          className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-white transition-transform duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${
-            direction === "out" ? "translate-x-full" : ""
-          }`}
-        />
-        {(["in", "out"] as const).map((d) => (
-          <button
-            key={d}
-            type="button"
-            disabled={locked}
-            aria-pressed={direction === d}
-            onClick={() => onDirection(d)}
-            className={`relative h-12 rounded-full text-[17px] font-semibold transition-colors duration-200 ${
-              direction === d ? "text-navy" : "text-white/75"
-            }`}
-          >
-            {d === "in" ? "Arriving" : "Leaving"}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Which way are they going?"
+        tone="dark"
+        options={[
+          { value: "in", label: "Arriving" },
+          { value: "out", label: "Leaving" },
+        ]}
+        value={direction}
+        disabled={locked}
+        onChange={onDirection}
+      />
 
       <div
         role="img"
