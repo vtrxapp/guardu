@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/button";
 
 const ELEMENT_ID = "vaultex-qr-scanner";
 
@@ -90,23 +91,19 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
   }, [onScan]);
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-[20px] bg-black" />
+    <div className="flex w-full max-w-[min(28rem,58vh)] flex-col items-center gap-4">
+      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-3xl bg-navy" />
       {!error ? (
-        <p className="text-center text-sm text-navy/60">
+        <p className="text-center text-base text-navy/65">
           Point the camera at the QR code - it scans on its own, no need to tap anything.
         </p>
       ) : null}
       {error ? (
-        <p className="animate-[banner-in_0.2s_ease-out] text-center text-sm font-medium text-danger">{error}</p>
+        <p className="animate-[banner-in_0.2s_ease-out] text-center text-base font-medium text-danger">{error}</p>
       ) : null}
-      <button
-        type="button"
-        onClick={onClose}
-        className="h-12 rounded-[20px] border border-navy/20 px-6 text-base font-semibold text-navy"
-      >
+      <Button variant="on-color" size="xl" fullWidth={false} className="min-w-44" onClick={onClose}>
         Cancel
-      </button>
+      </Button>
     </div>
   );
 }

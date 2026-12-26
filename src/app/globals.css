@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* The guard's side-by-side layout: a tablet (or computer) held sideways.
+   Tablets as small as 853px across qualify, so this can't be a plain
+   width breakpoint - an upright 834px tablet needs the stacked layout. */
+@custom-variant split (@media (min-width: 800px) and (orientation: landscape));
+
 /* The Gate brand palette. "navy" is the app's historical name for its main
    dark colour and is now a near-black ink.
 
@@ -59,6 +64,55 @@ body {
 ::selection {
   background: var(--color-accent);
   color: var(--color-navy);
+}
+
+/* The gate. Two leaves slide apart when someone may come in, and shut fast
+   when they may not. Transform only, so it stays smooth on cheap tablets. */
+@keyframes gate-open-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes gate-open-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(101%);
+  }
+}
+
+@keyframes gate-shut-left {
+  from {
+    transform: translateX(-101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes gate-shut-right {
+  from {
+    transform: translateX(101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes toast-in {

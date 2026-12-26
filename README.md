@@ -366,6 +366,21 @@ of moving between its tabs:
   always with ink text. The colours live at the top of `src/app/globals.css`.
 - **New typefaces**: Onest for everything, Geist Mono for access codes.
 
+## The new gate screen
+
+- **Everything on one screen**: on a tablet held sideways the answer is on
+  the left and the keypad stays on the right. On a phone, or a tablet held
+  upright, the answer takes over the screen instead.
+- **Arriving / Leaving switch**: entry and exit codes use the same keypad.
+- **Lime means let them in, red means don't**, always with words and an icon
+  as well. After a refusal the guard can type the next code straight away.
+  While an approved visitor is waiting, the keypad is locked until the guard
+  confirms or refuses, so nobody goes through without being logged.
+- **Tabs** for the gate, the shift log and the schedule are always at the
+  top. The guard's last few checks show under the prompt.
+- **An exit code can no longer be used to come in.** It used to be accepted
+  as a valid entry code.
+
 ## Project status
 
 All five milestones from the original plan are done, plus the design

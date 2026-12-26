@@ -7,8 +7,8 @@ import { ThreeDotLoader } from "./three-dot-loader";
 
 const LOADING_MESSAGE_INTERVAL_MS = 1400;
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" | "ghost";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" | "ghost" | "inverse" | "on-color";
+type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "bg-accent text-navy active:bg-accent/85 disabled:bg-accent/60",
@@ -17,12 +17,17 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   success: "bg-success text-white active:bg-success/85 disabled:bg-success/60",
   outline: "border-2 border-navy/15 bg-white text-navy active:bg-navy/5 disabled:opacity-60",
   ghost: "text-navy active:bg-navy/5 disabled:opacity-60",
+  // For a panel that is itself a solid colour (the gate's lime and red answers).
+  inverse: "bg-white text-navy active:bg-white/85 disabled:bg-white/60",
+  "on-color": "border-2 border-current active:bg-navy/10 disabled:opacity-60",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-10 px-4 text-sm gap-1.5",
-  md: "h-12 px-5 text-base gap-2",
-  lg: "h-14 px-6 text-lg gap-2",
+  sm: "h-10 rounded-[20px] px-4 text-sm gap-1.5",
+  md: "h-12 rounded-[20px] px-5 text-base gap-2",
+  lg: "h-14 rounded-[20px] px-6 text-lg gap-2",
+  // The gate's own size: a pill big enough to hit without looking.
+  xl: "h-16 rounded-full px-6 text-lg gap-2.5 split:h-[clamp(3.5rem,9vh,4.5rem)] split:text-xl",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -75,7 +80,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || isPending}
-      className={`inline-flex items-center justify-center rounded-[20px] font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
       {isPending ? (
