@@ -25,7 +25,7 @@ export function RoleShell({
 }) {
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+      <header className="bg-navy px-6 py-5 text-white">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <Avatar
@@ -35,7 +35,7 @@ export function RoleShell({
               className="bg-white/10"
               fallback={
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src="/icons/icon-192.png" alt="" className="h-7 w-7 object-contain" />
+                <img src="/brand/mark-on-dark.svg" alt="" className="h-7 w-7 object-contain" />
               }
             />
             <div className="min-w-0 flex-1">
@@ -80,12 +80,12 @@ export function RoleShell({
         {mustChangePassword ? (
           <Link
             href="/settings"
-            className="flex items-center gap-2 rounded-[20px] bg-accent/10 px-4 py-3 text-sm font-medium text-navy"
+            className="flex items-center gap-2 rounded-[20px] bg-accent/40 px-4 py-3 text-sm font-medium text-navy"
           >
-            <KeyRound className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <KeyRound className="h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
             <span>
               You&apos;re still signing in with the temporary password your manager gave you.{" "}
-              <span className="font-semibold text-accent underline">Change it in Settings</span>.
+              <span className="font-semibold text-navy underline">Change it in Settings</span>.
             </span>
           </Link>
         ) : null}

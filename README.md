@@ -292,8 +292,8 @@ of moving between its tabs:
 
 ## Rebrand to Vaultex, and actually fixing the lag
 
-- **The app is now called Vaultex.** The name, icons (the checkmark mark
-  on a navy background), and the wordmark on the sign-in screen all use
+- **The app is now called Vaultex.** The name, icons (then a checkmark
+  on a navy background; see "The Gate brand" for the current ones), and the wordmark on the sign-in screen all use
   the new branding. The GitHub repo and Supabase project keep their
   original `guardu` names, since renaming those is a separate,
   infrastructure-level decision.
@@ -353,6 +353,18 @@ of moving between its tabs:
   arrive. Supabase's own email sending is rate-limited (meant for
   getting started, not high volume) — if that becomes a problem, Supabase's
   docs explain how to connect a custom SMTP provider instead.
+
+## The Gate brand
+
+- **New logo**: two gate leaves swinging open, with the V in the space
+  between them. The logo files are in `public/brand` (`logo.svg` for light
+  backgrounds, `logo-on-dark.svg` and `mark-on-dark.svg` for dark ones) and
+  the app icons in `public/icons`. `wordmark.png` is only used by the
+  password-reset email, because email apps can't show SVG pictures.
+- **New colours**: near-black ink, warm stone and signal lime. Lime means
+  "go", so it is only used for approvals and the main button on a screen,
+  always with ink text. The colours live at the top of `src/app/globals.css`.
+- **New typefaces**: Onest for everything, Geist Mono for access codes.
 
 ## Project status
 

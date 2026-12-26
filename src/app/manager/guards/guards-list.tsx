@@ -53,7 +53,7 @@ export function GuardsList({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search guards by name, email or phone"
-          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
         />
       </div>
 

@@ -38,7 +38,7 @@ export default async function ForgotPasswordPage({
               name="email"
               required
               autoComplete="email"
-              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
             />
           </label>
 

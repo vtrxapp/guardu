@@ -530,7 +530,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
             <span className="text-lg font-semibold text-navy">{selectedHouse.label}</span>
             <button
               type="button"
-              className="text-sm font-semibold text-accent"
+              className="text-sm font-semibold text-success"
               onClick={() => {
                 selectHouse("");
                 setHouseQuery("");
@@ -582,7 +582,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                 <li key={c.id} className="flex flex-col gap-2 rounded-[20px] bg-white p-4 shadow-sm">
                   <p className="text-base font-semibold text-navy">{c.full_name}</p>
                   {c.phone ? (
-                    <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-lg font-bold text-accent">
+                    <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-lg font-bold text-success">
                       <Phone className="h-4 w-4" aria-hidden="true" />
                       Call {c.phone}
                     </a>
@@ -666,7 +666,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       const pass = result.pass;
       return (
         <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
-          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-success p-6 text-white">
+          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-accent p-6 text-navy">
             <p className="flex items-center gap-2 text-2xl font-bold">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
               Access approved
@@ -700,7 +700,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           ) : null}
 
           <Button
-            variant="success"
+            variant="secondary"
             size="lg"
             className="h-16 text-xl"
             loading={confirming}
@@ -739,7 +739,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           <p className="mt-2 text-lg">{reasonText}</p>
           {windowText ? <p className="mt-2 text-base text-white/90">Valid {windowText}.</p> : null}
         </div>
-        <Button size="lg" onClick={resetToKeypad}>
+        <Button variant="secondary" size="lg" onClick={resetToKeypad}>
           Try again
         </Button>
       </div>
@@ -751,7 +751,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
       const visit = exitResult.visit;
       return (
         <div className="mx-auto flex w-full max-w-xs flex-1 flex-col gap-5">
-          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-success p-6 text-white">
+          <div className="animate-[banner-in_0.25s_ease-out] rounded-[20px] bg-accent p-6 text-navy">
             <p className="flex items-center gap-2 text-2xl font-bold">
               <LogOut className="h-7 w-7" aria-hidden="true" />
               Confirm exit
@@ -773,7 +773,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
                   <span className="font-semibold">Arrived:</span> {formatHarareDateTime(visit.arrivedAt)}
                 </p>
               ) : (
-                <p className="text-white/90">Standing exit pass - no specific arrival to show.</p>
+                <p className="text-navy/80">Standing exit pass - no specific arrival to show.</p>
               )}
             </div>
           </div>
@@ -785,7 +785,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           ) : null}
 
           <Button
-            variant="success"
+            variant="secondary"
             size="lg"
             className="h-16 text-xl"
             loading={confirmingExit}
@@ -821,7 +821,7 @@ export function GateScreen({ houses }: { houses: HouseOption[] }) {
           </p>
           <p className="mt-2 text-lg">{exitReasonText}</p>
         </div>
-        <Button size="lg" onClick={resetToExitKeypad}>
+        <Button variant="secondary" size="lg" onClick={resetToExitKeypad}>
           Try again
         </Button>
       </div>

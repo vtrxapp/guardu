@@ -143,7 +143,7 @@ export default async function ManagerHome({
               href={`/manager/log?from=${selectedDay}&to=${selectedDay}`}
               className="flex flex-col items-center justify-center gap-1 rounded-[20px] bg-white p-4 text-center shadow-sm transition-transform duration-100 active:scale-95"
             >
-              <ClipboardList className="h-6 w-6 text-accent" aria-hidden="true" />
+              <ClipboardList className="h-6 w-6 text-success" aria-hidden="true" />
               <p className="text-2xl font-bold text-navy">{selectedDayVisits.length}</p>
               <p className="text-xs text-navy/60">Total</p>
             </Link>
@@ -175,7 +175,7 @@ export default async function ManagerHome({
                     {shift.guard?.phone ? (
                       <a
                         href={`tel:${shift.guard.phone}`}
-                        className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+                        className="flex items-center gap-1.5 text-sm font-semibold text-success"
                       >
                         <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Call

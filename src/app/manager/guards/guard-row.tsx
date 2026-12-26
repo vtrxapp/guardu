@@ -127,7 +127,7 @@ export function GuardRow({ guard, onDutySince }: { guard: Guard; onDutySince?: s
         {guard.email}
       </p>
       {guard.phone ? (
-        <a href={`tel:${guard.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+        <a href={`tel:${guard.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-success">
           <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Call {guard.phone}
         </a>

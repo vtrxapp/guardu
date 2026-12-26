@@ -10,9 +10,7 @@ export default function RootLoading() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 bg-bg px-6 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="" width={64} height={64} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/wordmark.png" alt="Vaultex" width={200} height={74} />
+      <img src="/brand/logo.svg" alt="Vaultex" width={220} height={44} />
       <span className="text-navy/40">
         <ThreeDotLoader />
       </span>

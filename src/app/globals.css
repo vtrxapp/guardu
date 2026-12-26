@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
+/* The Gate brand palette. "navy" is the app's historical name for its main
+   dark colour and is now a near-black ink.
+
+   accent (lime) means "go": use it as a fill under navy text, or as text
+   on a navy surface. It is far too light to read as text or as an outline
+   on white or bg - use success there instead. */
 :root {
-  --color-navy: #061a2e;
-  --color-accent: #00a3ff;
-  --color-success: #0e7a4f;
-  --color-danger: #c62828;
-  --color-bg: #f2f7fb;
+  --color-navy: #10130f;
+  --color-accent: #cdf83c;
+  --color-success: #466000;
+  --color-danger: #cf2a1e;
+  --color-bg: #ecede8;
 }
 
 @theme inline {
@@ -14,7 +20,8 @@
   --color-success: var(--color-success);
   --color-danger: var(--color-danger);
   --color-bg: var(--color-bg);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-onest);
+  --font-mono: var(--font-geist-mono);
 }
 
 html,
@@ -51,7 +58,7 @@ body {
 
 ::selection {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-navy);
 }
 
 @keyframes toast-in {

@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { useToast } from "@/components/toast-provider";
 
 const inputClass =
-  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
 
 export function ContactDetailsForm({ email: initialEmail, phone: initialPhone }: { email: string; phone: string }) {
   const [email, setEmail] = useState(initialEmail);

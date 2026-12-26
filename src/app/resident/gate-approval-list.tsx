@@ -92,7 +92,7 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
       >
         <PhoneCall className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         Approved at the gate
-        <span className="font-normal normal-case text-accent">Hide</span>
+        <span className="font-normal normal-case text-success">Hide</span>
       </button>
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {approvals.map((entry) => (

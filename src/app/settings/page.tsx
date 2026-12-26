@@ -17,7 +17,7 @@ const BADGE_BY_ROLE: Record<string, string> = {
 };
 
 const inputClass =
-  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
 
 // The company's own WhatsApp number - where a manager's "Contact support"
 // goes straight to. Residents and guards go to their own estate's manager

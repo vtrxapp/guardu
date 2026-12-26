@@ -113,7 +113,7 @@ export function PushNotificationsToggle() {
           disabled={pending || status === "denied" || status === "unavailable"}
           onChange={(e) => (e.target.checked ? enable() : disable())}
         />
-        <span className="absolute inset-0 rounded-full bg-navy/15 transition-colors peer-checked:bg-accent" />
+        <span className="absolute inset-0 rounded-full bg-navy/15 transition-colors peer-checked:bg-success" />
         <span className="absolute left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
       </label>
     </div>

@@ -13,7 +13,8 @@ const CHART_HEIGHT = 120;
 const GAP = 2;
 
 // A compact stacked bar chart: one bar per day, allowed visits on the
-// bottom in green, denied on top in red. Tapping, hovering or focusing a
+// bottom in ink, denied on top in red. (Not green: next to this red it is
+// indistinguishable to someone who is red-green colour-blind.) Tapping, hovering or focusing a
 // bar shows the exact breakdown; the total is always visible above the
 // bar, and a screen-reader-only table carries every number too.
 export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
@@ -25,7 +26,7 @@ export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-4 text-xs font-medium text-navy/60">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full bg-navy" aria-hidden="true" />
           Allowed
         </span>
         <span className="flex items-center gap-1.5">
@@ -47,7 +48,7 @@ export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
                 <div className="absolute bottom-full z-10 mb-1 flex flex-col items-center gap-1 whitespace-nowrap rounded-[12px] bg-navy px-2.5 py-1.5 text-xs text-white shadow-lg">
                   <span className="font-semibold">{day.label}</span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
                     <strong>{day.allowed}</strong> allowed
                   </span>
                   <span className="flex items-center gap-1.5">
@@ -61,7 +62,7 @@ export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
 
               <button
                 type="button"
-                className="flex w-full max-w-[28px] flex-col justify-end overflow-hidden rounded-t-[4px] bg-bg outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="flex w-full max-w-[28px] flex-col justify-end overflow-hidden rounded-t-[4px] bg-bg outline-none focus-visible:ring-2 focus-visible:ring-navy/50"
                 style={{ height: CHART_HEIGHT }}
                 onMouseEnter={() => setActiveDay(day.dateIso)}
                 onMouseLeave={() => setActiveDay(null)}
@@ -72,7 +73,7 @@ export function VisitsChart({ days }: { days: VisitsChartDay[] }) {
               >
                 <div style={{ height: deniedH }} className="w-full bg-danger" />
                 <div style={{ height: GAP }} className="w-full shrink-0 bg-bg" />
-                <div style={{ height: allowedH }} className="w-full bg-success" />
+                <div style={{ height: allowedH }} className="w-full bg-navy" />
               </button>
 
               <span className="text-[11px] text-navy/50">{day.label}</span>

@@ -15,7 +15,7 @@ import { cancelPass, generateExitCode, updateArrivalWindow } from "./actions";
 
 const BADGE_CLASSES: Record<DisplayStatus, string> = {
   active: "bg-success text-white",
-  upcoming: "bg-accent text-white",
+  upcoming: "bg-accent text-navy",
   used: "bg-navy/10 text-navy/70",
   expired: "bg-navy/10 text-navy/50",
   cancelled: "bg-danger/10 text-danger",
@@ -54,7 +54,7 @@ export type LastArrival = {
 };
 
 const timeInputClass =
-  "h-11 flex-1 rounded-[14px] border border-navy/15 bg-white px-3 text-sm text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+  "h-11 flex-1 rounded-[14px] border border-navy/15 bg-white px-3 text-sm text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
 
 function ArrivalTimeEditor({ pass, onDone }: { pass: PassRow; onDone: () => void }) {
   const [start, setStart] = useState(pass.arrival_time_start.slice(0, 5));
@@ -148,7 +148,7 @@ function ExitCodeControl({
           href={shareLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+          className="flex items-center gap-1.5 text-sm font-semibold text-success"
         >
           <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Share
@@ -254,7 +254,7 @@ function PassCard({
         <div className="flex items-center justify-center gap-4">
           <Link
             href={`/resident/passes/${pass.id}`}
-            className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+            className="flex items-center gap-1.5 text-sm font-semibold text-success"
           >
             <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Share
@@ -262,7 +262,7 @@ function PassCard({
           <button
             type="button"
             onClick={() => setEditingTime(true)}
-            className="flex items-center gap-1.5 text-sm font-semibold text-accent"
+            className="flex items-center gap-1.5 text-sm font-semibold text-success"
           >
             <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Edit time
@@ -365,7 +365,7 @@ export function ResidentPassList({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by visitor, plate or code"
-          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+          className="h-12 w-full rounded-[20px] border border-navy/15 bg-white pl-11 pr-3 text-base text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
         />
       </div>
 
@@ -399,7 +399,7 @@ export function ResidentPassList({
                   <button
                     type="button"
                     onClick={() => setExpanded((e) => ({ ...e, active: !e.active }))}
-                    className="text-sm font-semibold text-accent"
+                    className="text-sm font-semibold text-success"
                   >
                     {expanded.active ? "Show less" : `View all ${activeNow.length}`}
                   </button>
@@ -422,12 +422,12 @@ export function ResidentPassList({
           {upcoming.length > 0 ? (
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-accent">Upcoming</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wide text-success">Upcoming</h2>
                 {upcoming.length > GROUP_PREVIEW_COUNT ? (
                   <button
                     type="button"
                     onClick={() => setExpanded((e) => ({ ...e, upcoming: !e.upcoming }))}
-                    className="text-sm font-semibold text-accent"
+                    className="text-sm font-semibold text-success"
                   >
                     {expanded.upcoming ? "Show less" : `View all ${upcoming.length}`}
                   </button>
@@ -455,7 +455,7 @@ export function ResidentPassList({
                   <button
                     type="button"
                     onClick={() => setExpanded((e) => ({ ...e, past: !e.past }))}
-                    className="text-sm font-semibold text-accent"
+                    className="text-sm font-semibold text-success"
                   >
                     {expanded.past ? "Show less" : `View all ${past.length}`}
                   </button>

@@ -37,7 +37,7 @@ export default async function NewPassPage({
 
   return (
     <main className="flex flex-1 flex-col bg-bg">
-      <header className="bg-gradient-to-br from-navy to-[#0a2744] px-6 py-5 text-white">
+      <header className="bg-navy px-6 py-5 text-white">
         <div className="mx-auto flex w-full max-w-sm items-center gap-3">
           <Link
             href="/resident"

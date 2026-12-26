@@ -51,7 +51,7 @@ export function AvatarUploadForm({
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Change profile photo"
-          className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-accent text-white shadow"
+          className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-accent text-navy shadow"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
         </button>

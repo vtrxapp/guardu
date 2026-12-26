@@ -33,7 +33,7 @@ const DAYS: { value: number; label: string }[] = [
 ];
 
 const inputClass =
-  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30";
+  "h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
 
 export function NewPassForm({
   savedVisitors,
@@ -129,7 +129,7 @@ export function NewPassForm({
       {visitors.length > 0 ? (
         <div className="flex flex-col gap-1">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-            <Star className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Star className="h-4 w-4 text-success" aria-hidden="true" />
             Saved visitors
           </span>
           <div className="relative">
@@ -246,7 +246,7 @@ export function NewPassForm({
               {DAYS.map((day) => (
                 <label
                   key={day.value}
-                  className="flex h-12 items-center gap-2 rounded-[20px] border border-navy/15 bg-white px-3 text-base font-medium text-navy has-checked:border-accent has-checked:bg-accent/10"
+                  className="flex h-12 items-center gap-2 rounded-[20px] border border-navy/15 bg-white px-3 text-base font-medium text-navy has-checked:border-navy has-checked:bg-accent/40"
                 >
                   <input type="checkbox" name="recurring_days" value={day.value} className="h-5 w-5" />
                   {day.label}

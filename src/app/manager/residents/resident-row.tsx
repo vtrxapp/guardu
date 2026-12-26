@@ -119,7 +119,7 @@ export function ResidentRow({ resident, houses }: { resident: Resident; houses: 
         {houseLabel}
       </p>
       {resident.phone ? (
-        <a href={`tel:${resident.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+        <a href={`tel:${resident.phone}`} className="flex items-center gap-1.5 text-sm font-semibold text-success">
           <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Call {resident.phone}
         </a>

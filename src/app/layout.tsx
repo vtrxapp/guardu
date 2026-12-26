@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist_Mono, Onest } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -7,9 +7,16 @@ import { ServiceWorkerRegistration } from "@/components/service-worker-registrat
 import { ToastProvider } from "@/components/toast-provider";
 import { ToastFromQuery } from "@/components/toast-from-query";
 
-const inter = Inter({
-  variable: "--font-inter",
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["latin"],
+});
+
+// Access codes only, so it isn't worth preloading on every page.
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -34,12 +41,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#061a2e",
+  themeColor: "#10130f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`}>
+    <html lang="en" className={`${onest.variable} ${geistMono.variable} h-full`}>
       <body className="min-h-full flex flex-col font-sans antialiased">
         <ToastProvider>
           <Suspense fallback={null}>

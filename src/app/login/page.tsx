@@ -32,9 +32,7 @@ export default async function LoginPage({
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-192.png" alt="" width={64} height={64} className="mb-4" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/wordmark.png" alt="Vaultex" width={220} height={82} className="mb-2" />
+          <img src="/brand/logo.svg" alt="Vaultex" width={240} height={48} />
           <p className="mt-2 text-base text-navy/70">Sign in to manage estate visitor access.</p>
         </div>
 
@@ -57,7 +55,7 @@ export default async function LoginPage({
                   name="estate_id"
                   required
                   defaultValue={defaultEstateId}
-                  className="h-14 w-full appearance-none rounded-[20px] border border-navy/15 bg-white px-4 pr-11 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+                  className="h-14 w-full appearance-none rounded-[20px] border border-navy/15 bg-white px-4 pr-11 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
                 >
                   {estateList.map((estate) => (
                     <option key={estate.id} value={estate.id}>
@@ -83,7 +81,7 @@ export default async function LoginPage({
               name="email"
               required
               autoComplete="email"
-              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
             />
           </label>
 
@@ -97,11 +95,11 @@ export default async function LoginPage({
               name="password"
               required
               autoComplete="current-password"
-              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              className="h-14 rounded-[20px] border border-navy/15 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
             />
           </label>
 
-          <Link href="/login/forgot-password" className="-mt-2 self-end text-sm font-semibold text-accent">
+          <Link href="/login/forgot-password" className="-mt-2 self-end text-sm font-semibold text-success">
             Forgot password?
           </Link>
 

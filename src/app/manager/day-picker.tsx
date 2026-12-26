@@ -15,7 +15,7 @@ export function DayPicker({ options, selectedDay }: { options: DayOption[]; sele
       <select
         value={selectedDay}
         onChange={(e) => router.push(`/manager?day=${e.target.value}`)}
-        className="h-9 appearance-none rounded-full border border-navy/15 bg-white py-1 pl-3 pr-9 text-sm font-semibold text-navy outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+        className="h-9 appearance-none rounded-full border border-navy/15 bg-white py-1 pl-3 pr-9 text-sm font-semibold text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent"
       >
         {options.map((o) => (
           <option key={o.dateIso} value={o.dateIso}>

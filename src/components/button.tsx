@@ -11,7 +11,7 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" 
 type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-white active:bg-accent/85 disabled:bg-accent/60",
+  primary: "bg-accent text-navy active:bg-accent/85 disabled:bg-accent/60",
   secondary: "bg-navy text-white active:bg-navy/85 disabled:bg-navy/60",
   danger: "bg-danger text-white active:bg-danger/85 disabled:bg-danger/60",
   success: "bg-success text-white active:bg-success/85 disabled:bg-success/60",

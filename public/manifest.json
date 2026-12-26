@@ -4,8 +4,8 @@
   "description": "Estate visitor access system",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f2f7fb",
-  "theme_color": "#061a2e",
+  "background_color": "#ecede8",
+  "theme_color": "#10130f",
   "icons": [
     {
       "src": "/icons/icon-192.png",
