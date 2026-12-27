@@ -33,7 +33,13 @@ export default function GlobalError({
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo.svg" alt="Vaultex" width={200} height={40} />
+          <img
+            src="/brand/logo-on-dark.svg"
+            alt="Vaultex"
+            width={134}
+            height={27}
+            style={{ background: "#10130f", borderRadius: 999, padding: "10px 18px" }}
+          />
           <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0, marginTop: 8 }}>Something went wrong</h1>
           <p style={{ maxWidth: 400, margin: 0 }}>
             Please reload the page. If this keeps happening, contact your estate manager.

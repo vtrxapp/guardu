@@ -218,8 +218,8 @@ browser address bar, and a splash screen.
   Home Screen**. (iOS only supports installing from Safari, not Chrome
   or other browsers.)
 
-If there is no signal at all, opening the app shows a plain "You're
-offline" page instead of a browser error, and a small banner appears
+With no internet the app shows a "Check your internet" page instead of a
+browser error (see the end of this section), and a small banner appears
 anywhere in the app while the connection is down. Vaultex does not work
 fully offline (checking a code, creating a pass, and the log all need a
 connection to Supabase), so this is just a clear explanation, not an
@@ -228,6 +228,14 @@ offline mode.
 The app also has its own error screen and "page not found" screen,
 instead of a blank or default browser error, if something goes wrong or
 you follow a broken link.
+
+- **No internet, or very slow internet**: opening or reloading any page shows
+  "Check your internet" (or "Your internet is slow" if the page hasn't started
+  to answer in 8 seconds). "Try again" shows that it's trying, and the page
+  opens by itself when the connection is back. It's one self-contained file,
+  `public/offline.html`, that `public/sw.js` keeps on the phone, so it works
+  after the app has been opened once with internet. After changing it, raise
+  the number at the top of `sw.js`.
 
 ## Design refresh (after v1)
 
@@ -357,9 +365,10 @@ of moving between its tabs:
 ## The Gate brand
 
 - **New logo**: two gate leaves swinging open, with the V in the space
-  between them. The logo files are in `public/brand` (`logo.svg` for light
-  backgrounds, `logo-on-dark.svg` and `mark-on-dark.svg` for dark ones) and
-  the app icons in `public/icons`. `wordmark.png` is only used by the
+  between them. One leaf is white and the other lime, and so is the name:
+  "vaul" white, "tex" lime. Lime can't be read on a light background, so there
+  the logo sits on a dark badge. Screens use `src/components/logo.tsx`; the app
+  icons are in `public/icons`. `public/brand/wordmark.png` is only used by the
   password-reset email, because email apps can't show SVG pictures.
 - **New colours**: near-black ink, warm stone and signal lime. Lime means
   "go", so it is only used for approvals and the main button on a screen,

@@ -57,6 +57,65 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ---- the logo ----
+   Drawn finished (components/logo.tsx). For anyone happy with movement, the
+   gate starts shut, swings open, and the name comes out through it. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    --logo-time: 0.75s;
+  }
+
+  .logo-left,
+  .logo-right {
+    animation: logo-appear var(--logo-time) ease-out 0.2s backwards;
+  }
+
+  .logo-letter {
+    animation: logo-letter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--logo-time) * 0.75 + var(--i) * 0.055s) backwards;
+  }
+
+  /* Browsers that can bend a shape swing the leaves; the rest fade them in. */
+  @supports (d: path("M0 0")) {
+    .logo-left,
+    .logo-right {
+      animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1.25);
+    }
+
+    .logo-left {
+      animation-name: logo-left;
+    }
+
+    .logo-right {
+      animation-name: logo-right;
+    }
+  }
+}
+
+@keyframes logo-left {
+  from {
+    d: path("M10 13 47 13 47 53 10 53Z");
+  }
+}
+
+@keyframes logo-right {
+  from {
+    d: path("M90 13 53 13 53 53 90 53Z");
+  }
+}
+
+@keyframes logo-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-letter {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
 /* Pop-ups are native <dialog>s (see components/modal.tsx). The ones that
    belong to an edge of the screen slide in from it and back out again;
    browsers without the newer bits here simply show and hide them. */

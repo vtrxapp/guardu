@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Logo, LogoMark } from "@/components/logo";
 
 // The frame around signing in and resetting a password: the gate itself on
 // ink, and the form beside it (under it on a phone).
@@ -6,12 +7,8 @@ export function AuthShell({ title, note, children }: { title: string; note?: Rea
   return (
     <main className="flex flex-1 flex-col bg-navy text-navy lg:grid lg:grid-cols-2">
       <div className="flex items-center justify-center px-6 pt-8 pb-7 text-white lg:relative lg:items-end lg:justify-start lg:overflow-hidden lg:p-12">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo-on-dark.svg" alt="Vaultex" width={190} height={38} className="lg:absolute lg:top-12 lg:left-12" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand/mark-on-dark.svg"
-          alt=""
+        <Logo label="Vaultex" className="h-auto w-[190px] lg:absolute lg:top-12 lg:left-12" />
+        <LogoMark
           className="hidden lg:absolute lg:top-1/2 lg:left-1/2 lg:block lg:h-[min(46vh,26rem)] lg:w-auto lg:-translate-1/2"
         />
         <p className="hidden max-w-xs text-2xl leading-snug font-medium tracking-[-0.02em] lg:relative lg:block">
