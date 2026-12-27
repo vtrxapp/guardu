@@ -10,8 +10,12 @@
 
    accent (lime) means "go": use it as a fill under navy text, or as text
    on a navy surface. It is far too light to read as text or as an outline
-   on white or bg - use success there instead. */
-:root {
+   on white or bg - use success there instead.
+
+   They're written here as plain values, not through another variable, so
+   that see-through versions (bg-danger/10) also work on phones too old to
+   mix colours themselves. */
+@theme static {
   --color-navy: #10130f;
   --color-accent: #cdf83c;
   --color-success: #466000;
@@ -22,12 +26,6 @@
 }
 
 @theme inline {
-  --color-navy: var(--color-navy);
-  --color-accent: var(--color-accent);
-  --color-success: var(--color-success);
-  --color-danger: var(--color-danger);
-  --color-bg: var(--color-bg);
-  --color-paper: var(--color-paper);
   --font-sans: var(--font-onest);
   --font-mono: var(--font-geist-mono);
 }
@@ -39,13 +37,15 @@
    like the tab bar still scroll fine, since they create their own
    scroll container regardless of this. The body uses clip, not hidden:
    hidden would make it a scroll container of its own, and then nothing
-   inside it could stick to the edge of the screen. */
+   inside it could stick to the edge of the screen. It's clipped both ways
+   because Safari 15 and 16 hide most of the page if it's only sideways; the
+   body is always as tall as what's in it, so nothing is cut off below. */
 html {
   overflow-x: hidden;
 }
 
 body {
-  overflow-x: clip;
+  overflow: clip;
 }
 
 body {
