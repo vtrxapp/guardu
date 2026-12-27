@@ -21,9 +21,13 @@ export default async function GuardLayout({ children }: { children: ReactNode })
     redirect(`/${profile.role}`);
   }
 
-  // If it can't be looked up, the header simply doesn't say.
   const today = await getTodayShift(profile.id);
   const onDutySince = today.ok ? today.shift?.onDutySince : null;
+  const duty = !today.ok
+    ? "Couldn't load your shift"
+    : onDutySince
+      ? `On duty since ${formatHarareClockTime(onDutySince)}`
+      : null;
 
   return (
     <main className="flex flex-1 flex-col gap-3 bg-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-navy split:gap-4 split:px-5">
@@ -43,7 +47,7 @@ export default async function GuardLayout({ children }: { children: ReactNode })
             </p>
             <p className="truncate text-sm text-navy/65">
               {/* Duty first: on a narrow screen it's the estate's name that can go. */}
-              {onDutySince ? `On duty since ${formatHarareClockTime(onDutySince)} · ` : ""}
+              {duty ? `${duty} · ` : ""}
               {estateName}
             </p>
           </div>

@@ -104,7 +104,12 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     // Any other Auth round trip here would sit between the ownership check
     // and the update, widening the window that check exists to narrow.
     expect(auth.getUserById).not.toHaveBeenCalled();
-    expect(await readGuard()).toMatchObject({ email: NEW_EMAIL, ...CLEAN });
+    expect(await readGuard()).toMatchObject({
+      full_name: "Edited Name",
+      email: NEW_EMAIL,
+      phone: "+263770000002",
+      ...CLEAN,
+    });
   });
 
   test("a second edit is turned away while the first is still saving", async () => {
@@ -135,12 +140,12 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
   test.each([
     ["a lost response", new AuthRetryableFetchError("fetch failed", 0)],
     ["a 5xx reported as an API error", new AuthApiError("Insufficient storage", 507, undefined)],
-  ])("%s keeps the new details and flags the guard for checking", async (_name, error) => {
+  ])("%s keeps only the new email, flagged for checking", async (_name, error) => {
     const auth = fakeAuth({ onUpdate: async () => ({ error }) });
 
     expect(await edit(auth)).toMatchObject({ ok: false });
     const row = await readGuard();
-    expect(row).toMatchObject({ full_name: "Edited Name", email: NEW_EMAIL, email_sync_broken: true });
+    expect(row).toMatchObject({ ...ORIGINAL, email: NEW_EMAIL, email_sync_broken: true });
     expect(row.email_change_locked_at).not.toBeNull();
     expect(row.email_sync_auth_token).not.toBeNull();
   });
@@ -160,18 +165,40 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     expect(await edit(fakeAuth(), { ...EDIT, fullName: "Edited Again" })).toEqual({ ok: true });
   });
 
-  // What a save leaves behind when the profile write landed but its reply,
-  // and both checks after it, were lost before Auth was ever called.
-  const abandoned = () =>
-    setGuard({
-      email: NEW_EMAIL,
-      email_change_locked_at: minutesAgo(4),
-      email_sync_broken: true,
-      email_sync_auth_token: minutesAgo(4),
-    });
+  // Runs a real save of all three fields whose profile write lands while its
+  // reply, and both checks after it, are lost - so Auth is never called -
+  // and then lets enough time pass for it to count as abandoned.
+  async function abandon() {
+    const lost = { data: null, error: { message: "fetch failed" } };
+    const from = supabase.from.bind(supabase);
+    let cutOff = false;
+    const spy = vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+      const builder = from(table);
+      if (cutOff) return { select: () => ({ eq: () => ({ maybeSingle: async () => lost }) }) };
+      const update = builder.update.bind(builder);
+      builder.update = ((values: Record<string, unknown>) => {
+        const query = update(values);
+        if (!values.email) return query;
+        cutOff = true;
+        const select = query.select.bind(query);
+        query.select = ((columns: string) => select(columns).then(() => lost)) as never;
+        return query;
+      }) as never;
+      return builder;
+    }) as never);
+    const auth = fakeAuth();
+    try {
+      expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("Could not save") });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(auth.updateUserById).not.toHaveBeenCalled();
+    expect(await readGuard()).toMatchObject({ email: NEW_EMAIL, email_sync_broken: true });
+    await setGuard({ email_change_locked_at: minutesAgo(4) });
+  }
 
   test("a save abandoned before Auth was called is finished on the next try", async () => {
-    await abandoned();
+    await abandon();
     const auth = fakeAuth({ user: { email: ORIGINAL.email, app_metadata: {} } });
 
     expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
@@ -183,19 +210,19 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     expect(await readGuard()).toMatchObject({ email: NEW_EMAIL, ...CLEAN });
   });
 
-  test("an abandoned email that Auth turns down goes back to the one they sign in with", async () => {
-    await abandoned();
+  test("an abandoned save that Auth turns down leaves every field as it was", async () => {
+    await abandon();
     const auth = fakeAuth({
       user: { email: ORIGINAL.email, app_metadata: {} },
       onUpdate: async () => ({ error: new AuthApiError("Email address already registered", 422, "email_exists") }),
     });
 
     expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("earlier email") });
-    expect(await readGuard()).toMatchObject({ email: ORIGINAL.email, ...CLEAN });
+    expect(await readGuard()).toMatchObject({ ...ORIGINAL, ...CLEAN });
   });
 
   test("an abandoned save stays flagged while Auth's answer is unknown", async () => {
-    await abandoned();
+    await abandon();
     const auth = fakeAuth({
       user: { email: ORIGINAL.email, app_metadata: {} },
       onUpdate: async () => ({ error: new AuthRetryableFetchError("fetch failed", 0) }),
@@ -242,13 +269,13 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
   });
 
   test("details are put back and the guard unlocked in one step", async () => {
-    // Every write that only releases the lock fails; the rollback must not need one.
+    // Every write that only releases the lock fails; putting the email back must not need one.
     const from = supabase.from.bind(supabase);
     const spy = vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
       const builder = from(table);
       const update = builder.update.bind(builder);
       builder.update = ((values: Record<string, unknown>) =>
-        values.email_change_locked_at === null && !("full_name" in values)
+        values.email_change_locked_at === null && !("email" in values)
           ? from("no_such_table").update(values)
           : update(values)) as never;
       return builder;
@@ -260,6 +287,32 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  test("losing touch with the database after Auth says yes is not reported as saved", async () => {
+    let cutOff = false;
+    const from = supabase.from.bind(supabase);
+    const spy = vi.spyOn(supabase, "from").mockImplementation((table) => from(cutOff ? "no_such_table" : table));
+    const attempt = fakeAuth({
+      onUpdate: async () => {
+        cutOff = true;
+        return { error: null };
+      },
+    });
+    try {
+      expect(await edit(attempt)).toMatchObject({ ok: false, message: expect.stringContaining("may not have been") });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await readGuard()).toMatchObject({ ...ORIGINAL, email: NEW_EMAIL, email_sync_broken: true });
+
+    // The next try finds that Auth has it, and the one after saves the rest.
+    await setGuard({ email_change_locked_at: minutesAgo(4) });
+    const stamped = attempt.updateUserById.mock.calls[0][1].app_metadata as Record<string, unknown>;
+    const landed = fakeAuth({ user: { email: NEW_EMAIL, app_metadata: stamped } });
+    expect(await edit(landed)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
+    expect(await edit(fakeAuth())).toEqual({ ok: true });
+    expect(await readGuard()).toMatchObject({ full_name: "Edited Name", phone: "+263770000002", ...CLEAN });
   });
 
   test("a guard from another estate can't be edited", async () => {
