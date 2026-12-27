@@ -30,7 +30,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
         <h2 data-sent tabIndex={-1} className="text-[clamp(30px,3.4vw,48px)] leading-none font-medium tracking-[-0.04em] !outline-none">
           Thank you, {state.name}.
         </h2>
-        <p className="mt-5 max-w-[42ch] text-[18px] leading-relaxed text-night/80">
+        <p className="mt-5 max-w-[42ch] text-[18px] leading-relaxed text-navy/80">
           {kind === "demo" ? "Your demo request has reached us" : "Your message has reached us"}. We’ll reply to the email or number you gave.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -39,7 +39,7 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
               href={buildWhatsAppLink(CONTACT.whatsapp, enquiryWhatsAppMessage(kind, state))}
               target="_blank"
               rel="noopener"
-              className="inline-flex min-h-13 items-center rounded-full bg-route px-7 text-[17px] font-medium text-white hover:bg-[#1f50e6]"
+              className="inline-flex min-h-13 items-center rounded-full bg-accent px-7 text-[17px] font-medium text-navy hover:bg-[#bfe92f]"
             >
               Chat now on WhatsApp
             </a>
@@ -129,12 +129,12 @@ export function EnquiryForm({ kind }: { kind: EnquiryKind }) {
         <button
           type="submit"
           disabled={sending}
-          className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-route px-8 text-[18px] font-medium text-white transition-[background-color,scale] duration-150 hover:bg-[#1f50e6] active:scale-[0.98] disabled:opacity-70 sm:self-start"
+          className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-accent px-8 text-[18px] font-medium text-navy transition-[background-color,scale] duration-150 hover:bg-[#bfe92f] active:scale-[0.98] disabled:opacity-70 sm:self-start"
         >
           {sending ? <ThreeDotLoader /> : null}
           {sending ? "Sending" : kind === "demo" ? "Request my demo" : "Send my message"}
         </button>
-        <p className="text-[15px] leading-relaxed text-night/70">
+        <p className="text-[15px] leading-relaxed text-navy/70">
           What you send is kept privately. See our{" "}
           <Link href="/privacy" className="underline underline-offset-3">
             privacy policy

@@ -75,9 +75,9 @@ export function Hero({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={scene} className="hero-scene bg-night">
+    <div ref={scene} className="hero-scene bg-navy">
       <div className="hero-pin relative h-svh min-h-[600px] overflow-hidden text-white">
-        <div ref={model} className="hero-model sinks" role="img" aria-label="A scale model of an estate entrance at dusk. A blue line runs from a waiting car, through the gate, to one lit front door.">
+        <div ref={model} className="hero-model sinks" role="img" aria-label="A scale model of an estate entrance at dusk. A lime line runs from a waiting car, through the gate, to one lit front door.">
           <picture>
             <source media={`(prefers-reduced-motion: reduce) and ${PHONE}`} srcSet={file(FRAMES.phone.folder, 7)} />
             <source media="(prefers-reduced-motion: reduce)" srcSet={file(FRAMES.wide.folder, 13)} />
@@ -87,8 +87,8 @@ export function Hero({ children }: { children: ReactNode }) {
           <canvas ref={canvas} />
         </div>
         {children}
-        <p aria-hidden="true" className="absolute bottom-7 left-[3.2vw] hidden items-center gap-3 rounded-full bg-night/80 py-2 pr-5 pl-3 text-[15px] motion-reduce:!hidden md:flex">
-          <span className="h-2.5 w-2.5 rounded-full bg-glow" />
+        <p aria-hidden="true" className="absolute bottom-7 left-[3.2vw] hidden items-center gap-3 rounded-full bg-navy/80 py-2 pr-5 pl-3 text-[15px] motion-reduce:!hidden md:flex">
+          <span className="h-2.5 w-2.5 rounded-full bg-accent" />
           {STAGES[stage]}
         </p>
       </div>

@@ -18,7 +18,7 @@ export default function RequestADemoPage() {
       aside={
         <div className="max-lg:hidden">
           <h2 className="mt-12 text-[20px] font-medium">What we’ll cover</h2>
-          <ul className="mt-3 max-w-[440px] text-[17px] text-[#c6d0e0]">
+          <ul className="mt-3 max-w-[440px] text-[17px] text-white/75">
             {COVERED.map((item) => (
               <li key={item} className="border-t border-white/20 py-3.5">
                 {item}

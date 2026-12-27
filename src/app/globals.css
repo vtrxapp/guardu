@@ -19,13 +19,6 @@
   --color-bg: #ecede8;
   /* A step lighter than bg, for the manager's work area beside the sidebar. */
   --color-paper: #f6f7f3;
-  /* The public website only. Its blue is for the visitor's route and the
-     main button; "glow" is the same blue made readable on night. */
-  --color-night: #0b1424;
-  --color-dusk: #16243b;
-  --color-plaster: #edebe6;
-  --color-route: #2f62ff;
-  --color-glow: #8fb4ff;
 }
 
 @theme inline {
@@ -35,11 +28,6 @@
   --color-danger: var(--color-danger);
   --color-bg: var(--color-bg);
   --color-paper: var(--color-paper);
-  --color-night: var(--color-night);
-  --color-dusk: var(--color-dusk);
-  --color-plaster: var(--color-plaster);
-  --color-route: var(--color-route);
-  --color-glow: var(--color-glow);
   --font-sans: var(--font-onest);
   --font-mono: var(--font-geist-mono);
 }

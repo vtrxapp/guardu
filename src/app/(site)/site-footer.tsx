@@ -35,7 +35,7 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="overflow-hidden bg-night px-5 pt-20 text-white md:px-[5vw] md:pt-28">
+    <footer className="overflow-hidden bg-navy px-5 pt-20 text-white md:px-[5vw] md:pt-28">
       <div className="mx-auto grid max-w-[1560px] gap-12 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <p className="max-w-[24ch] text-[22px] leading-snug tracking-[-0.02em] text-white/85 sm:col-span-3 lg:col-span-1">
           Visitor access for gated estates, from the invitation to the gate to the record.
@@ -57,7 +57,15 @@ export function SiteFooter() {
       </div>
 
       <div className="mx-auto mt-16 flex max-w-[1560px] flex-wrap items-center gap-x-8 border-t border-white/15 pt-4">
-        <p className="mr-auto text-[15px] text-white/65">© {new Date().getFullYear()} Vaultex</p>
+        <div className="mr-auto flex flex-wrap items-center gap-x-8 text-[15px] text-white/65">
+          <p>© {new Date().getFullYear()} Vaultex</p>
+          <p>
+            Built by{" "}
+            <a href="https://zvikolabz.dev" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-3 hover:text-white">
+              zvikolabz.dev
+            </a>
+          </p>
+        </div>
         <Link href="/privacy" className={`${link} !text-[15px]`}>
           Privacy policy
         </Link>
@@ -67,7 +75,7 @@ export function SiteFooter() {
       </div>
 
       {/* The name across the whole width, sinking into the edge of the page. */}
-      <div aria-hidden="true" className="-mb-[3.2vw] flex items-end justify-center gap-[2.4vw] pt-10 text-[24.5vw] leading-[0.95] font-semibold tracking-[-0.06em] text-dusk">
+      <div aria-hidden="true" className="-mb-[3.2vw] flex items-end justify-center gap-[2.4vw] pt-10 text-[24.5vw] leading-[0.95] font-semibold tracking-[-0.06em] text-white/[0.07]">
         <SiteMark className="mb-[4.9vw] h-[13.6vw] w-auto" />
         vaultex
       </div>

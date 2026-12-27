@@ -69,7 +69,7 @@ export function Included() {
       alt={`The Vaultex screen for ${item.title.toLowerCase()}`}
       {...item.size}
       sizes={sizes}
-      className={`included-screen mx-auto h-auto rounded-[14px] shadow-[0_24px_60px_-24px_rgb(11_20_36/0.45)] ${
+      className={`included-screen mx-auto h-auto rounded-[14px] shadow-[0_24px_60px_-24px_rgb(16_19_15/0.45)] ${
         item.size === PHONE ? "w-full max-w-[300px] rounded-[28px]" : "w-full"
       }`}
     />
@@ -77,11 +77,11 @@ export function Included() {
 
   return (
     <div className="mt-12 grid gap-[5vw] lg:mt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <ul className="border-t border-night/20">
+      <ul className="border-t border-navy/20">
         {ITEMS.map((item, index) => {
           const isOpen = index === open;
           return (
-            <li key={item.title} className="border-b border-night/20">
+            <li key={item.title} className="border-b border-navy/20">
               <h3>
                 <button
                   type="button"
@@ -92,7 +92,7 @@ export function Included() {
                     if (event.pointerType === "mouse" && window.innerWidth >= 1024) setOpen(index);
                   }}
                   className={`flex min-h-16 w-full items-center py-3 text-left text-[clamp(24px,2.5vw,38px)] leading-tight font-medium tracking-[-0.03em] transition-colors duration-150 ${
-                    isOpen ? "text-night" : "text-night/60 hover:text-night"
+                    isOpen ? "text-navy" : "text-navy/60 hover:text-navy"
                   }`}
                 >
                   {item.title}
@@ -100,7 +100,7 @@ export function Included() {
               </h3>
               <div id={`included-${index}`} data-open={isOpen ? "" : undefined} className="included-panel">
                 <div className="overflow-hidden">
-                  <p className="max-w-[44ch] pb-6 text-[17px] leading-relaxed text-night/75">{item.text}</p>
+                  <p className="max-w-[44ch] pb-6 text-[17px] leading-relaxed text-navy/75">{item.text}</p>
                   {isOpen ? <div className="px-1 pb-8 lg:hidden">{screen(item, "(min-width: 640px) 600px, 100vw")}</div> : null}
                 </div>
               </div>

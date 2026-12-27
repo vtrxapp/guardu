@@ -70,12 +70,12 @@ export function Journey() {
           <ol className="journey-steps mt-10 grid gap-x-12 gap-y-8 lg:mt-12">
             {STEPS.map((item, index) => (
               <li key={item.title} data-active={index === step ? "" : undefined} className="journey-step grid grid-cols-[2.2ch_1fr] gap-x-3">
-                <span aria-hidden="true" className="text-[22px] leading-7 font-medium text-glow">
+                <span aria-hidden="true" className="text-[22px] leading-7 font-medium text-accent">
                   {index + 1}
                 </span>
                 <div>
                   <h3 className="text-[22px] leading-7 font-medium tracking-[-0.02em]">{item.title}</h3>
-                  <p className="mt-1.5 max-w-[44ch] text-[17px] leading-relaxed text-[#b9c4d6]">{item.text}</p>
+                  <p className="mt-1.5 max-w-[44ch] text-[17px] leading-relaxed text-white/70">{item.text}</p>
                 </div>
               </li>
             ))}
@@ -85,7 +85,7 @@ export function Journey() {
         <div
           data-focus
           role="img"
-          aria-label="The estate seen from above. A blue line runs from the road, through the gate, to number 14, and a car follows it."
+          aria-label="The estate seen from above. A lime line runs from the road, through the gate, to number 14, and a car follows it."
           className="plan relative mx-auto aspect-[2/3] w-full max-w-[420px] overflow-hidden rounded-[20px] lg:h-[calc(100svh-128px)] lg:max-h-[860px] lg:w-auto lg:max-w-none"
         >
           <Image src="/site/plan-shut.webp" alt="" width={1100} height={1650} sizes="(min-width: 1024px) 560px, 420px" />
@@ -100,8 +100,8 @@ export function Journey() {
           />
           <svg viewBox="0 0 1100 1650" fill="none" strokeLinecap="round">
             <g ref={line} strokeDasharray="1 1">
-              <path d={ROAD} pathLength={1} stroke="#2f62ff" strokeOpacity={0.5} strokeWidth={30} />
-              <path ref={road} d={ROAD} pathLength={1} stroke="#d5e3ff" strokeWidth={10} />
+              <path d={ROAD} pathLength={1} stroke="#cdf83c" strokeOpacity={0.35} strokeWidth={30} />
+              <path ref={road} d={ROAD} pathLength={1} stroke="#cdf83c" strokeWidth={10} />
             </g>
           </svg>
           <div ref={car} className="absolute w-[9.1%] -translate-1/2" style={{ left: "72%", top: "21.6%", rotate: "90deg" }}>
@@ -109,7 +109,7 @@ export function Journey() {
             <img src="/site/car.webp" alt="" width={100} height={170} loading="lazy" className="w-full" />
           </div>
           <Image src="/site/canopy.webp" alt="" width={1100} height={1650} sizes="(min-width: 1024px) 560px, 420px" />
-          <p className="absolute top-[2.4%] right-[3%] rounded-full bg-white px-3 py-1 text-[13px] font-medium text-night">
+          <p className="absolute top-[2.4%] right-[3%] rounded-full bg-white px-3 py-1 text-[13px] font-medium text-navy">
             14 Acacia Drive
           </p>
         </div>

@@ -4,7 +4,8 @@
 # Keys: view (hero, phone, night, connect, house, gate, office, plan, above), gate (0 shut to 1 open),
 # car (0 waiting to 1 past the gate, or -1 for no car), lights (0 or 1), route (0 or 1),
 # only (canopy or car, to render just that part on a clear background).
-# Pictures come out with a clear background, ready to sit on any colour.
+# Pictures come out with a clear background and a blue route line. Run each one through
+# brand-colours.py, which turns the blue into Vaultex lime and the navy into ink.
 import bpy, json, math, random, sys
 from mathutils import Vector
 a=sys.argv[1:]; out,W,H,SPP=a[0],int(a[1]),int(a[2]),int(a[3])

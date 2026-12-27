@@ -15,17 +15,17 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Vaultex",
     locale: "en_GB",
-    images: [{ url: "/site/share.png", width: 1200, height: 630, alt: "A scale model of an estate gate, with a blue line leading to one lit home." }],
+    images: [{ url: "/site/share.png", width: 1200, height: 630, alt: "A scale model of an estate gate, with a lime line leading to one lit home." }],
   },
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b1424" };
+export const viewport: Viewport = { themeColor: "#10130f" };
 
 // The public website. The app's own pages don't use any of this.
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="site flex flex-1 flex-col text-night">
+    <div className="site flex flex-1 flex-col text-navy">
       <a href="#main" className="absolute -top-20 left-4 z-50 rounded-full bg-white px-5 py-3 font-medium focus:top-3">
         Skip to the content
       </a>

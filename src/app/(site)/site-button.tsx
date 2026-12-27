@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const LOOKS = {
-  route: "bg-route text-white hover:bg-[#1f50e6]",
-  white: "bg-white text-night hover:bg-white/90",
+  go: "bg-accent text-navy hover:bg-[#bfe92f]",
+  ink: "bg-navy text-white hover:bg-navy/85",
   line: "text-white ring-1 ring-white/45 ring-inset hover:bg-white/10",
+  inkline: "text-navy ring-1 ring-navy/45 ring-inset hover:bg-navy/10",
 };
 
 export function SiteButton({
   href,
-  look = "route",
+  look = "go",
   className = "",
   children,
 }: {

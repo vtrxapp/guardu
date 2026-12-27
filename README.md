@@ -439,7 +439,9 @@ and the installed phone app still opens at sign-in.
   hidden. The privacy policy and terms say "This is a draft" until a lawyer has
   checked them and `LEGAL_PAGES_CHECKED` is set to `true`.
 - **The model estate**: the pictures come from `design/estate-model.py`, which
-  explains at the top how to draw them again.
+  explains at the top how to draw them again. `design/brand-colours.py` then puts
+  them into the brand's lime and ink. The website uses the same theme colours as
+  the app, from the top of `src/app/globals.css`.
 
 ## Project status
 

@@ -64,7 +64,7 @@ export function SiteNav() {
         </button>
       </header>
 
-      <div ref={menu} id="site-menu" popover="auto" role="dialog" aria-label="Menu" className="flex-col overflow-y-auto bg-night px-5 pb-8 text-white">
+      <div ref={menu} id="site-menu" popover="auto" role="dialog" aria-label="Menu" className="flex-col overflow-y-auto bg-navy px-5 pb-8 text-white">
         <div className="flex h-18 shrink-0 items-center justify-between">
           <SiteMark className="h-6 w-auto" />
           <button

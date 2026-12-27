@@ -94,16 +94,16 @@ function Person({
       <article className={`person on-light grid items-center lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] ${ground}`}>
         <div className="person-text px-5 pt-20 pb-12 md:px-[5vw] lg:py-24">
           <h3 className="text-[clamp(34px,4vw,64px)] leading-none font-medium tracking-[-0.045em]">{title}</h3>
-          <p className={`mt-6 max-w-[34ch] text-night/80 ${lead}`}>{line}</p>
+          <p className={`mt-6 max-w-[34ch] text-navy/80 ${lead}`}>{line}</p>
           <ul className="mt-8 max-w-[40ch] text-[17px]">
             {points.map((point) => (
-              <li key={point} className="border-t border-night/20 py-3.5">
+              <li key={point} className="border-t border-navy/20 py-3.5">
                 {point}
               </li>
             ))}
           </ul>
         </div>
-        <div className="relative flex min-h-[560px] items-center justify-center overflow-hidden bg-night px-6 py-16 lg:h-full lg:px-[4vw]">
+        <div className="relative flex min-h-[560px] items-center justify-center overflow-hidden bg-navy px-6 py-16 lg:h-full lg:px-[4vw]">
           <Image src={`/site/${model}.webp`} alt="" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover object-bottom" />
           {children}
         </div>
@@ -126,7 +126,7 @@ export default function HomePage() {
         <div className="relative grid gap-x-12 gap-y-5 px-5 pt-24 md:px-[3.2vw] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:pt-[clamp(88px,11svh,128px)]">
           <h1 className="text-[clamp(42px,6.3vw,116px)] lg:text-[min(6.3vw,12.4svh,116px)] leading-[0.96] font-medium tracking-[-0.045em]">The gate knows who’s coming.</h1>
           <div className="lg:pt-2">
-            <p className="max-w-[36ch] text-[18px] leading-relaxed text-[#c6d0e0]">
+            <p className="max-w-[36ch] text-[18px] leading-relaxed text-white/75">
               Residents invite visitors with a code. Guards check it at the gate. Managers see who came, when, and for which house.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
@@ -139,7 +139,7 @@ export default function HomePage() {
         </div>
       </Hero>
 
-      <section className="bg-night text-white">
+      <section className="bg-navy text-white">
         <Scene className="relative flex flex-col justify-between overflow-hidden pt-24 md:min-h-svh md:pt-32">
           <div className={`px-5 md:px-[5vw] ${wide} w-full`}>
             <h2
@@ -164,12 +164,12 @@ export default function HomePage() {
         </Scene>
       </section>
 
-      <section id="platform" className="bg-night text-white">
+      <section id="platform" className="bg-navy text-white">
         <div className={`pt-24 md:pt-32 ${wide} grid gap-6 px-5 md:px-[5vw] lg:grid-cols-[2fr_1fr] lg:items-end lg:gap-16`}>
           <h2 data-rise="" className={heading}>
             Vaultex puts everyone at the gate on the same line.
           </h2>
-          <p data-rise="" className={`text-[#c6d0e0] ${lead}`}>
+          <p data-rise="" className={`text-white/75 ${lead}`}>
             One system joins the front door, the gatehouse and the office. It runs in the browser, on the phones, tablets and computers people already use.
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function HomePage() {
           <Image src="/site/connect-off.webp" alt="" width={1800} height={1013} sizes="100vw" className="sinks h-auto w-full" />
           <Image
             src="/site/connect.webp"
-            alt="The estate from above with its lights on. One blue line joins the gatehouse to a resident’s front door."
+            alt="The estate from above with its lights on. One lime line joins the gatehouse to a resident’s front door."
             width={1800}
             height={1013}
             sizes="100vw"
@@ -187,7 +187,7 @@ export default function HomePage() {
             <p
               key={point.who}
               aria-hidden="true"
-              className="lights-label absolute -translate-1/2 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-night md:px-4 md:py-1.5 md:text-base"
+              className="lights-label absolute -translate-1/2 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-navy md:px-4 md:py-1.5 md:text-base"
               style={{ left: point.at[0], top: point.at[1], "--from": point.from } as CSSProperties}
             >
               {point.who}
@@ -196,14 +196,14 @@ export default function HomePage() {
         </Scene>
         <ul className={`grid gap-8 px-5 pt-12 pb-24 md:grid-cols-3 md:px-[5vw] md:pb-36 ${wide}`}>
           {CONNECTS.map((point) => (
-            <li key={point.who} className="border-t-2 border-route pt-5 text-[22px] leading-snug tracking-[-0.02em]">
-              <strong className="font-medium">{point.who}</strong> <span className="text-[#b9c4d6]">{point.does}</span>
+            <li key={point.who} className="border-t-2 border-accent pt-5 text-[22px] leading-snug tracking-[-0.02em]">
+              <strong className="font-medium">{point.who}</strong> <span className="text-white/70">{point.does}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section id="solutions" className="bg-plaster" aria-labelledby="solutions-title">
+      <section id="solutions" className="bg-bg" aria-labelledby="solutions-title">
         <div className={`on-light ${band} !pb-16 ${wide}`}>
           <h2 id="solutions-title" data-rise="" className={`max-w-[16ch] ${heading}`}>
             Three people, one visit
@@ -211,7 +211,7 @@ export default function HomePage() {
         </div>
         <Person
           id="residents"
-          ground="bg-plaster"
+          ground="bg-bg"
           model="house"
           title="Residents: access made convenient"
           line="Invite someone in a minute, and stop answering the gate phone for people you already know about."
@@ -245,7 +245,7 @@ export default function HomePage() {
         </Person>
         <Person
           id="managers"
-          ground="bg-plaster"
+          ground="bg-bg"
           model="office"
           title="Estate managers: complete visibility"
           line="Know what is happening at the gate without standing at it, and answer questions with a record."
@@ -262,11 +262,11 @@ export default function HomePage() {
         </Person>
       </section>
 
-      <section id="how-it-works" className="relative bg-night text-white">
+      <section id="how-it-works" className="relative bg-navy text-white">
         <Journey />
       </section>
 
-      <section id="included" className="on-light bg-plaster">
+      <section id="included" className="on-light bg-bg">
         <div className={`${band} ${wide}`}>
           <h2 data-rise="" className={`max-w-[14ch] ${heading}`}>
             Everything in one place
@@ -284,22 +284,22 @@ export default function HomePage() {
             <div role="row" className="hidden grid-cols-[1.1fr_1.2fr_1.4fr] gap-10 pb-4 text-[17px] font-medium md:grid">
               <span role="columnheader">What happens</span>
               <span role="columnheader">With a paper book</span>
-              <span role="columnheader" className="text-route">
+              <span role="columnheader" className="text-success">
                 With Vaultex
               </span>
             </div>
             {EVENING.map((row) => (
-              <div key={row.what} role="row" className="grid gap-x-10 gap-y-4 border-t border-night/20 py-8 md:grid-cols-[1.1fr_1.2fr_1.4fr] md:py-10">
+              <div key={row.what} role="row" className="grid gap-x-10 gap-y-4 border-t border-navy/20 py-8 md:grid-cols-[1.1fr_1.2fr_1.4fr] md:py-10">
                 <div role="rowheader">
-                  <p className="text-[17px] text-night/65">{row.when}</p>
+                  <p className="text-[17px] text-navy/65">{row.when}</p>
                   <p className="mt-1 text-[22px] leading-snug font-medium tracking-[-0.02em]">{row.what}</p>
                 </div>
-                <p role="cell" className="text-[17px] leading-relaxed text-night/70">
+                <p role="cell" className="text-[17px] leading-relaxed text-navy/70">
                   <span className="mb-0.5 block font-medium md:hidden">With a paper book</span>
                   {row.book}
                 </p>
                 <p role="cell" className="text-[clamp(19px,1.7vw,24px)] leading-snug tracking-[-0.015em]">
-                  <span className="mb-0.5 block text-[17px] font-medium text-route md:hidden">With Vaultex</span>
+                  <span className="mb-0.5 block text-[17px] font-medium text-success md:hidden">With Vaultex</span>
                   {row.vaultex}
                 </p>
               </div>
@@ -308,14 +308,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="on-light bg-plaster">
+      <section className="on-light bg-bg">
         <div className={`${band} ${wide}`}>
           {TESTIMONIALS.length > 0 ? (
             <div className="mb-24 grid gap-12 md:grid-cols-2">
               {TESTIMONIALS.map((item) => (
                 <figure key={item.name}>
                   <blockquote className="text-[clamp(24px,2.6vw,40px)] leading-tight tracking-[-0.03em]">{item.quote}</blockquote>
-                  <figcaption className="mt-5 text-[17px] text-night/70">
+                  <figcaption className="mt-5 text-[17px] text-navy/70">
                     {item.name}, {item.role}, {item.estate}
                   </figcaption>
                 </figure>
@@ -327,18 +327,18 @@ export default function HomePage() {
               <h2 data-rise="" className={heading}>
                 See it before you decide
               </h2>
-              <p className={`mt-6 max-w-[42ch] text-night/80 ${lead}`}>
+              <p className={`mt-6 max-w-[42ch] text-navy/80 ${lead}`}>
                 We’ll take you through a visit from all three sides: the invitation, the check at the gate and the record you’re left with. Bring your guards and your hardest questions.
               </p>
               <SiteButton href="/request-a-demo" className="mt-8">
                 Request a demo
               </SiteButton>
             </div>
-            <dl className="border-t border-night/20">
+            <dl className="border-t border-navy/20">
               {FACTS.map((fact) => (
-                <div key={fact.title} className="border-b border-night/20 py-6">
+                <div key={fact.title} className="border-b border-navy/20 py-6">
                   <dt className="text-[22px] font-medium tracking-[-0.02em]">{fact.title}</dt>
-                  <dd className="mt-1.5 max-w-[48ch] text-[17px] leading-relaxed text-night/75">{fact.text}</dd>
+                  <dd className="mt-1.5 max-w-[48ch] text-[17px] leading-relaxed text-navy/75">{fact.text}</dd>
                 </div>
               ))}
             </dl>
@@ -346,15 +346,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="overflow-hidden bg-route text-white">
+      <section className="on-light overflow-hidden bg-accent text-navy">
         <div className={`grid items-center gap-8 px-5 pt-24 md:px-[5vw] lg:grid-cols-[1.2fr_1fr] lg:pt-0 ${wide}`}>
           <div className="lg:py-40">
             <h2 className={heading}>Your estate deserves better access management.</h2>
             <div className="mt-9 flex flex-wrap gap-3">
-              <SiteButton href="/request-a-demo" look="white">
+              <SiteButton href="/request-a-demo" look="ink">
                 Request a demo
               </SiteButton>
-              <SiteButton href="/contact" look="line">
+              <SiteButton href="/contact" look="inkline">
                 Contact us
               </SiteButton>
             </div>

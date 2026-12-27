@@ -25,7 +25,7 @@ export default function ContactPage() {
           <dl className="mt-12 text-[18px]">
             {ways.map((way) => (
               <div key={way.label} className="mb-5">
-                <dt className="text-[#c6d0e0]">{way.label}</dt>
+                <dt className="text-white/75">{way.label}</dt>
                 <dd>
                   <a href={way.href} className="flex min-h-11 items-center underline underline-offset-4">
                     {way.text}
