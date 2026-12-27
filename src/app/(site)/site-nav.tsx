@@ -41,14 +41,14 @@ export function SiteNav() {
           <Logo className="h-[21px] w-auto max-[374px]:hidden sm:h-[25px]" />
           <LogoMark className="hidden h-6 w-auto max-[374px]:block" />
         </Link>
-        <nav aria-label="Main" className="hidden items-center lg:flex">
+        <nav aria-label="Main" className="main-links hidden items-center lg:flex">
           {LINKS.map((link) => (
             <Link key={link.href} href={link.href} className="flex min-h-11 items-center px-4 text-base text-white/85 hover:text-white">
               {link.label}
             </Link>
           ))}
         </nav>
-        <Link href="/login" className="hidden min-h-11 items-center px-4 text-base text-white/85 hover:text-white sm:flex">
+        <Link href="/login" className="sign-in hidden min-h-11 items-center px-4 text-base text-white/85 hover:text-white sm:flex">
           Sign in
         </Link>
         <SiteButton href="/request-a-demo" className="ml-2 !min-h-11 !px-5 !text-base">
@@ -59,7 +59,7 @@ export function SiteNav() {
           onClick={() => setOpen(true)}
           aria-label="Open the menu"
           aria-haspopup="dialog"
-          className="-mr-2 ml-1 flex h-11 w-11 flex-col items-center justify-center gap-[7px] lg:hidden"
+          className="menu-button -mr-2 ml-1 flex h-11 w-11 flex-col items-center justify-center gap-[7px] lg:hidden"
         >
           <span className="h-0.5 w-6 rounded-full bg-white" />
           <span className="h-0.5 w-6 rounded-full bg-white" />

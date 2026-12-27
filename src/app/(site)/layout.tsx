@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SITE_URL } from "@/lib/site";
+import { NoScripts } from "./no-scripts";
 import { Rises } from "./scene";
 import { SiteFooter } from "./site-footer";
 import { SiteNav } from "./site-nav";
@@ -26,6 +27,7 @@ export const viewport: Viewport = { themeColor: "#10130f" };
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <div className="site flex flex-1 flex-col text-navy">
+      <NoScripts />
       <a href="#main" className="absolute -top-20 left-4 z-50 rounded-full bg-white px-5 py-3 font-medium focus:top-3">
         Skip to the content
       </a>

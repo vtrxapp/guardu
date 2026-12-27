@@ -438,8 +438,9 @@ and the installed phone app still opens at sign-in.
 - **Pages**: the homepage, Request a demo, Contact, Privacy and Terms, all in
   `src/app/(site)`.
 - **Where requests go**: the `enquiries` table. In Supabase, open Table Editor,
-  then `enquiries`. The website can only add rows; it can't read, change or
-  delete them. It accepts at most 200 in 24 hours, to stop junk filling the table.
+  then `enquiries`. Only the website's own server can add rows; nobody can
+  reach the table from outside. It accepts at most 200 in 24 hours, and 20 from any
+  one internet connection, to stop junk filling the table.
   No email is sent when one arrives, so check the table.
 - **Things to fill in**: `src/lib/site.ts` holds the public WhatsApp number and
   email, social links, and quotes from real customers. Anything empty stays

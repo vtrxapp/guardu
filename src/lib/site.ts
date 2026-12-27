@@ -1,7 +1,7 @@
 // Facts about the business that the public website shows.
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL || // "||": .env.example leaves it empty, which means unset
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000")

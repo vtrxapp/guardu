@@ -2,7 +2,7 @@
    this file holds what they can't say: pinned scenes and scroll movement.
 
    Every scene is finished and readable by default. Movement is only added
-   for people who allow it, on browsers that will run the scripts behind it.
+   for people who allow it. no-scripts.tsx undoes it where JavaScript is off.
    "--p" is how far through a scene the reader has scrolled, 0 to 1. */
 
 html:has(.site),
@@ -236,31 +236,5 @@ html:has(.site) {
   .site *::before {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-/* Without scripts nothing would drive the scenes, so they stand finished.
-   (Said this way round because browsers from before 2023, Safari 16 among
-   them, don't know "scripting" and would skip the movement altogether.) */
-@media (scripting: none) {
-  .hero-scene,
-  .journey,
-  .journey-pin {
-    height: auto;
-  }
-
-  .hero-pin,
-  .journey-pin {
-    position: relative;
-  }
-
-  [data-rise],
-  .journey-step:not([data-active]) {
-    opacity: 1;
-    transform: none;
-  }
-
-  .logo-wait:not([data-rise="in"]) .logo * {
-    animation-play-state: running;
   }
 }

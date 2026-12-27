@@ -18,7 +18,7 @@ export default function PrivacyPage() {
           title: "If you send us a message from this website",
           body: (
             <p>
-              We keep your name, your estate or organisation, the email or phone number you give, how many homes you tell us about, and your message. We use them to reply to you, and for nothing else. You don’t need an account to look at this website, and we don’t run advertising trackers on it.
+              We keep your name, your estate or organisation, the email or phone number you give, how many homes you tell us about, and your message. We use them to reply to you, and for nothing else. So that nobody can flood the form, we also keep a scrambled version of your internet address, never the address itself. You don’t need an account to look at this website, and we don’t run advertising trackers on it.
             </p>
           ),
         },

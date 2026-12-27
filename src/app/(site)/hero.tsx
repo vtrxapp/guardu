@@ -9,6 +9,10 @@ const STAGES = ["Waiting at the gate", "The guard lets them in", "On the way to 
 
 const file = (folder: string, index: number) => `${folder}${String(index).padStart(2, "0")}.webp`;
 
+// A size alone isn't enough: it is known while the rest is still arriving, and
+// a half-arrived picture draws nothing.
+const hasArrived = (picture: HTMLImageElement) => picture.complete && picture.naturalWidth > 0;
+
 // The gate opens and the car drives in as the page is scrolled: a run of
 // still pictures drawn one at a time. The first is an ordinary picture that
 // arrives with the page. The rest are only fetched once the page has loaded,
@@ -27,9 +31,9 @@ export function Hero({ children }: { children: ReactNode }) {
     // The nearest picture that has arrived, so a slow connection still
     // moves instead of stopping.
     let index = Math.round(progress.current * (frames.current.length - 1));
-    while (index > 0 && !frames.current[index].naturalWidth) index--;
+    while (index > 0 && !hasArrived(frames.current[index])) index--;
     const picture = frames.current[index];
-    if (!picture.naturalWidth) return;
+    if (!hasArrived(picture)) return;
     const { width, height } = context.canvas;
     context.clearRect(0, 0, width, height);
     context.drawImage(picture, 0, 0, width, height);

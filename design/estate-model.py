@@ -159,7 +159,7 @@ if lens==0: # straight down
 else:
     cam.lens=lens; co.rotation_euler=(Vector(at)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 if ONLY:
-    keep=set(canopy) if ONLY=='canopy' else {visitor,*visitor.children_recursive}
+    keep=set(canopy) if ONLY=='canopy' else {visitor,*visitor.children_recursive} if visitor else set()
     for o in sc.objects:
         if o.type in('MESH','CURVE') and o not in keep: o.visible_camera=False
 sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=SPP; c.use_denoising=True; c.max_bounces=5; c.use_adaptive_sampling=True
