@@ -79,7 +79,9 @@ export function BlockedList({ entries }: { entries: BlockedEntry[] }) {
   const [panel, setPanel] = useState({ open: false, form: 0 });
   const router = useRouter();
   const { showToast } = useToast();
-  const closePanel = () => setPanel((p) => ({ ...p, open: false }));
+  // A save can finish after its form was dismissed and another one opened, so
+  // each form can only close the panel while it is still the one showing.
+  const closePanel = () => setPanel((p) => (p.form === panel.form ? { ...p, open: false } : p));
 
   async function remove(id: string) {
     const res = await removeBlocked(id);

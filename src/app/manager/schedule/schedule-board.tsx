@@ -28,7 +28,9 @@ export function ScheduleBoard({
   const [panel, setPanel] = useState<Panel>({ open: false, form: 0, start: { date: dates[0], shift: "day" } });
   const openPanel = (date: string, shift: DutyShiftKey, entry?: ScheduleEntry) =>
     setPanel((p) => ({ open: true, form: p.form + 1, entry, start: { date, shift } }));
-  const closePanel = () => setPanel((p) => ({ ...p, open: false }));
+  // A save can finish after its form was dismissed and another one opened, so
+  // each form can only close the panel while it is still the one showing.
+  const closePanel = () => setPanel((p) => (p.form === panel.form ? { ...p, open: false } : p));
 
   return (
     <>

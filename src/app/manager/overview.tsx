@@ -93,7 +93,7 @@ export function Overview({
       </div>
 
       <div className="grid gap-3 @3xl:grid-cols-3">
-        <ArrivalsChart key={period} title={words.chart} points={now.points} />
+        <ArrivalsChart key={`${period} ${now.from}`} title={words.chart} points={now.points} />
         {children}
       </div>
     </>

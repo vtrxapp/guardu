@@ -160,6 +160,51 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     expect(await edit(fakeAuth(), { ...EDIT, fullName: "Edited Again" })).toEqual({ ok: true });
   });
 
+  // What a save leaves behind when the profile write landed but its reply,
+  // and both checks after it, were lost before Auth was ever called.
+  const abandoned = () =>
+    setGuard({
+      email: NEW_EMAIL,
+      email_change_locked_at: minutesAgo(4),
+      email_sync_broken: true,
+      email_sync_auth_token: minutesAgo(4),
+    });
+
+  test("a save abandoned before Auth was called is finished on the next try", async () => {
+    await abandoned();
+    const auth = fakeAuth({ user: { email: ORIGINAL.email, app_metadata: {} } });
+
+    expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
+    expect(auth.updateUserById).toHaveBeenCalledExactlyOnceWith(GUARD_ID, {
+      email: NEW_EMAIL,
+      email_confirm: true,
+      app_metadata: { email_sync_token: expect.any(String) },
+    });
+    expect(await readGuard()).toMatchObject({ email: NEW_EMAIL, ...CLEAN });
+  });
+
+  test("an abandoned email that Auth turns down goes back to the one they sign in with", async () => {
+    await abandoned();
+    const auth = fakeAuth({
+      user: { email: ORIGINAL.email, app_metadata: {} },
+      onUpdate: async () => ({ error: new AuthApiError("Email address already registered", 422, "email_exists") }),
+    });
+
+    expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("earlier email") });
+    expect(await readGuard()).toMatchObject({ email: ORIGINAL.email, ...CLEAN });
+  });
+
+  test("an abandoned save stays flagged while Auth's answer is unknown", async () => {
+    await abandoned();
+    const auth = fakeAuth({
+      user: { email: ORIGINAL.email, app_metadata: {} },
+      onUpdate: async () => ({ error: new AuthRetryableFetchError("fetch failed", 0) }),
+    });
+
+    expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("wait a few minutes") });
+    expect(await readGuard()).toMatchObject({ email: NEW_EMAIL, email_sync_broken: true });
+  });
+
   test("a matching email without this attempt's stamp is not proof", async () => {
     await setGuard({
       email_change_locked_at: minutesAgo(4),
@@ -168,8 +213,10 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     });
     const auth = fakeAuth({ user: { email: ORIGINAL.email, app_metadata: { email_sync_token: "another attempt" } } });
 
-    expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("contact support") });
-    expect((await readGuard()).email_sync_broken).toBe(true);
+    // Not trusted as it stands: the email is sent again before the flag clears.
+    expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
+    expect(auth.updateUserById).toHaveBeenCalledOnce();
+    expect(await readGuard()).toMatchObject({ email: ORIGINAL.email, ...CLEAN });
   });
 
   test("a recently flagged guard is left alone, even if Auth already matches", async () => {
@@ -192,6 +239,27 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
 
     expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("edited elsewhere") });
     expect(await readGuard()).toMatchObject({ email: "newer-edit@isolation-test.test", email_sync_broken: true });
+  });
+
+  test("details are put back and the guard unlocked in one step", async () => {
+    // Every write that only releases the lock fails; the rollback must not need one.
+    const from = supabase.from.bind(supabase);
+    const spy = vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+      const builder = from(table);
+      const update = builder.update.bind(builder);
+      builder.update = ((values: Record<string, unknown>) =>
+        values.email_change_locked_at === null && !("full_name" in values)
+          ? from("no_such_table").update(values)
+          : update(values)) as never;
+      return builder;
+    }) as never);
+    try {
+      const auth = fakeAuth({ onUpdate: async () => ({ error: new AuthApiError("Not allowed", 422, undefined) }) });
+      expect(await edit(auth)).toMatchObject({ ok: false });
+      expect(await readGuard()).toMatchObject({ ...ORIGINAL, ...CLEAN });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("a guard from another estate can't be edited", async () => {

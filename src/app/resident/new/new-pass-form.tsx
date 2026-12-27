@@ -1,13 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, Car, ChevronDown, ChevronLeft, MessageCircle, User } from "lucide-react";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
 import { Segmented } from "@/components/segmented";
 import { addDays } from "@/lib/time";
-import { describeInvite, firstName, initials, keepTimesTogether, type Now } from "@/lib/visitors";
+import { describeInvite, firstName, initials, keepTimesTogether, laterNow, type Now } from "@/lib/visitors";
 import { createPass, deleteSavedVisitor } from "./actions";
 
 type SavedVisitor = {
@@ -73,7 +73,7 @@ export function NewPassForm({
   entryPasses,
   initialSavedId,
   initialVisitor,
-  now,
+  now: openedAt,
 }: {
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
@@ -85,6 +85,11 @@ export function NewPassForm({
 
   // An error describes what was sent, so it goes as soon as that's edited.
   const [edited, setEdited] = useState(false);
+
+  // This form can be left open past midnight.
+  const [now, setNow] = useState(openedAt);
+  const [opened] = useState(() => Date.now());
+  const [newDay, setNewDay] = useState(false);
 
   const [saved, setSaved] = useState(savedVisitors);
   const initialSaved = savedVisitors.find((v) => v.id === initialSavedId);
@@ -109,10 +114,31 @@ export function NewPassForm({
   const { start, end } = between === "custom" ? custom : WINDOWS[between];
 
   const date = when === "today" ? now.today : when === "tomorrow" ? addDays(now.today, 1) : pickedDate;
+
+  // When a new day starts, "Tomorrow" becomes "Today" and keeps the date that
+  // was chosen, while a "Today" that is over has to be chosen again. Returns
+  // whether anything changed.
+  function catchUp(): boolean {
+    const later = laterNow(openedAt, Date.now() - opened);
+    if (later.today === now.today) return false;
+    setNow(later);
+    if (when === "today" || when === "tomorrow") {
+      setWhen(date === later.today ? "today" : "pick");
+      setPickedDate("");
+    }
+    return true;
+  }
+  useEffect(() => {
+    const timer = setInterval(catchUp, 15_000);
+    return () => clearInterval(timer);
+  });
+
   const summary = describeInvite(
     { name: visitor.name, kind, repeat: when === "repeat", date, from, until, days, start, end },
     now,
   );
+
+  const error = newDay ? "It's past midnight now. Check the day, then try again." : state.error;
 
   const selected = saved.find((v) => v.id === savedId);
   const unchanged = selected !== undefined && same(fromSaved(selected), visitor);
@@ -170,6 +196,10 @@ export function NewPassForm({
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           setEdited(false);
+          // What was on the screen when they pressed the button is out of date.
+          const outOfDate = catchUp();
+          setNewDay(outOfDate);
+          if (outOfDate) return;
           startTransition(() => formAction(data));
         }}
         onChange={() => setEdited(true)}
@@ -452,13 +482,13 @@ export function NewPassForm({
 
         <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-navy text-white">
           <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            {state.error && !pending && !edited ? (
+            {error && !pending && !edited ? (
               <p
                 role="alert"
                 className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger px-4 py-3 text-base font-medium motion-reduce:animate-none"
               >
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                {state.error}
+                {error}
               </p>
             ) : null}
             <p role="status" className="text-[17px] leading-snug text-pretty">

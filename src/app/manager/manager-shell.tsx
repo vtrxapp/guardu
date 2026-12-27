@@ -6,8 +6,11 @@ import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { withTimeout } from "@/lib/timeout";
 import { initials } from "@/lib/visitors";
 import { ManagerMenu, ManagerNav } from "./manager-nav";
+
+const HOUSE_COUNT_WAIT_MS = 3_000;
 
 // The frame around everything a manager does: the sidebar on a computer,
 // the same thing behind a menu button on a tablet or phone. Settings uses
@@ -15,10 +18,14 @@ import { ManagerMenu, ManagerNav } from "./manager-nav";
 export async function ManagerShell({ children }: { children: ReactNode }) {
   const { profile, estateName } = await requireProfile();
   const supabase = await createClient();
-  const { count: houses } = await supabase
-    .from("houses")
-    .select("id", { count: "exact", head: true })
-    .eq("estate_id", profile.estate_id);
+  // Only a detail under the estate's name, so no page waits long for it.
+  const houses = await withTimeout(
+    supabase.from("houses").select("id", { count: "exact", head: true }).eq("estate_id", profile.estate_id),
+    HOUSE_COUNT_WAIT_MS,
+  ).then(
+    ({ count }) => count,
+    () => null,
+  );
 
   const sidebar = (
     <div className="flex flex-1 flex-col gap-3.5 px-4 py-6">

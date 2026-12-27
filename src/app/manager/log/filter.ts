@@ -26,7 +26,7 @@ function isDate(value: string | null | undefined): value is string {
 export function readLogFilter(get: (name: string) => string | null | undefined): LogFilter {
   const today = harareToday();
   const to = isDate(get("to")) ? get("to")! : today;
-  const from = isDate(get("from")) ? get("from")! : addDays(to, -DEFAULT_DAYS);
+  const from = isDate(get("from")) ? get("from")! : addDays(to, -(DEFAULT_DAYS - 1));
   const status = LOG_STATUSES.find((s) => s.value === get("status"))?.value ?? "";
   // Dates picked back to front still mean the days between them.
   return { from: from < to ? from : to, to: from < to ? to : from, q: get("q")?.trim() ?? "", status };

@@ -37,6 +37,22 @@ describe("fetchAll", () => {
     expect((await fetchAll(page)).map((r) => (r as { id: string }).id)).toEqual(["a", "b", "c"]);
   });
 
+  test("reads again when a new row pushes the oldest one off the last page", async () => {
+    // Newest first, and a visit arrives just after the first page is read.
+    let ids = ["d", "c", "b", "a"];
+    const page = vi.fn(async (from: number, to: number) => {
+      const result = { data: ids.slice(from, Math.min(to + 1, from + 2)).map((id) => ({ id })), error: null, count: ids.length };
+      if (ids.length === 4) ids = ["e", ...ids];
+      return result;
+    });
+    expect((await fetchAll(page)).map((r) => r.id)).toEqual(["e", "d", "c", "b", "a"]);
+  });
+
+  test("gives up rather than returning a list that never holds still", async () => {
+    const page = vi.fn(async (from: number) => ({ data: [{ id: "a" }, { id: "b" }], error: null, count: from ? 5 : 4 }));
+    await expect(fetchAll(page)).rejects.toThrow("kept changing");
+  });
+
   test("fails loudly rather than returning part of the list", async () => {
     const page = vi
       .fn()

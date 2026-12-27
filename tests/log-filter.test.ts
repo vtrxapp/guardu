@@ -11,7 +11,7 @@ describe("log filter", () => {
   afterEach(() => vi.useRealTimers());
 
   test("shows the last 30 days when nothing is chosen", () => {
-    expect(read({})).toEqual({ from: "2026-11-26", to: "2026-12-26", q: "", status: "" });
+    expect(read({})).toEqual({ from: "2026-11-27", to: "2026-12-26", q: "", status: "" });
   });
 
   test("ignores dates that don't exist and statuses it doesn't know", () => {
