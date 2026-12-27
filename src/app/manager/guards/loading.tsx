@@ -1,13 +1,9 @@
-import { SkeletonBlock } from "@/components/skeleton-block";
+import { ListSkeleton, PageSkeleton } from "../page-skeleton";
 
 export default function GuardsLoading() {
   return (
-    <div className="flex flex-col gap-4">
-      <SkeletonBlock className="h-56" />
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock className="h-20" />
-        <SkeletonBlock className="h-20" />
-      </div>
-    </div>
+    <PageSkeleton title="Guards">
+      <ListSkeleton />
+    </PageSkeleton>
   );
 }

@@ -5,7 +5,7 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" 
 type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-white active:bg-accent/85",
+  primary: "bg-accent text-navy active:bg-accent/85",
   secondary: "bg-navy text-white active:bg-navy/85",
   danger: "bg-danger text-white active:bg-danger/85",
   success: "bg-success text-white active:bg-success/85",
@@ -36,7 +36,7 @@ export function LinkButton({
 }) {
   return (
     <Link
-      className={`inline-flex items-center justify-center rounded-[20px] font-semibold transition-all duration-150 active:scale-[0.98] ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full font-semibold transition-all duration-150 active:scale-[0.98] ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
       {icon}

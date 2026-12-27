@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { normalizePhone } from "@/lib/phone";
 import {
   createPerson,
   friendlyAdminError,
@@ -13,6 +12,7 @@ import {
   validateCreatePersonInput,
   type CreatePersonFieldErrors,
 } from "@/lib/manager-people";
+import { updateGuardForManager, type UpdateGuardInput, type UpdateGuardResult } from "@/lib/update-guard";
 
 async function requireManager() {
   const { profile } = await requireProfile();
@@ -62,98 +62,24 @@ export async function addGuard(input: AddGuardInput): Promise<AddGuardResult> {
   return { ok: true };
 }
 
-export type UpdateGuardInput = { fullName: string; email: string; phone: string };
-type UpdateGuardFieldErrors = Partial<Record<"fullName" | "email" | "phone", string>>;
-export type UpdateGuardResult = { ok: true } | { ok: false; fieldErrors?: UpdateGuardFieldErrors; message?: string };
+export type { UpdateGuardInput, UpdateGuardResult };
 
+// requireManager() runs first, right here in the exported action - the
+// thing CodeRabbit specifically did not want made optional or bypassable
+// (PR #13). Everything past it - the lock, the write, the Auth call, the
+// reconciliation - is extracted into updateGuardForManager so a test can
+// call it directly with a real (RLS-scoped) Supabase client and a
+// controlled Auth stub, bypassing only the Next.js request-scope plumbing
+// (cookies() via createClient()) that a plain test has no way to provide,
+// never the authorization check itself.
 export async function updateGuard(profileId: string, input: UpdateGuardInput): Promise<UpdateGuardResult> {
   const manager = await requireManager();
-
-  const fullName = input.fullName.trim();
-  const newEmail = input.email.trim().toLowerCase();
-  const rawPhone = input.phone.trim();
-
-  const fieldErrors: UpdateGuardFieldErrors = {};
-  if (!fullName) fieldErrors.fullName = "Enter the guard's name.";
-  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-    fieldErrors.email = "Enter a valid email address.";
-  }
-  const phone = rawPhone ? normalizePhone(rawPhone) : null;
-  if (rawPhone && !phone) fieldErrors.phone = "Enter a valid phone number.";
-  if (Object.keys(fieldErrors).length > 0) {
-    return { ok: false, fieldErrors };
-  }
-
   const supabase = await createClient();
-  let admin: ReturnType<typeof createAdminClient> | undefined;
-
-  const { data: current } = await supabase
-    .from("profiles")
-    .select("email")
-    .eq("id", profileId)
-    .eq("estate_id", manager.estate_id)
-    .eq("role", "guard")
-    .maybeSingle();
-
-  if (!current) {
-    return { ok: false, message: "That guard could not be found." };
+  const result = await updateGuardForManager(manager, supabase, createAdminClient, profileId, input);
+  if (result.ok) {
+    revalidatePath("/manager/guards");
   }
-
-  if (newEmail !== current.email.toLowerCase()) {
-    try {
-      admin = createAdminClient();
-    } catch (err) {
-      return { ok: false, message: friendlyAdminError(err) };
-    }
-
-    const { error: emailError } = await admin.auth.admin.updateUserById(profileId, {
-      email: newEmail,
-      email_confirm: true,
-    });
-
-    if (emailError) {
-      const message = emailError.message.toLowerCase().includes("already")
-        ? "That email is already in use."
-        : "Could not update that email. Please try again.";
-      return { ok: false, fieldErrors: { email: message } };
-    }
-  }
-
-  const { data: updatedRows, error: profileError } = await supabase
-    .from("profiles")
-    .update({ full_name: fullName, email: newEmail, phone })
-    .eq("id", profileId)
-    .eq("estate_id", manager.estate_id)
-    .eq("role", "guard")
-    .select("id");
-
-  // Supabase reports no error when the update matches zero rows (e.g. the
-  // guard stopped matching these filters between the lookup above and this
-  // write), so an empty result has to be treated as a failure too - not
-  // just a non-null error - or this would report success without having
-  // changed anything.
-  if (profileError || !updatedRows || updatedRows.length === 0) {
-    // The auth email already changed above - put it back so the login
-    // email and profiles.email don't end up out of sync just because
-    // this second write failed.
-    if (admin) {
-      const { error: rollbackError } = await admin.auth.admin.updateUserById(profileId, {
-        email: current.email,
-        email_confirm: true,
-      });
-      if (rollbackError) {
-        return {
-          ok: false,
-          message:
-            "Could not save changes, and could not undo the email change either - this guard's login email may now differ from what's shown here. Please contact support.",
-        };
-      }
-    }
-    return { ok: false, message: "Could not save changes. Please try again." };
-  }
-
-  revalidatePath("/manager/guards");
-  return { ok: true };
+  return result;
 }
 
 export async function removeGuard(profileId: string): Promise<ActionResult> {

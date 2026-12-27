@@ -45,12 +45,12 @@ export function ShareQrButton({
     <Button
       type="button"
       variant="outline"
-      size="lg"
-      className="max-w-sm"
+      size="md"
+      className="!rounded-full"
       icon={<Share2 className="h-5 w-5" aria-hidden="true" />}
       onClick={handleShare}
     >
-      Share QR code
+      Share QR image
     </Button>
   );
 }

@@ -1,31 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --color-navy: #061a2e;
-  --color-accent: #00a3ff;
-  --color-success: #0e7a4f;
-  --color-danger: #c62828;
-  --color-bg: #f2f7fb;
+/* The guard's side-by-side layout: a tablet (or computer) held sideways.
+   Tablets as small as 853px across qualify, so this can't be a plain
+   width breakpoint - an upright 834px tablet needs the stacked layout. */
+@custom-variant split (@media (min-width: 800px) and (orientation: landscape));
+
+/* The Gate brand palette. "navy" is the app's historical name for its main
+   dark colour and is now a near-black ink.
+
+   accent (lime) means "go": use it as a fill under navy text, or as text
+   on a navy surface. It is far too light to read as text or as an outline
+   on white or bg - use success there instead.
+
+   They're written here as plain values, not through another variable, so
+   that see-through versions (bg-danger/10) also work on phones too old to
+   mix colours themselves. */
+@theme static {
+  --color-navy: #10130f;
+  --color-accent: #cdf83c;
+  --color-success: #466000;
+  --color-danger: #cf2a1e;
+  --color-bg: #ecede8;
+  /* A step lighter than bg, for the manager's work area beside the sidebar. */
+  --color-paper: #f6f7f3;
 }
 
 @theme inline {
-  --color-navy: var(--color-navy);
-  --color-accent: var(--color-accent);
-  --color-success: var(--color-success);
-  --color-danger: var(--color-danger);
-  --color-bg: var(--color-bg);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-onest);
+  --font-mono: var(--font-geist-mono);
 }
 
-html,
-body {
-  /* The page itself should only ever scroll vertically. Without this, one
-     element being a few pixels too wide (easy to introduce by accident)
-     lets the whole page pan sideways on a phone, cutting content off the
-     left edge until the user scrolls back - horizontally-scrolling rows
-     like the tab bar still scroll fine, since they create their own
-     scroll container regardless of this. */
+/* The page itself should only ever scroll vertically. Without this, one
+   element being a few pixels too wide (easy to introduce by accident)
+   lets the whole page pan sideways on a phone, cutting content off the
+   left edge until the user scrolls back - horizontally-scrolling rows
+   like the tab bar still scroll fine, since they create their own
+   scroll container regardless of this. The body uses clip, not hidden:
+   hidden would make it a scroll container of its own, and then nothing
+   inside it could stick to the edge of the screen. It's clipped both ways
+   because Safari 15 and 16 hide most of the page if it's only sideways; the
+   body is always as tall as what's in it, so nothing is cut off below. */
+html {
   overflow-x: hidden;
+}
+
+body {
+  overflow: clip;
 }
 
 body {
@@ -35,6 +55,69 @@ body {
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Pop-ups are native <dialog>s (see components/modal.tsx). The ones that
+   belong to an edge of the screen slide in from it and back out again;
+   browsers without the newer bits here simply show and hide them. */
+dialog {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(16 19 15 / 0.55);
+  animation: backdrop-in 0.2s ease-out;
+}
+
+dialog[data-place="center"] {
+  animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+dialog[data-place="right"],
+dialog[data-place="left"] {
+  --away: 100%;
+  transform: translateX(var(--away));
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+
+dialog[data-place="left"] {
+  --away: -100%;
+}
+
+dialog[data-place="right"][open],
+dialog[data-place="left"][open] {
+  transform: none;
+
+  @starting-style {
+    transform: translateX(var(--away));
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The overview chart's line, drawn from left to right. */
+@keyframes draw-in {
+  from {
+    clip-path: inset(-20px 100% -20px 0);
+  }
+  to {
+    clip-path: inset(-20px -20px -20px 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* For horizontally scrollable tab/chip rows: some browsers render a
@@ -51,7 +134,56 @@ body {
 
 ::selection {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-navy);
+}
+
+/* The gate. Two leaves slide apart when someone may come in, and shut fast
+   when they may not. Transform only, so it stays smooth on cheap tablets. */
+@keyframes gate-open-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes gate-open-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(101%);
+  }
+}
+
+@keyframes gate-shut-left {
+  from {
+    transform: translateX(-101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes gate-shut-right {
+  from {
+    transform: translateX(101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes toast-in {

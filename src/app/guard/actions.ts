@@ -15,6 +15,7 @@ type PassDetails = {
   visitor_phone: string;
   vehicle_plate: string | null;
   house_label: string;
+  resident_name: string | null;
   pass_type: "one_visit" | "recurring";
   valid_from: string;
   valid_until: string;
@@ -24,7 +25,7 @@ type PassDetails = {
 
 export type CheckCodeResult =
   | { status: "rate_limited" }
-  | { status: "denied"; reason: GateReason; window?: PassWindow }
+  | { status: "denied"; reason: GateReason; window?: PassWindow; usedAt?: string }
   | { status: "valid"; pass: PassDetails };
 
 async function requireGuard() {
@@ -70,7 +71,7 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
   const { data: pass } = await supabase
     .from("visitor_passes")
     .select(
-      "id, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label)",
+      "id, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, house:houses(label), resident:profiles!visitor_passes_resident_id_fkey(full_name)",
     )
     .eq("estate_id", profile.estate_id)
     .eq("code", code)
@@ -139,10 +140,26 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
         }
       : undefined;
 
-    return { status: "denied", reason: result.reason, window };
+    // Purely to help the guard explain the refusal - if this lookup fails the
+    // code is still refused, just without saying when it was used.
+    let usedAt: string | undefined;
+    if (pass && result.reason === "used") {
+      const { data: lastEntry } = await supabase
+        .from("entry_log")
+        .select("time_in")
+        .eq("pass_id", pass.id)
+        .eq("result", "allowed")
+        .order("time_in", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      usedAt = lastEntry?.time_in;
+    }
+
+    return { status: "denied", reason: result.reason, window, usedAt };
   }
 
   const house = Array.isArray(pass!.house) ? pass!.house[0] : pass!.house;
+  const resident = Array.isArray(pass!.resident) ? pass!.resident[0] : pass!.resident;
 
   return {
     status: "valid",
@@ -152,6 +169,7 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
       visitor_phone: pass!.visitor_phone,
       vehicle_plate: pass!.vehicle_plate,
       house_label: house?.label ?? "",
+      resident_name: resident?.full_name ?? null,
       pass_type: pass!.pass_type as "one_visit" | "recurring",
       valid_from: pass!.valid_from,
       valid_until: pass!.valid_until,

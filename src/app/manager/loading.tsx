@@ -1,20 +1,19 @@
 import { SkeletonBlock } from "@/components/skeleton-block";
+import { ListSkeleton, PageSkeleton } from "./page-skeleton";
 
-export default function ManagerDashboardLoading() {
+export default function OverviewLoading() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
-        <SkeletonBlock className="h-24" />
-        <SkeletonBlock className="h-24" />
-        <SkeletonBlock className="h-24" />
+    <PageSkeleton title="Overview">
+      <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <SkeletonBlock key={i} className="h-[136px] !rounded-[26px]" />
+        ))}
       </div>
-      <SkeletonBlock className="h-48" />
-      <SkeletonBlock className="h-16" />
-      <div className="flex flex-col gap-3">
-        <SkeletonBlock className="h-20" />
-        <SkeletonBlock className="h-20" />
-        <SkeletonBlock className="h-20" />
+      <div className="grid gap-3 @3xl:grid-cols-3">
+        <SkeletonBlock className="h-[340px] !rounded-[26px] @3xl:col-span-2" />
+        <SkeletonBlock className="h-[340px] !rounded-[26px]" />
       </div>
-    </div>
+      <ListSkeleton />
+    </PageSkeleton>
   );
 }

@@ -29,8 +29,8 @@ export function ShareScheduleButton({ text }: { text: string }) {
   return (
     <Button
       type="button"
-      variant="outline"
-      icon={<Share2 className="h-5 w-5" aria-hidden="true" />}
+      variant="secondary"
+      icon={<Share2 className="h-[18px] w-[18px]" aria-hidden="true" />}
       onClick={handleShare}
       fullWidth={false}
     >

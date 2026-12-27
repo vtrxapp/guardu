@@ -125,7 +125,7 @@ configured with the same environment variables as `.env.local` above.
 
 ## Resident flow (milestone 2)
 
-A resident signs in, taps **New visitor pass**, fills in the visitor's name,
+A resident signs in, taps **Invite a visitor**, fills in the visitor's name,
 WhatsApp number, optional vehicle plate, whether it's a one-visit or
 recurring pass, the date(s), and the arrival window. Vaultex then:
 
@@ -292,8 +292,8 @@ of moving between its tabs:
 
 ## Rebrand to Vaultex, and actually fixing the lag
 
-- **The app is now called Vaultex.** The name, icons (the checkmark mark
-  on a navy background), and the wordmark on the sign-in screen all use
+- **The app is now called Vaultex.** The name, icons (then a checkmark
+  on a navy background; see "The Gate brand" for the current ones), and the wordmark on the sign-in screen all use
   the new branding. The GitHub repo and Supabase project keep their
   original `guardu` names, since renaming those is a separate,
   infrastructure-level decision.
@@ -353,6 +353,74 @@ of moving between its tabs:
   arrive. Supabase's own email sending is rate-limited (meant for
   getting started, not high volume) — if that becomes a problem, Supabase's
   docs explain how to connect a custom SMTP provider instead.
+
+## The Gate brand
+
+- **New logo**: two gate leaves swinging open, with the V in the space
+  between them. The logo files are in `public/brand` (`logo.svg` for light
+  backgrounds, `logo-on-dark.svg` and `mark-on-dark.svg` for dark ones) and
+  the app icons in `public/icons`. `wordmark.png` is only used by the
+  password-reset email, because email apps can't show SVG pictures.
+- **New colours**: near-black ink, warm stone and signal lime. Lime means
+  "go", so it is only used for approvals and the main button on a screen,
+  always with ink text. The colours live at the top of `src/app/globals.css`.
+- **New typefaces**: Onest for everything, Geist Mono for access codes.
+
+## The new gate screen
+
+- **Everything on one screen**: on a tablet held sideways the answer is on
+  the left and the keypad stays on the right. On a phone, or a tablet held
+  upright, the answer takes over the screen instead.
+- **Arriving / Leaving switch**: entry and exit codes use the same keypad.
+- **Lime means let them in, red means don't**, always with words and an icon
+  as well. After a refusal the guard can type the next code straight away.
+  While an approved visitor is waiting, the keypad is locked until the guard
+  confirms or refuses, so nobody goes through without being logged.
+- **Tabs** for the gate, the shift log and the schedule are always at the
+  top. The guard's last few checks show under the prompt.
+- **An exit code can no longer be used to come in.** It used to be accepted
+  as a valid entry code.
+
+## The new resident screens
+
+- **Home** opens on the next visitor due, with their code and a Send button
+  that goes straight to WhatsApp. Below it: people to invite again in one tap,
+  and everyone Expected, Inside or Past.
+- **Inside** means a guard let them in and nobody has logged them leaving. It
+  only counts arrivals from today and yesterday, because exits aren't always
+  logged at the gate.
+- **Invite a visitor** is one screen: who, when (Today, Tomorrow, Pick day or
+  Repeat) and between what times. It says back in plain words what the pass
+  will do before it's created, and keeps what was typed if something is wrong.
+- **The pass** has its own screen with the QR code, the code to copy, Send on
+  WhatsApp, Change time and Cancel. For someone inside, it also makes and
+  sends their exit code.
+- **All visitors** (the people icon) has the search and every status filter.
+- The words and dates a resident sees come from `src/lib/visitors.ts`, which
+  has its own tests.
+
+## The new manager screens, sign-in and settings
+
+- **Overview** answers four things at a glance: who is inside, how many
+  arrived, how many were turned away, and which coming shifts have nobody
+  down for them. The switch at the top changes the period, and each number
+  leads to the entries or shifts behind it.
+- **Visitor log** searches as you type and filters by status and dates.
+  Download gives a spreadsheet of everything that matches. Supabase hands
+  back at most 1,000 rows at a time, so `src/lib/fetch-all.ts` keeps asking
+  until it has them all.
+- **Duty schedule** is a week board: day over night, with gaps showing as
+  "Assign". Tap a name to move, cancel or remove that shift.
+- **Residents and houses**, **Guards** and the **Blocked list** each have one
+  search and one Add button, which opens a panel at the side. Removing
+  anything asks first.
+- On a phone the sidebar becomes a menu.
+- If something can't be loaded, the page says so and offers to try again. It
+  never shows an empty list instead.
+- **Settings** is one page for all three roles. **Sign in**, forgot password
+  and new password share one frame, `src/components/auth-shell.tsx`.
+- Pop-ups and side panels are all built on `src/components/modal.tsx`, and
+  form boxes on `src/components/form-fields.tsx`.
 
 ## Project status
 
