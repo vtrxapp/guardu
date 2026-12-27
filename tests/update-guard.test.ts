@@ -197,6 +197,20 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     await setGuard({ email_change_locked_at: minutesAgo(4) });
   }
 
+  // Makes every write that only releases the lock fail, and nothing else.
+  function failReleases() {
+    const from = supabase.from.bind(supabase);
+    return vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+      const builder = from(table);
+      const update = builder.update.bind(builder);
+      builder.update = ((values: Record<string, unknown>) =>
+        values.email_change_locked_at === null && !("email" in values)
+          ? from("no_such_table").update(values)
+          : update(values)) as never;
+      return builder;
+    }) as never);
+  }
+
   test("a save abandoned before Auth was called is finished on the next try", async () => {
     await abandon();
     const auth = fakeAuth({ user: { email: ORIGINAL.email, app_metadata: {} } });
@@ -269,17 +283,8 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
   });
 
   test("details are put back and the guard unlocked in one step", async () => {
-    // Every write that only releases the lock fails; putting the email back must not need one.
-    const from = supabase.from.bind(supabase);
-    const spy = vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
-      const builder = from(table);
-      const update = builder.update.bind(builder);
-      builder.update = ((values: Record<string, unknown>) =>
-        values.email_change_locked_at === null && !("email" in values)
-          ? from("no_such_table").update(values)
-          : update(values)) as never;
-      return builder;
-    }) as never);
+    // Putting the email back must not depend on a second write to unlock.
+    const spy = failReleases();
     try {
       const auth = fakeAuth({ onUpdate: async () => ({ error: new AuthApiError("Not allowed", 422, undefined) }) });
       expect(await edit(auth)).toMatchObject({ ok: false });
@@ -313,6 +318,49 @@ describe("updateGuardForManager", { timeout: 20_000 }, () => {
     expect(await edit(landed)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
     expect(await edit(fakeAuth())).toEqual({ ok: true });
     expect(await readGuard()).toMatchObject({ full_name: "Edited Name", phone: "+263770000002", ...CLEAN });
+  });
+
+  test("a newer edit is flagged when an older one lands late and can't tell", async () => {
+    const newer = "newer-edit@isolation-test.test";
+    const late = fakeAuth({
+      onUpdate: async () => {
+        await setGuard({ email: newer, ...CLEAN });
+        return { error: null };
+      },
+    });
+    const spy = failReleases();
+    try {
+      expect(await edit(late)).toMatchObject({ ok: false, message: expect.stringContaining("may not have been") });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await readGuard()).toMatchObject({ email: newer, email_sync_broken: true });
+
+    // Auth is left on the older email; the next try sends it the newer one.
+    await setGuard({ email_change_locked_at: minutesAgo(4) });
+    const stamped = late.updateUserById.mock.calls[0][1].app_metadata as Record<string, unknown>;
+    const next = fakeAuth({ user: { email: NEW_EMAIL, app_metadata: stamped } });
+    expect(await edit(next)).toMatchObject({ ok: false, message: expect.stringContaining("cleared up now") });
+    expect(next.updateUserById).toHaveBeenCalledExactlyOnceWith(GUARD_ID, expect.objectContaining({ email: newer }));
+    expect(await readGuard()).toMatchObject({ email: newer, ...CLEAN });
+  });
+
+  test("a recovery that can't confirm it finished leaves the guard flagged", async () => {
+    await abandon();
+    const auth = fakeAuth({
+      user: { email: ORIGINAL.email, app_metadata: {} },
+      onUpdate: async () => {
+        await setGuard({ email: "newer-edit@isolation-test.test", ...CLEAN });
+        return { error: null };
+      },
+    });
+    const spy = failReleases();
+    try {
+      expect(await edit(auth)).toMatchObject({ ok: false, message: expect.stringContaining("wait a few minutes") });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await readGuard()).toMatchObject({ email: "newer-edit@isolation-test.test", email_sync_broken: true });
   });
 
   test("a guard from another estate can't be edited", async () => {
