@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/site";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
-import { SiteMark } from "./site-mark";
 
 const COLUMNS = [
   {
@@ -74,10 +74,9 @@ export function SiteFooter() {
         </Link>
       </div>
 
-      {/* The name across the whole width, sinking into the edge of the page. */}
-      <div aria-hidden="true" className="-mb-[3.2vw] flex items-end justify-center gap-[2.4vw] pt-10 text-[24.5vw] leading-[0.95] font-semibold tracking-[-0.06em] text-white/[0.07]">
-        <SiteMark className="mb-[4.9vw] h-[13.6vw] w-auto" />
-        vaultex
+      {/* The gate opens on the name as the page ends. */}
+      <div data-rise="" className="logo-wait mx-auto max-w-[1560px] pt-14 pb-10 md:pt-20 md:pb-[4vw]">
+        <Logo className="h-auto w-full" />
       </div>
     </footer>
   );

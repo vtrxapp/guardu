@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { Logo, LogoMark } from "@/components/logo";
 import { SiteButton } from "./site-button";
-import { SiteMark } from "./site-mark";
 
 const LINKS = [
   { href: "/#platform", label: "Platform" },
@@ -36,9 +36,9 @@ export function SiteNav() {
         data-solid={scrolled || !home ? "" : undefined}
         className="site-bar fixed inset-x-0 top-0 z-40 flex h-18 items-center gap-1 px-5 text-white md:px-[3.2vw]"
       >
-        <Link href="/" aria-label="Vaultex, home" className="mr-auto flex min-h-11 items-center gap-2.5 text-[22px] font-semibold tracking-[-0.04em]">
-          <SiteMark className="h-6 w-auto" />
-          <span className="max-[359px]:hidden">vaultex</span>
+        <Link href="/" aria-label="Vaultex, home" className="mr-auto flex min-h-11 items-center">
+          <Logo className="h-[21px] w-auto max-[374px]:hidden sm:h-[25px]" />
+          <LogoMark className="hidden h-6 w-auto max-[374px]:block" />
         </Link>
         <nav aria-label="Main" className="hidden items-center lg:flex">
           {LINKS.map((link) => (
@@ -66,7 +66,7 @@ export function SiteNav() {
 
       <div ref={menu} id="site-menu" popover="auto" role="dialog" aria-label="Menu" className="flex-col overflow-y-auto bg-navy px-5 pb-8 text-white">
         <div className="flex h-18 shrink-0 items-center justify-between">
-          <SiteMark className="h-6 w-auto" />
+          <Logo className="h-[25px] w-auto" />
           <button
             type="button"
             popoverTarget="site-menu"

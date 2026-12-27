@@ -361,6 +361,12 @@ of moving between its tabs:
   backgrounds, `logo-on-dark.svg` and `mark-on-dark.svg` for dark ones) and
   the app icons in `public/icons`. `wordmark.png` is only used by the
   password-reset email, because email apps can't show SVG pictures.
+  On dark backgrounds the second half of the name is lime. On light ones it
+  stays ink, because lime can't be read there.
+- **Moving logo**: `src/components/logo.tsx` draws it in pieces, and "the
+  logo" in `src/app/globals.css` opens the gate and brings the name out. It's
+  used on the website and the sign-in pages, and keeps still for anyone whose
+  device asks for less movement.
 - **New colours**: near-black ink, warm stone and signal lime. Lime means
   "go", so it is only used for approvals and the main button on a screen,
   always with ink text. The colours live at the top of `src/app/globals.css`.
