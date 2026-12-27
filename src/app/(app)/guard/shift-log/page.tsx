@@ -70,10 +70,11 @@ export default async function ShiftLogPage() {
   // recent sign-in, which would otherwise hide earlier logs from the same
   // day. It resets automatically the moment a new day starts.
   const { start: dayStart, end: dayEnd } = harareDayRangeUtc(harareToday());
-  const shift = await getTodayShift(profile.id);
+  const today = await getTodayShift(profile.id);
+  const shift = today.ok ? today.shift : null;
 
   let entries: GateLogEntry[] = [];
-  let failed = false;
+  let failed = !today.ok;
   if (shift) {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -104,7 +105,9 @@ export default async function ShiftLogPage() {
           <h1 className="text-[28px] font-semibold leading-[1.05] tracking-[-0.035em] split:text-[40px]">My shift log</h1>
           <p className="mt-2 text-base text-navy/65">
             {!shift
-              ? "No shift recorded yet today"
+              ? failed
+                ? "Today's shift couldn't be loaded"
+                : "No shift recorded yet today"
               : shift.endedAt
                 ? `Today's shift: ${formatHarareClockTime(shift.startedAt)} to ${formatHarareClockTime(shift.endedAt)}`
                 : `On duty today since ${formatHarareClockTime(shift.startedAt)}`}

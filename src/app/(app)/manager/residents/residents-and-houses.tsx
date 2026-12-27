@@ -19,7 +19,9 @@ export function ResidentsAndHouses({ residents, houses }: { residents: Resident[
   // visit to it afresh.
   const [panel, setPanel] = useState<{ open: boolean; form: number; resident?: Resident }>({ open: false, form: 0 });
   const openPanel = (resident?: Resident) => setPanel((p) => ({ open: true, form: p.form + 1, resident }));
-  const closePanel = () => setPanel((p) => ({ ...p, open: false }));
+  // A save can finish after its form was dismissed and another one opened, so
+  // each form can only close the panel while it is still the one showing.
+  const closePanel = () => setPanel((p) => (p.form === panel.form ? { ...p, open: false } : p));
 
   return (
     <>

@@ -6,6 +6,7 @@ import {
   formatPassCode,
   hasOpenVisit,
   initials,
+  laterNow,
   nextVisitDate,
   relativeDay,
   sortVisitors,
@@ -200,4 +201,19 @@ test("the WhatsApp message calls an exit code an exit code", () => {
   expect(exit).toContain("here is your exit code");
   expect(exit).toContain("when you leave");
   expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).toContain("visitor access code");
+});
+
+describe("laterNow", () => {
+  const now = { today: "2026-12-31", time: "23:55" };
+  const minutes = (n: number) => n * 60_000;
+
+  test("counts on from the time it was given", () => {
+    expect(laterNow(now, 0)).toEqual(now);
+    expect(laterNow(now, minutes(4))).toEqual({ today: "2026-12-31", time: "23:59" });
+  });
+
+  test("moves on to the next day at midnight in Harare", () => {
+    expect(laterNow(now, minutes(5))).toEqual({ today: "2027-01-01", time: "00:00" });
+    expect(laterNow(now, minutes(26 * 60))).toEqual({ today: "2027-01-02", time: "01:55" });
+  });
 });

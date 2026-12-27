@@ -1,5 +1,5 @@
 import type { DisplayStatus } from "@/lib/pass-status";
-import { addDays, formatHarareClockTime, formatTime12h, harareDateOf, isoDowOf, WEEKDAY_NAMES } from "@/lib/time";
+import { addDays, formatHarareClockTime, formatTime12h, harareDateOf, harareIso, isoDowOf, WEEKDAY_NAMES } from "@/lib/time";
 
 // How a resident sees their visitors: who is coming, who is in the estate
 // right now, and who has been. A pass's own status can't say that by
@@ -33,6 +33,15 @@ export type VisitorPass = {
 
 export type VisitorGroup = "expected" | "inside" | "past";
 export type Now = { today: string; time: string };
+
+// What the clock in Harare says some time after `now`. Counts on from the
+// server's own answer, because a phone can be set to the wrong date.
+export function laterNow(now: Now, elapsedMs: number): Now {
+  const [today, time] = harareIso(
+    new Date(Date.parse(`${now.today}T${now.time}:00+02:00`) + elapsedMs).toISOString(),
+  ).split("T");
+  return { today, time };
+}
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);

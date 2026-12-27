@@ -39,7 +39,7 @@ type SupabaseClientLike = Awaited<ReturnType<typeof createClient>>;
 // two network round trips) to finish, short enough that a crashed request
 // can't lock a guard out for good. Only ever gates a row that ISN'T already
 // flagged broken (see the lock-acquisition query below, which excludes
-// those) - a broken row can only be freed by tryReconcileBrokenGuard
+// those) - a broken row can only be freed by recoverBrokenGuard
 // clearing it, which uses its own, longer threshold just below.
 const EMAIL_LOCK_STALE_MS = 30_000;
 
@@ -70,6 +70,23 @@ const EMAIL_LOCK_STALE_MS = 30_000;
 // not to claim the rarer "sent but Supabase is slow" case is closed too.
 const EMAIL_SYNC_SELF_HEAL_STALE_MS = 3 * 60_000;
 
+// Whether Auth looked at a request and turned it down, which is the only
+// proof that an email change never landed.
+//
+// isAuthApiError alone isn't the right boundary: the SDK wraps ANY
+// response it can parse as JSON into AuthApiError once the status isn't
+// one of its specific retryable codes (500-504, 520-530) - a JSON 507,
+// for instance, comes through as AuthApiError too, even though a 5xx is
+// still just as ambiguous about server-side completion as a timeout
+// (CodeRabbit finding on PR #13). Only a 4xx - the server looked at the
+// request and rejected it outright - is a real "never landed" signal.
+function isDefiniteRejection(error: Error): boolean {
+  return isAuthApiError(error) && error.status < 500;
+}
+
+// The row as it looks when no edit is under way and nothing needs checking.
+const UNLOCKED = { email_change_locked_at: null, email_sync_broken: false, email_sync_auth_token: null };
+
 export async function updateGuardForManager(
   manager: UpdateGuardManager,
   supabase: SupabaseClientLike,
@@ -92,184 +109,10 @@ export async function updateGuardForManager(
     return { ok: false, fieldErrors };
   }
 
-  // The only way email_sync_broken can get stuck forever is releaseLock()
-  // itself failing on every retry right after a real email change -
-  // CodeRabbit flagged that residual case even with the retries below.
-  // Rather than retry releaseLock even more and still leave a gap, this
-  // checks Auth directly when a broken row is hit: if Auth's email already
-  // matches what profiles shows, the row was never actually desynced (or a
-  // prior revert already fixed it) - it just never got marked clean. Self-heal
-  // in that case instead of sending every future edit to "contact support"
-  // forever.
-  //
-  // observedLockToken is whatever email_change_locked_at held at the exact
-  // read this is validating against Auth. The clear-write below is fenced by
-  // that value (and by email), not just "id + broken=true": between that
-  // read and this write actually running, a brand new request can
-  // legitimately acquire the now-free-looking lock and set broken=true again
-  // with its own token. Fencing on the observed state turns that case into a
-  // no-op instead of clearing a different, newer edit's lock and flag out
-  // from under it (CodeRabbit finding on PR #13).
-  // A lock younger than the stale threshold may still belong to a request
-  // that's genuinely still running, not one that crashed - it can be slow
-  // rather than dead, and will eventually still make its own Auth call.
-  // Nothing server-side can tell those two apart before the threshold
-  // passes (CodeRabbit finding on PR #13). Uses the longer,
-  // self-heal-specific threshold above, not EMAIL_LOCK_STALE_MS - both of
-  // this function's call sites are about trusting a broken row's
-  // reconciliation, not about freeing an ordinary lock for reuse.
-  const isLockFresh = (lockIso: string | null): boolean =>
-    lockIso !== null && new Date(lockIso).getTime() >= Date.now() - EMAIL_SYNC_SELF_HEAL_STALE_MS;
-
-  const tryReconcileBrokenGuard = async (
-    profileEmail: string,
-    observedLockToken: string | null,
-    observedAuthToken: string | null,
-  ): Promise<boolean> => {
-    if (isLockFresh(observedLockToken)) {
-      // Auth and the profile matching right now doesn't prove the request
-      // holding this lock is done - it may still be about to make its own
-      // Auth call with a since-stale intent. Only treat a lock old enough
-      // to already be reclaimable below as abandoned (CodeRabbit finding
-      // on PR #13).
-      return false;
-    }
-    let reconcileAdmin: ReturnType<typeof createAdminClientFn>;
-    try {
-      reconcileAdmin = createAdminClientFn();
-    } catch {
-      return false;
-    }
-    const { data, error } = await reconcileAdmin.auth.admin.getUserById(profileId);
-    if (
-      error ||
-      !data?.user?.email ||
-      data.user.email.toLowerCase() !== profileEmail.toLowerCase() ||
-      // The email matching alone isn't proof THIS row's own pending Auth
-      // call landed - Auth could already have been sitting on that exact
-      // value for an unrelated reason while the real call is still in
-      // flight (CodeRabbit finding on PR #13). Requiring Auth's own stamped
-      // email_sync_token to match the token this row was broken under (set
-      // alongside email_sync_broken, untouched by flagBroken's later
-      // relock) ties the match to this specific attempt instead of to
-      // whatever email Auth coincidentally happens to hold right now. A
-      // null token - this row was never actually marked broken with one,
-      // which the normal write path always sets when it sets the flag -
-      // never counts as a match either, rather than letting two absent
-      // values trivially agree with each other.
-      observedAuthToken === null ||
-      data.user.app_metadata?.email_sync_token !== observedAuthToken
-    ) {
-      return false;
-    }
-    let clearQuery = supabase
-      .from("profiles")
-      .update({ email_change_locked_at: null, email_sync_broken: false, email_sync_auth_token: null })
-      .eq("id", profileId)
-      .eq("email", profileEmail)
-      .eq("email_sync_broken", true);
-    clearQuery =
-      observedLockToken === null
-        ? clearQuery.is("email_change_locked_at", null)
-        : clearQuery.eq("email_change_locked_at", observedLockToken);
-    const { data: clearedRows, error: clearError } = await clearQuery.select("id");
-    return !clearError && !!clearedRows && clearedRows.length > 0;
-  };
-
-  // Acquire a short-lived per-guard lock and read its current email in the
-  // same atomic statement. A plain compare-and-swap on the
-  // profiles write isn't enough on its own: two individually-valid edits can
-  // each pass it in turn and then each call Auth, and those two Auth calls
-  // can still finish in a different order than the profile writes did -
-  // this lock is what actually stops a second edit from starting at all
-  // until the first one (profile write + Auth call + any compensation) is
-  // completely done (CodeRabbit finding on PR #13).
-  //
-  // This does NOT set email_sync_broken - only the write further down that
-  // actually changes the email does that, atomically with the email write
-  // itself (see below). Setting it here too would mark every single edit,
-  // including a plain phone-only one, as broken from the moment the lock is
-  // taken, so any crash before release - not just a real Auth/profiles
-  // desync - would permanently block the guard, since a broken row can
-  // never be reclaimed through the stale-lock timeout below (CodeRabbit
-  // finding on PR #13).
-  //
-  // lockToken is written as the lock value here and then required on every
-  // later write this request makes to the row, releaseLock included.
-  // Without that check, a request that stalls past the stale timeout below
-  // - a real possibility, not just a crash - can resume after a second
-  // request has already reclaimed the lock and silently overwrite that
-  // second request's work, or release a lock it no longer owns (CodeRabbit
-  // finding on PR #13). Requiring the exact token turns a resumed stale
-  // request's writes into no-ops instead.
-  const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
   const lockToken = new Date().toISOString();
-  const { data: lockedRows, error: lockError } = await supabase
-    .from("profiles")
-    .update({ email_change_locked_at: lockToken })
-    .eq("id", profileId)
-    .eq("estate_id", manager.estate_id)
-    .eq("role", "guard")
-    .eq("email_sync_broken", false)
-    .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
-    .select("email, full_name, phone");
 
-  if (lockError || !lockedRows || lockedRows.length === 0) {
-    const { data: existing } = await supabase
-      .from("profiles")
-      .select("email_sync_broken, email, email_change_locked_at, email_sync_auth_token")
-      .eq("id", profileId)
-      .eq("estate_id", manager.estate_id)
-      .eq("role", "guard")
-      .maybeSingle();
-
-    if (!existing) {
-      return { ok: false, message: "That guard could not be found." };
-    }
-    if (existing.email_sync_broken) {
-      if (await tryReconcileBrokenGuard(existing.email, existing.email_change_locked_at, existing.email_sync_auth_token)) {
-        return {
-          ok: false,
-          message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
-        };
-      }
-      // A fresh lock here just means someone else's edit is still
-      // genuinely in progress (possibly one still waiting out an ambiguous
-      // Auth result above) - the same ordinary case as the plain
-      // lock-contention message below, not a stuck guard that needs
-      // support (CodeRabbit finding on PR #13).
-      if (isLockFresh(existing.email_change_locked_at)) {
-        // Backed by the longer self-heal threshold above, not the ordinary
-        // lock-contention one below - genuinely can take a few minutes to
-        // resolve itself, not just a moment, so says so rather than
-        // undersell the wait.
-        return {
-          ok: false,
-          message:
-            "This guard's login email is still being confirmed after an earlier problem. Please wait a few minutes and try again.",
-        };
-      }
-      return {
-        ok: false,
-        message:
-          "This guard's login email couldn't be kept in sync after an earlier problem and needs fixing directly first. Please contact support.",
-      };
-    }
-    return {
-      ok: false,
-      message: "Another change to this guard is already being saved. Please wait a moment and try again.",
-    };
-  }
-
-  const current = {
-    email: lockedRows[0].email as string,
-    fullName: lockedRows[0].full_name as string,
-    phone: lockedRows[0].phone as string | null,
-  };
-  const emailChanged = newEmail !== current.email.toLowerCase();
-
-  // Retries a few times before giving up - this is the only thing that ever
-  // clears email_sync_broken, so a transient blip on this one bookkeeping
+  // Retries a few times before giving up - this is what clears
+  // email_sync_broken after a save, so a transient blip on this one bookkeeping
   // write shouldn't be able to leave an otherwise-healthy guard stuck
   // needing support (CodeRabbit finding on PR #13). Every caller's
   // user-facing result already depends only on whether the guard's actual
@@ -277,7 +120,7 @@ export async function updateGuardForManager(
   // on the outcome - but they do all await it, so each retry gets a chance
   // before the request ends.
   //
-  // Fenced by lockToken (see above): if this request stalled long enough
+  // Fenced by lockToken (see the lock below): if this request stalled long enough
   // for another one to reclaim the lock, this becomes a no-op instead of
   // clearing a lock and flag that now belong to that other request.
   // Returns whether this request's own token was still the current lock at
@@ -292,7 +135,7 @@ export async function updateGuardForManager(
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data, error } = await supabase
         .from("profiles")
-        .update({ email_change_locked_at: null, email_sync_broken: false, email_sync_auth_token: null })
+        .update(UNLOCKED)
         .eq("id", profileId)
         .eq("email_change_locked_at", lockToken)
         .select("id");
@@ -345,6 +188,256 @@ export async function updateGuardForManager(
       if (!error) return;
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150));
     }
+  };
+
+  // The only way email_sync_broken can get stuck forever is releaseLock()
+  // itself failing on every retry right after a real email change -
+  // CodeRabbit flagged that residual case even with the retries below.
+  // Rather than retry releaseLock even more and still leave a gap, this
+  // checks Auth directly when a broken row is hit: if Auth's email already
+  // matches what profiles shows, the row was never actually desynced (or a
+  // prior revert already fixed it) - it just never got marked clean. Self-heal
+  // in that case instead of sending every future edit to "contact support"
+  // forever.
+  //
+  // observedLockToken is whatever email_change_locked_at held at the exact
+  // read this is validating against Auth. The clear-write below is fenced by
+  // that value (and by email), not just "id + broken=true": between that
+  // read and this write actually running, a brand new request can
+  // legitimately acquire the now-free-looking lock and set broken=true again
+  // with its own token. Fencing on the observed state turns that case into a
+  // no-op instead of clearing a different, newer edit's lock and flag out
+  // from under it (CodeRabbit finding on PR #13).
+  // A lock younger than the stale threshold may still belong to a request
+  // that's genuinely still running, not one that crashed - it can be slow
+  // rather than dead, and will eventually still make its own Auth call.
+  // Nothing server-side can tell those two apart before the threshold
+  // passes (CodeRabbit finding on PR #13). Uses the longer,
+  // self-heal-specific threshold above, not EMAIL_LOCK_STALE_MS - both of
+  // this function's call sites are about trusting a broken row's
+  // reconciliation, not about freeing an ordinary lock for reuse.
+  const isLockFresh = (lockIso: string | null): boolean =>
+    lockIso !== null && new Date(lockIso).getTime() >= Date.now() - EMAIL_SYNC_SELF_HEAL_STALE_MS;
+
+  // When Auth does NOT hold that attempt, it was abandoned part-way: most
+  // simply, the profile write landed, its response and both re-reads were
+  // lost, and Auth was never called at all (CodeRabbit finding on PR #15).
+  // The row still says which email was being saved, so the attempt can be
+  // finished rather than left for support: claim the row under this
+  // request's own token and send Auth that same email again. If the
+  // abandoned attempt's own call were somehow still on its way, it carries
+  // the same email, so arriving late changes nothing. The flag only ever
+  // clears once Auth has answered, never because the lock is merely old.
+  const recoverBrokenGuard = async (
+    profileEmail: string,
+    observedLockToken: string | null,
+    observedAuthToken: string | null,
+  ): Promise<"in-sync" | "put-back" | "waiting" | "stuck"> => {
+    if (isLockFresh(observedLockToken)) {
+      // Auth and the profile matching right now doesn't prove the request
+      // holding this lock is done - it may still be about to make its own
+      // Auth call with a since-stale intent. Only treat a lock old enough
+      // to already be reclaimable below as abandoned (CodeRabbit finding
+      // on PR #13).
+      return "waiting";
+    }
+    let reconcileAdmin: ReturnType<typeof createAdminClientFn>;
+    try {
+      reconcileAdmin = createAdminClientFn();
+    } catch {
+      return "stuck";
+    }
+    const { data, error } = await reconcileAdmin.auth.admin.getUserById(profileId);
+    const authEmail = data?.user?.email;
+    if (error || !authEmail) return "stuck";
+
+    // Every write below is fenced by the row exactly as it was observed.
+    const updateObserved = (values: Record<string, unknown>) => {
+      const query = supabase
+        .from("profiles")
+        .update(values)
+        .eq("id", profileId)
+        .eq("estate_id", manager.estate_id)
+        .eq("role", "guard")
+        .eq("email", profileEmail)
+        .eq("email_sync_broken", true);
+      return (
+        observedLockToken === null
+          ? query.is("email_change_locked_at", null)
+          : query.eq("email_change_locked_at", observedLockToken)
+      ).select("id");
+    };
+
+    if (
+      authEmail.toLowerCase() === profileEmail.toLowerCase() &&
+      // The email matching alone isn't proof THIS row's own pending Auth
+      // call landed - Auth could already have been sitting on that exact
+      // value for an unrelated reason while the real call is still in
+      // flight (CodeRabbit finding on PR #13). Requiring Auth's own stamped
+      // email_sync_token to match the token this row was broken under (set
+      // alongside email_sync_broken, untouched by flagBroken's later
+      // relock) ties the match to this specific attempt instead of to
+      // whatever email Auth coincidentally happens to hold right now. A
+      // null token - this row was never actually marked broken with one,
+      // which the normal write path always sets when it sets the flag -
+      // never counts as a match either, rather than letting two absent
+      // values trivially agree with each other.
+      observedAuthToken !== null &&
+      data.user.app_metadata?.email_sync_token === observedAuthToken
+    ) {
+      const { data: clearedRows, error: clearError } = await updateObserved(UNLOCKED);
+      return !clearError && clearedRows.length > 0 ? "in-sync" : "waiting";
+    }
+
+    const { data: claimedRows, error: claimError } = await updateObserved({
+      email_change_locked_at: lockToken,
+      email_sync_auth_token: lockToken,
+    });
+    // Zero rows: another request got here first and is dealing with it.
+    if (claimError || claimedRows.length === 0) return "waiting";
+
+    const { error: resendError } = await reconcileAdmin.auth.admin.updateUserById(profileId, {
+      email: profileEmail,
+      email_confirm: true,
+      app_metadata: { email_sync_token: lockToken },
+    });
+    if (!resendError) {
+      if (await releaseLock()) return "in-sync";
+      await flagBroken();
+      return "waiting";
+    }
+    if (!isDefiniteRejection(resendError)) {
+      await flagBroken();
+      return "waiting";
+    }
+    // Auth won't have that email (someone else's by now, say), so the one it
+    // still signs this guard in with is the only one that can be right.
+    const { data: putBackRows, error: putBackError } = await supabase
+      .from("profiles")
+      .update({ email: authEmail, ...UNLOCKED })
+      .eq("id", profileId)
+      .eq("email_change_locked_at", lockToken)
+      .select("id");
+    return !putBackError && putBackRows.length > 0 ? "put-back" : "stuck";
+  };
+
+  // Acquire a short-lived per-guard lock and read its current email in the
+  // same atomic statement. A plain compare-and-swap on the
+  // profiles write isn't enough on its own: two individually-valid edits can
+  // each pass it in turn and then each call Auth, and those two Auth calls
+  // can still finish in a different order than the profile writes did -
+  // this lock is what actually stops a second edit from starting at all
+  // until the first one (profile write + Auth call + any compensation) is
+  // completely done (CodeRabbit finding on PR #13).
+  //
+  // This does NOT set email_sync_broken - only the write further down that
+  // actually changes the email does that, atomically with the email write
+  // itself (see below). Setting it here too would mark every single edit,
+  // including a plain phone-only one, as broken from the moment the lock is
+  // taken, so any crash before release - not just a real Auth/profiles
+  // desync - would permanently block the guard, since a broken row can
+  // never be reclaimed through the stale-lock timeout below (CodeRabbit
+  // finding on PR #13).
+  //
+  // lockToken is written as the lock value here and then required on every
+  // later write this request makes to the row, releaseLock included.
+  // Without that check, a request that stalls past the stale timeout below
+  // - a real possibility, not just a crash - can resume after a second
+  // request has already reclaimed the lock and silently overwrite that
+  // second request's work, or release a lock it no longer owns (CodeRabbit
+  // finding on PR #13). Requiring the exact token turns a resumed stale
+  // request's writes into no-ops instead.
+  const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
+  const { data: lockedRows, error: lockError } = await supabase
+    .from("profiles")
+    .update({ email_change_locked_at: lockToken })
+    .eq("id", profileId)
+    .eq("estate_id", manager.estate_id)
+    .eq("role", "guard")
+    .eq("email_sync_broken", false)
+    .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
+    .select("email, full_name, phone");
+
+  if (lockError || !lockedRows || lockedRows.length === 0) {
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("email_sync_broken, email, email_change_locked_at, email_sync_auth_token")
+      .eq("id", profileId)
+      .eq("estate_id", manager.estate_id)
+      .eq("role", "guard")
+      .maybeSingle();
+
+    if (!existing) {
+      return { ok: false, message: "That guard could not be found." };
+    }
+    if (existing.email_sync_broken) {
+      const outcome = await recoverBrokenGuard(
+        existing.email,
+        existing.email_change_locked_at,
+        existing.email_sync_auth_token,
+      );
+      if (outcome === "put-back") {
+        return {
+          ok: false,
+          message:
+            "This guard's last email change couldn't be finished, so they still sign in with their earlier email. Please check their details and try again.",
+        };
+      }
+      if (outcome === "in-sync") {
+        return {
+          ok: false,
+          message: "That guard's account had a brief sync issue, but it's cleared up now. Please try your change again.",
+        };
+      }
+      // A fresh lock here just means someone else's edit is still
+      // genuinely in progress (possibly one still waiting out an ambiguous
+      // Auth result above) - the same ordinary case as the plain
+      // lock-contention message below, not a stuck guard that needs
+      // support (CodeRabbit finding on PR #13).
+      if (outcome === "waiting") {
+        // Backed by the longer self-heal threshold above, not the ordinary
+        // lock-contention one below - genuinely can take a few minutes to
+        // resolve itself, not just a moment, so says so rather than
+        // undersell the wait.
+        return {
+          ok: false,
+          message:
+            "This guard's login email is still being confirmed after an earlier problem. Please wait a few minutes and try again.",
+        };
+      }
+      return {
+        ok: false,
+        message:
+          "This guard's login email couldn't be kept in sync after an earlier problem and needs fixing directly first. Please contact support.",
+      };
+    }
+    return {
+      ok: false,
+      message: "Another change to this guard is already being saved. Please wait a moment and try again.",
+    };
+  }
+
+  const current = {
+    email: lockedRows[0].email as string,
+    fullName: lockedRows[0].full_name as string,
+    phone: lockedRows[0].phone as string | null,
+  };
+  const emailChanged = newEmail !== current.email.toLowerCase();
+
+  // Puts the guard's details back as they were before this edit, for when
+  // Auth never took the new email. The lock and the flag go in the same
+  // write: cleared separately, a failure in between would leave a guard who
+  // is perfectly in sync locked and flagged (CodeRabbit finding on PR #15).
+  // Returns false if the row couldn't be put back, which leaves the flag
+  // from the profile write below blocking further edits until it's checked.
+  const rollBack = async (): Promise<boolean> => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ full_name: current.fullName, email: current.email, phone: current.phone, ...UNLOCKED })
+      .eq("id", profileId)
+      .eq("email_change_locked_at", lockToken)
+      .select("id");
+    return !error && data.length > 0;
   };
 
   // email_sync_broken is set true here, atomically with the email write
@@ -455,13 +548,7 @@ export async function updateGuardForManager(
   try {
     admin = createAdminClientFn();
   } catch (err) {
-    const { data: revertedRows, error: revertError } = await supabase
-      .from("profiles")
-      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
-      .eq("id", profileId)
-      .eq("email_change_locked_at", lockToken)
-      .select("id");
-    if (revertError || !revertedRows || revertedRows.length === 0) {
+    if (!(await rollBack())) {
       // email_sync_broken is already true from the profile write above -
       // nothing left to do but report it. Leaving the lock held too, rather
       // than releasing it, is what keeps blocking further edits.
@@ -471,7 +558,6 @@ export async function updateGuardForManager(
           "Could not update that email, and could not undo the profile change either - this guard's details may now be out of sync. Please contact support.",
       };
     }
-    await releaseLock();
     return { ok: false, message: friendlyAdminError(err) };
   }
 
@@ -506,20 +592,13 @@ export async function updateGuardForManager(
     // also matches zero rows, ownership really was lost at the same time,
     // and this falls back to the same "contact support" case that path uses
     // for that outcome.
-    const { data: revertedRows, error: revertError } = await supabase
-      .from("profiles")
-      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
-      .eq("id", profileId)
-      .eq("email_change_locked_at", lockToken)
-      .select("id");
-    if (revertError || !revertedRows || revertedRows.length === 0) {
+    if (!(await rollBack())) {
       return {
         ok: false,
         message:
           "Could not save changes, and could not undo the earlier change either - this guard's details may now be out of sync. Please contact support.",
       };
     }
-    await releaseLock();
     return { ok: false, message: "Could not save changes. Please try again." };
   }
 
@@ -532,7 +611,7 @@ export async function updateGuardForManager(
 
   // Stamping email_sync_token into app_metadata is what lets reconciliation
   // later tell this exact attempt apart from a coincidental match (see the
-  // profile write and tryReconcileBrokenGuard above). Only our own key is
+  // profile write and recoverBrokenGuard above). Only our own key is
   // sent: Auth merges app_metadata key by key rather than replacing it
   // (UpdateAppMetaData in supabase/auth's internal/models/user.go), so the
   // user's other keys survive. Nothing may be awaited between the ownership
@@ -555,15 +634,7 @@ export async function updateGuardForManager(
     // the lock, and email_sync_broken exactly as they are instead, and let
     // the next attempt's reconciliation check above resolve it against
     // Auth's real state rather than this request guessing.
-    //
-    // isAuthApiError alone isn't the right boundary: the SDK wraps ANY
-    // response it can parse as JSON into AuthApiError once the status isn't
-    // one of its specific retryable codes (500-504, 520-530) - a JSON 507,
-    // for instance, comes through as AuthApiError too, even though a 5xx is
-    // still just as ambiguous about server-side completion as a timeout
-    // (CodeRabbit finding on PR #13). Only a 4xx - the server looked at the
-    // request and rejected it outright - is a real "never landed" signal.
-    if (!isAuthApiError(emailError) || emailError.status >= 500) {
+    if (!isDefiniteRejection(emailError)) {
       // Claim a fresh token alongside the flag here too, not just in the
       // success path below: without it, this early return leaves the row
       // exactly as the ownership check already found it - and if a newer
@@ -592,14 +663,7 @@ export async function updateGuardForManager(
     // atomically with that write) blocks any other request from acquiring
     // the lock until this one releases it - fenced by lockToken anyway, for
     // the same reason as every other write in this function.
-    const { data: revertedRows, error: revertError } = await supabase
-      .from("profiles")
-      .update({ full_name: current.fullName, email: current.email, phone: current.phone })
-      .eq("id", profileId)
-      .eq("email_change_locked_at", lockToken)
-      .select("id");
-
-    if (revertError || !revertedRows || revertedRows.length === 0) {
+    if (!(await rollBack())) {
       // email_sync_broken is already true from the profile write above -
       // nothing left to do but report it. Leaving the lock held too, rather
       // than releasing it, is what keeps blocking further edits.
@@ -610,7 +674,6 @@ export async function updateGuardForManager(
       };
     }
 
-    await releaseLock();
     const message = emailError.message.toLowerCase().includes("already")
       ? "That email is already in use."
       : "Could not update that email. Please try again.";

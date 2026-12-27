@@ -14,8 +14,9 @@ const arrivalsText = (n: number) => `${n} ${n === 1 ? "arrival" : "arrivals"}`;
 // moment names it and offers that stretch of the log; it starts on the
 // latest one. Every number is also in a table for screen readers.
 //
-// Give it a `key` per period: that is what redraws the line and puts the
-// marker back at the end.
+// Give it a `key` per stretch of days: that is what redraws the line and
+// puts the marker back at the end, including when midnight starts a new day
+// that has fewer points so far.
 export function ArrivalsChart({ title, points }: { title: string; points: ChartPoint[] }) {
   const lastKnown = points.findLastIndex((p) => p.arrivals !== null);
   const [active, setActive] = useState(lastKnown);

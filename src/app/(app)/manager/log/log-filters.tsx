@@ -12,7 +12,7 @@ import { LOG_STATUSES, logHref, logQuery, readLogFilter, type LogFilter } from "
 const RANGES = [
   { label: "Today", back: 0 },
   { label: "7 days", back: 6 },
-  { label: "30 days", back: 30 },
+  { label: "30 days", back: 29 },
 ];
 
 const TYPING_PAUSE_MS = 350;
@@ -27,7 +27,7 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
   const [pending, startTransition] = useTransition();
   const [draft, setDraft] = useState(filter);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const waiting = useRef<() => void>(undefined);
 
   // Follow the address when something other than these controls changed it,
   // such as the sidebar's own link to the log. `resets` remounts the date
@@ -36,30 +36,43 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
   const [seen, setSeen] = useState(shown);
   const [sent, setSent] = useState(shown);
   const [resets, setResets] = useState(0);
+  const [follows, setFollows] = useState(0);
   if (shown !== seen) {
     setSeen(shown);
     if (shown !== sent) {
       setSent(shown);
       setDraft(filter);
       setResets((n) => n + 1);
+      setFollows((n) => n + 1);
     }
   }
+
+  // Something typed just before that must not undo it a moment later.
+  function forget() {
+    clearTimeout(timer.current);
+    waiting.current = undefined;
+  }
+  useEffect(() => forget, [follows]);
 
   function change(patch: Partial<LogFilter>, wait = 0) {
     const next = { ...draft, ...patch };
     setDraft(next);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    forget();
+    waiting.current = () => {
+      forget();
       const wanted = normalise(next);
       setSent(logQuery(wanted));
       startTransition(() => router.replace(logHref(wanted), { scroll: false }));
-    }, wait);
+    };
+    timer.current = setTimeout(waiting.current, wait);
   }
 
   const dateClass = "h-11 !rounded-full !border-transparent !bg-bg px-4 text-[15px] whitespace-nowrap";
 
   return (
-    <div role="search" className="flex flex-col gap-3 px-4 pb-4">
+    // Leaving a field applies it at once, so that a link pressed straight
+    // after typing comes second and wins.
+    <div role="search" onBlur={() => waiting.current?.()} className="flex flex-col gap-3 px-4 pb-4">
       <div className="flex flex-wrap gap-3">
         <SearchBox
           className="flex-[1_1_16rem]"

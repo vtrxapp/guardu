@@ -19,7 +19,9 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
   const router = useRouter();
   const { showToast } = useToast();
   const openPanel = (guard?: Person) => setPanel((p) => ({ open: true, form: p.form + 1, guard }));
-  const closePanel = () => setPanel((p) => ({ ...p, open: false }));
+  // A save can finish after its form was dismissed and another one opened, so
+  // each form can only close the panel while it is still the one showing.
+  const closePanel = () => setPanel((p) => (p.form === panel.form ? { ...p, open: false } : p));
 
   // Whoever is at the gate comes first; the rest stay in name order.
   const matching = guards

@@ -44,7 +44,10 @@ export function Modal({
       ref={ref}
       aria-label={label}
       data-place={place}
-      onClose={onClose}
+      // React passes a nested pop-up's close event on to this one too.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       onCancel={(e) => {
         if (locked) e.preventDefault();
       }}

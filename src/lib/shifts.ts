@@ -20,7 +20,8 @@ export async function closeGuardShift(guardId: string) {
 
 // The part of a guard's duty that falls on today's Harare calendar day,
 // however many times they've signed in and out since midnight. Cached per
-// request so the header and the shift log can both ask for it.
+// request so the header and the shift log can both ask for it. A failed
+// lookup is its own answer: it must never look like "no shift today".
 export const getTodayShift = cache(async function getTodayShift(guardId: string) {
   const supabase = await createClient();
   const { start: dayStart, end: dayEnd } = harareDayRangeUtc(harareToday());
@@ -32,7 +33,7 @@ export const getTodayShift = cache(async function getTodayShift(guardId: string)
   // bound is a strict "gt" (not "gte"): a shift that ended exactly at the
   // day boundary belongs entirely to yesterday and doesn't overlap today's
   // half-open [dayStart, dayEnd) range at all.
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("shifts")
     .select("started_at, ended_at")
     .eq("guard_id", guardId)
@@ -40,12 +41,16 @@ export const getTodayShift = cache(async function getTodayShift(guardId: string)
     .or(`ended_at.is.null,ended_at.gt.${dayStart}`)
     .order("started_at", { ascending: true });
 
-  const shifts = data ?? [];
-  const first = shifts[0];
-  const last = shifts[shifts.length - 1];
-  if (!first || !last) return null;
+  if (error) {
+    console.error("today's shift query failed", error);
+    return { ok: false as const };
+  }
 
-  return {
+  const first = data[0];
+  const last = data[data.length - 1];
+  if (!first || !last) return { ok: true as const, shift: null };
+
+  const shift = {
     // If the first shift actually started before today (it spans midnight),
     // showing its real clock-in time as "today"'s would read as if it
     // started today when it didn't - clamp it to the day boundary instead.
@@ -55,4 +60,5 @@ export const getTodayShift = cache(async function getTodayShift(guardId: string)
     /** When the shift they're on right now began; null when off duty. */
     onDutySince: last.ended_at === null ? (last.started_at as string) : null,
   };
+  return { ok: true as const, shift };
 });
