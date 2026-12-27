@@ -242,12 +242,18 @@
         var button = document.getElementById("retry");
         var CHECK_EVERY = 5000;
         var busy = false;
+        // Opening on a connection too slow to answer the check.
+        var hoping = false;
+        var giveUp;
 
         // A small file that always comes from the internet. Public Wi-Fi with
         // a sign-in page answers with that page, which isn't the real thing.
-        function connected(wait) {
+        // Gives "yes", "no", or "slow" if there's no answer yet after `wait`.
+        function check(wait) {
           var abort = new AbortController();
+          var slow = false;
           var timer = setTimeout(function () {
+            slow = true;
             abort.abort();
           }, wait);
           return fetch("/manifest.json?check=" + Date.now(), { cache: "no-store", signal: abort.signal })
@@ -257,11 +263,11 @@
             .then(
               function (file) {
                 clearTimeout(timer);
-                return Boolean(file && file.name === "Vaultex");
+                return file && file.name === "Vaultex" ? "yes" : "no";
               },
               function () {
                 clearTimeout(timer);
-                return false;
+                return slow ? "slow" : "no";
               },
             );
         }
@@ -276,12 +282,15 @@
 
         // The page being opened again keeps this one, still trying, on screen
         // until it arrives.
-        function open() {
-          show(true, "Connected. Opening Vaultex\u2026");
+        function open(answer) {
+          hoping = answer === "slow";
+          show(true, hoping ? "Slow connection. This can take a minute\u2026" : "Connected. Opening Vaultex\u2026");
           var worker = navigator.serviceWorker && navigator.serviceWorker.controller;
           if (worker) worker.postMessage({ type: "vaultex-patient" });
           // In case it's stopped on the way.
-          setTimeout(function () {
+          clearTimeout(giveUp);
+          giveUp = setTimeout(function () {
+            hoping = false;
             show(false, "That took too long. Try again.");
           }, 60000);
           if (location.pathname === "/offline.html") location.replace("/");
@@ -295,8 +304,9 @@
           var pause = new Promise(function (resolve) {
             setTimeout(resolve, 1200);
           });
-          Promise.all([connected(10000), pause]).then(function (results) {
-            if (results[0]) return open();
+          Promise.all([check(5000), pause]).then(function (results) {
+            // Slow isn't the same as gone, so the page still gets its chance.
+            if (results[0] !== "no") return open(results[0]);
             show(false, "Still no connection. Vaultex will open by itself as soon as it can.");
           });
         }
@@ -304,11 +314,13 @@
         button.addEventListener("click", retry);
         window.addEventListener("online", retry);
 
-        // Not every phone says when it's back online, so ask now and then.
+        // Not every phone says when it's back online, so ask now and then. Also
+        // while hoping: a quick answer then means the connection is better now,
+        // and starting again beats waiting for a request that may be lost.
         setInterval(function () {
-          if (busy || document.hidden) return;
-          connected(CHECK_EVERY - 500).then(function (yes) {
-            if (yes && !busy) open();
+          if ((busy && !hoping) || document.hidden) return;
+          check(CHECK_EVERY - 500).then(function (answer) {
+            if (answer === "yes" && (!busy || hoping)) open(answer);
           });
         }, CHECK_EVERY);
       })();
