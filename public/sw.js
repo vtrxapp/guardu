@@ -6,7 +6,7 @@
 //
 // Change the number whenever offline.html or its font changes, so phones
 // that already have the old copy fetch the new one.
-const CACHE_NAME = "vaultex-offline-v3";
+const CACHE_NAME = "vaultex-offline-v4";
 const OFFLINE_URL = "/offline.html";
 const FONT_URL = "/brand/onest.woff2";
 

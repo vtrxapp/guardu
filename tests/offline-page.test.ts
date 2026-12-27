@@ -12,7 +12,7 @@ const answersAfter =
 const gone: Network = () => Promise.reject(new TypeError("Failed to fetch"));
 
 // Runs the real script from public/offline.html against a stand-in for the page.
-function start(first: Network) {
+function start(first: Network, address = { pathname: "/manager", search: "" }) {
   let network = first;
   const listeners: Record<string, () => void> = {};
   const element = () => ({
@@ -23,6 +23,7 @@ function start(first: Network) {
   });
   const parts: Record<string, ReturnType<typeof element>> = { label: element(), status: element(), retry: element() };
   const reload = vi.fn();
+  const replace = vi.fn();
   const tell = vi.fn();
   const fetch = (_: string, { signal }: { signal: AbortSignal }) =>
     Promise.race([
@@ -33,7 +34,7 @@ function start(first: Network) {
     { documentElement: element(), getElementById: (id: string) => parts[id], hidden: false },
     { addEventListener() {} },
     { serviceWorker: { controller: { postMessage: tell } } },
-    { pathname: "/manager", reload },
+    { ...address, reload, replace },
     fetch,
   );
   return {
@@ -42,6 +43,7 @@ function start(first: Network) {
     label: () => parts.label.textContent,
     status: () => parts.status.textContent,
     reload,
+    replace,
     tell,
   };
 }
@@ -98,4 +100,12 @@ test("the page opens by itself when the internet is back", async () => {
   page.change(answersAfter(100));
   await vi.advanceTimersByTimeAsync(5200);
   expect(page.reload).toHaveBeenCalledTimes(1);
+});
+
+test("a download that failed goes back to its page instead of downloading over and over", async () => {
+  const page = start(gone, { pathname: "/manager/log/export", search: "?from=2026-12-01&to=2026-12-27" });
+  page.change(answersAfter(100));
+  await vi.advanceTimersByTimeAsync(5200);
+  expect(page.replace).toHaveBeenCalledExactlyOnceWith("/manager/log?from=2026-12-01&to=2026-12-27");
+  expect(page.reload).not.toHaveBeenCalled();
 });

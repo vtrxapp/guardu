@@ -294,6 +294,9 @@
             show(false, "That took too long. Try again.");
           }, 60000);
           if (location.pathname === "/offline.html") location.replace("/");
+          // A download leaves this page where it is, so it would be downloaded
+          // over and over. Go back to the page it belongs to, filters and all.
+          else if (/\/export$/.test(location.pathname)) location.replace(location.pathname.slice(0, -7) + location.search);
           else location.reload();
         }
 
