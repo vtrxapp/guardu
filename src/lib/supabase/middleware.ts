@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// The public website, and the files search engines ask for.
+const WEBSITE = ["/", "/request-a-demo", "/contact", "/privacy", "/terms", "/robots.txt", "/sitemap.xml"];
+
 // Keeps a person's login session valid as they move between pages.
 // Without this, sessions would quietly expire and people would get
 // signed out at random.
@@ -32,7 +35,10 @@ export async function updateSession(request: NextRequest) {
   // /auth/confirm completes a password reset link before a session exists
   // yet, so it has to stay reachable while signed out.
   const isPublicRoute =
-    isAuthRoute || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/offline";
+    isAuthRoute ||
+    request.nextUrl.pathname.startsWith("/auth/") ||
+    request.nextUrl.pathname === "/offline" ||
+    WEBSITE.includes(request.nextUrl.pathname);
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
@@ -44,6 +50,16 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);
+  }
+
+  // The main address is the website for a stranger and the app for anyone
+  // signed in, who goes straight to their own home screen.
+  if (user && request.nextUrl.pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/home";
+    const response = NextResponse.rewrite(url, { request });
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
   }
 
   return supabaseResponse;

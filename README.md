@@ -422,6 +422,25 @@ of moving between its tabs:
 - Pop-ups and side panels are all built on `src/components/modal.tsx`, and
   form boxes on `src/components/form-fields.tsx`.
 
+## The public website
+
+Anyone who opens the main address without being signed in now sees the Vaultex
+website. Anyone signed in goes straight to their own screen, exactly as before,
+and the installed phone app still opens at sign-in.
+
+- **Pages**: the homepage, Request a demo, Contact, Privacy and Terms, all in
+  `src/app/(site)`.
+- **Where requests go**: the `enquiries` table. In Supabase, open Table Editor,
+  then `enquiries`. The website can only add rows; it can't read, change or
+  delete them. It accepts at most 200 in 24 hours, to stop junk filling the table.
+  No email is sent when one arrives, so check the table.
+- **Things to fill in**: `src/lib/site.ts` holds the public WhatsApp number and
+  email, social links, and quotes from real customers. Anything empty stays
+  hidden. The privacy policy and terms say "This is a draft" until a lawyer has
+  checked them and `LEGAL_PAGES_CHECKED` is set to `true`.
+- **The model estate**: the pictures come from `design/estate-model.py`, which
+  explains at the top how to draw them again.
+
 ## Project status
 
 All five milestones from the original plan are done, plus the design
