@@ -123,26 +123,28 @@ export async function updateGuardForManager(
   // Fenced by lockToken (see the lock below): if this request stalled long enough
   // for another one to reclaim the lock, this becomes a no-op instead of
   // clearing a lock and flag that now belong to that other request.
-  // Returns whether this request's own token was still the current lock at
-  // the moment of release - the one success-path caller below uses this to
-  // tell "released cleanly" apart from "already lost to someone else by the
-  // time we got here" (CodeRabbit finding on PR #13). Every other caller
-  // only needs the clearing itself and ignores the return value. Defaults
-  // to true if every attempt errors out (a run of transient network
-  // blips talking to our own database, not evidence of losing the lock),
-  // matching this function's pre-existing behavior for that case.
-  const releaseLock = async (): Promise<boolean> => {
+  //
+  // `finishing` is saved in the same write, so an edit is completed and
+  // unlocked together or not at all.
+  //
+  // "lost" means this request's token was no longer the current lock, so
+  // another edit may have completed meanwhile (CodeRabbit finding on PR
+  // #13). "unknown" means every attempt errored - a run of blips talking to
+  // our own database, which says nothing about who holds the lock.
+  const releaseLock = async (
+    finishing: { full_name?: string; phone?: string | null } = {},
+  ): Promise<"released" | "lost" | "unknown"> => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data, error } = await supabase
         .from("profiles")
-        .update(UNLOCKED)
+        .update({ ...finishing, ...UNLOCKED })
         .eq("id", profileId)
         .eq("email_change_locked_at", lockToken)
         .select("id");
-      if (!error) return !!data && data.length > 0;
+      if (!error) return data.length > 0 ? "released" : "lost";
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150));
     }
-    return true;
+    return "unknown";
   };
 
   // Unconditionally marks this guard as needing attention, claiming the
@@ -302,8 +304,9 @@ export async function updateGuardForManager(
       app_metadata: { email_sync_token: lockToken },
     });
     if (!resendError) {
-      if (await releaseLock()) return "in-sync";
-      await flagBroken();
+      const released = await releaseLock();
+      if (released === "released") return "in-sync";
+      if (released === "lost") await flagBroken();
       return "waiting";
     }
     if (!isDefiniteRejection(resendError)) {
@@ -311,7 +314,9 @@ export async function updateGuardForManager(
       return "waiting";
     }
     // Auth won't have that email (someone else's by now, say), so the one it
-    // still signs this guard in with is the only one that can be right.
+    // still signs this guard in with is the only one that can be right. The
+    // email is all there is to put back: the abandoned attempt never got as
+    // far as saving its name and phone (see the profile write below).
     const { data: putBackRows, error: putBackError } = await supabase
       .from("profiles")
       .update({ email: authEmail, ...UNLOCKED })
@@ -356,7 +361,7 @@ export async function updateGuardForManager(
     .eq("role", "guard")
     .eq("email_sync_broken", false)
     .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
-    .select("email, full_name, phone");
+    .select("email");
 
   if (lockError || !lockedRows || lockedRows.length === 0) {
     const { data: existing } = await supabase
@@ -417,15 +422,11 @@ export async function updateGuardForManager(
     };
   }
 
-  const current = {
-    email: lockedRows[0].email as string,
-    fullName: lockedRows[0].full_name as string,
-    phone: lockedRows[0].phone as string | null,
-  };
-  const emailChanged = newEmail !== current.email.toLowerCase();
+  const currentEmail = lockedRows[0].email as string;
+  const emailChanged = newEmail !== currentEmail.toLowerCase();
 
-  // Puts the guard's details back as they were before this edit, for when
-  // Auth never took the new email. The lock and the flag go in the same
+  // Puts the guard's email back as it was before this edit, for when Auth
+  // never took the new one. The lock and the flag go in the same
   // write: cleared separately, a failure in between would leave a guard who
   // is perfectly in sync locked and flagged (CodeRabbit finding on PR #15).
   // Returns false if the row couldn't be put back, which leaves the flag
@@ -433,7 +434,7 @@ export async function updateGuardForManager(
   const rollBack = async (): Promise<boolean> => {
     const { data, error } = await supabase
       .from("profiles")
-      .update({ full_name: current.fullName, email: current.email, phone: current.phone, ...UNLOCKED })
+      .update({ email: currentEmail, ...UNLOCKED })
       .eq("id", profileId)
       .eq("email_change_locked_at", lockToken)
       .select("id");
@@ -454,15 +455,19 @@ export async function updateGuardForManager(
   // already matching for an unrelated reason (CodeRabbit finding on PR
   // #13). flagBroken() never touches this column, so it keeps pointing at
   // this attempt's token even once flagBroken has claimed a fresh lock.
+  //
+  // When the email is changing, the new name and phone wait until Auth has
+  // taken it and are saved by the write that releases the lock. An edit cut
+  // off anywhere in between then has nothing but the email to finish or put
+  // back, so it can never leave half of itself behind under a reported
+  // failure (CodeRabbit finding on PR #15).
   const { data: updatedRows, error: profileError } = await supabase
     .from("profiles")
-    .update({
-      full_name: fullName,
-      email: newEmail,
-      phone,
-      email_sync_broken: emailChanged,
-      email_sync_auth_token: emailChanged ? lockToken : null,
-    })
+    .update(
+      emailChanged
+        ? { email: newEmail, email_sync_broken: true, email_sync_auth_token: lockToken }
+        : { full_name: fullName, email: newEmail, phone, email_sync_broken: false, email_sync_auth_token: null },
+    )
     .eq("id", profileId)
     .eq("estate_id", manager.estate_id)
     .eq("role", "guard")
@@ -654,11 +659,9 @@ export async function updateGuardForManager(
       };
     }
 
-    // The profile write above landed fullName/newEmail/phone together -
-    // Auth definitively rejected the email, but the save is still
-    // all-or-nothing, so put profiles back to its pre-save state entirely
-    // rather than leaving the new name/phone silently committed under a
-    // reported failure (CodeRabbit finding on PR #13). Nothing else can
+    // Auth definitively rejected the email, and the save is all-or-nothing,
+    // so put the email back; the new name and phone haven't been written yet
+    // (CodeRabbit finding on PR #13). Nothing else can
     // have touched this guard's row meanwhile - email_sync_broken=true (set
     // atomically with that write) blocks any other request from acquiring
     // the lock until this one releases it - fenced by lockToken anyway, for
@@ -680,8 +683,17 @@ export async function updateGuardForManager(
     return { ok: false, fieldErrors: { email: message } };
   }
 
-  const releasedCleanly = await releaseLock();
-  if (!releasedCleanly) {
+  const released = await releaseLock({ full_name: fullName, phone });
+  if (released === "unknown") {
+    // Auth has the new email and this attempt's stamp, so the next edit's
+    // recovery above will clear the flag; only the name and phone are unsaved.
+    return {
+      ok: false,
+      message:
+        "The new email was saved, but the name and phone number may not have been. Please wait a few minutes, check them and try again.",
+    };
+  }
+  if (released === "lost") {
     // The Auth call above just succeeded, but our own lock was already
     // gone by the time we went to release it, even though the check right
     // before that call had just confirmed we still held it - meaning a
