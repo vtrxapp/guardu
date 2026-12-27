@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { PageHeader } from "@/app/manager/page-header";
-import { ManagerShell } from "@/app/manager/manager-shell";
+import { PageHeader } from "@/app/(app)/manager/page-header";
+import { ManagerShell } from "@/app/(app)/manager/manager-shell";
 import { requireProfile } from "@/lib/auth";
 
 // One settings page for all three roles, in whichever surroundings each of

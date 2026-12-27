@@ -40,27 +40,6 @@ html:has(.site) {
   backdrop-filter: blur(12px);
 }
 
-#site-menu {
-  inset: 0;
-  width: 100%;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  border: 0;
-}
-
-#site-menu:popover-open {
-  display: flex;
-  animation: site-menu-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes site-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-}
-
 /* ---- hero ---- */
 
 .hero-model {
@@ -94,7 +73,7 @@ html:has(.site) {
   }
 }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .hero-scene {
     height: 190svh;
   }
@@ -128,7 +107,7 @@ html:has(.site) {
 
 /* ---- headings rise into place once ---- */
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   [data-rise] {
     opacity: 0;
     transform: translateY(28px);
@@ -167,7 +146,7 @@ html:has(.site) {
   }
 }
 
-@media (min-width: 1024px) and (min-height: 620px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
   .journey {
     height: 420svh;
   }
@@ -254,9 +233,34 @@ html:has(.site) {
 
 @media (prefers-reduced-motion: reduce) {
   .site *,
-  .site *::before,
-  #site-menu {
+  .site *::before {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Without scripts nothing would drive the scenes, so they stand finished.
+   (Said this way round because browsers from before 2023, Safari 16 among
+   them, don't know "scripting" and would skip the movement altogether.) */
+@media (scripting: none) {
+  .hero-scene,
+  .journey,
+  .journey-pin {
+    height: auto;
+  }
+
+  .hero-pin,
+  .journey-pin {
+    position: relative;
+  }
+
+  [data-rise],
+  .journey-step:not([data-active]) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .logo-wait:not([data-rise="in"]) .logo * {
+    animation-play-state: running;
   }
 }

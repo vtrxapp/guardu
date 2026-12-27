@@ -108,7 +108,8 @@ exact ID.
 ## Project layout
 
 ```
-src/app/             Pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(app)/       The app's pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(site)/      The public website
 src/lib/supabase/    Supabase client setup (browser, server, admin, session refresh)
 src/lib/auth.ts       Helper that loads the signed-in person's role and estate
 src/lib/manager-people.ts  Shared add/remove-account logic for residents and guards
@@ -144,7 +145,7 @@ live from today's date in Harare, not stored, so nothing needs a background
 job to flip passes over at midnight. A resident can cancel any pass that
 hasn't happened yet.
 
-All of this is validated on the server (`src/app/resident/new/actions.ts`),
+All of this is validated on the server (`src/app/(app)/resident/new/actions.ts`),
 not only in the browser: the visitor's WhatsApp number must be a real
 number, either a Zimbabwe mobile number (`077...` or `+263...`) or any
 other country's international number (a visitor might use a foreign
@@ -444,6 +445,9 @@ and the installed phone app still opens at sign-in.
   email, social links, and quotes from real customers. Anything empty stays
   hidden. The privacy policy and terms say "This is a draft" until a lawyer has
   checked them and `LEGAL_PAGES_CHECKED` is set to `true`.
+- **Older phones**: the website and app work from Safari 15.4 (iPhones on
+  iOS 15.4 and later). `browserslist` in `package.json` is what makes that so;
+  Next.js on its own would only go back to 16.4.
 - **The model estate**: the pictures come from `design/estate-model.py`, which
   explains at the top how to draw them again. `design/brand-colours.py` then puts
   them into the brand's lime and ink. The website uses the same theme colours as

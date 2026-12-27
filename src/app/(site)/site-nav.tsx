@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Logo, LogoMark } from "@/components/logo";
+import { Modal } from "@/components/modal";
 import { SiteButton } from "./site-button";
 
 const LINKS = [
@@ -18,7 +19,7 @@ export function SiteNav() {
   // See-through only over the homepage's dark opening picture.
   const home = usePathname() === "/";
   const [scrolled, setScrolled] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const top = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function SiteNav() {
     return () => observer.disconnect();
   }, []);
 
-  const close = () => menu.current?.hidePopover();
+  const close = () => setOpen(false);
 
   return (
     <>
@@ -55,8 +56,9 @@ export function SiteNav() {
         </SiteButton>
         <button
           type="button"
-          popoverTarget="site-menu"
+          onClick={() => setOpen(true)}
           aria-label="Open the menu"
+          aria-haspopup="dialog"
           className="-mr-2 ml-1 flex h-11 w-11 flex-col items-center justify-center gap-[7px] lg:hidden"
         >
           <span className="h-0.5 w-6 rounded-full bg-white" />
@@ -64,13 +66,12 @@ export function SiteNav() {
         </button>
       </header>
 
-      <div ref={menu} id="site-menu" popover="auto" role="dialog" aria-label="Menu" className="flex-col overflow-y-auto bg-navy px-5 pb-8 text-white">
+      <Modal open={open} onClose={close} label="Menu" place="full" className="overflow-y-auto bg-navy px-5 pb-8 text-white open:flex open:flex-col">
         <div className="flex h-18 shrink-0 items-center justify-between">
           <Logo className="h-[25px] w-auto" />
           <button
             type="button"
-            popoverTarget="site-menu"
-            popoverTargetAction="hide"
+            onClick={close}
             aria-label="Close the menu"
             className="-mr-2 flex h-11 w-11 items-center justify-center"
           >
@@ -94,7 +95,7 @@ export function SiteNav() {
             Request a demo
           </SiteButton>
         </div>
-      </div>
+      </Modal>
     </>
   );
 }

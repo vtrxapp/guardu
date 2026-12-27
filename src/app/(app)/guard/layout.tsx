@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { KeyRound, LogOut, Settings } from "lucide-react";
-import { signOut } from "@/app/login/actions";
+import { signOut } from "@/app/(app)/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requireProfile } from "@/lib/auth";
