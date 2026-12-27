@@ -304,9 +304,8 @@ export async function updateGuardForManager(
       app_metadata: { email_sync_token: lockToken },
     });
     if (!resendError) {
-      const released = await releaseLock();
-      if (released === "released") return "in-sync";
-      if (released === "lost") await flagBroken();
+      if ((await releaseLock()) === "released") return "in-sync";
+      await flagBroken();
       return "waiting";
     }
     if (!isDefiniteRejection(resendError)) {
@@ -685,8 +684,11 @@ export async function updateGuardForManager(
 
   const released = await releaseLock({ full_name: fullName, phone });
   if (released === "unknown") {
-    // Auth has the new email and this attempt's stamp, so the next edit's
-    // recovery above will clear the flag; only the name and phone are unsaved.
+    // Usually the flag from the profile write is still set, and the next
+    // edit's recovery clears it. But not knowing includes the case below: a
+    // newer edit may have finished and left the row looking clean, so say
+    // so again rather than assume (CodeRabbit finding on PR #15).
+    await flagBroken();
     return {
       ok: false,
       message:
