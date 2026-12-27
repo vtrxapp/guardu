@@ -4,6 +4,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { LogoBadge } from "@/components/logo";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/timeout";
@@ -30,8 +31,7 @@ export async function ManagerShell({ children }: { children: ReactNode }) {
   const sidebar = (
     <div className="flex flex-1 flex-col gap-3.5 px-4 py-6">
       <div className="flex flex-col gap-4 px-3 pb-1.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo.svg" alt="Vaultex" width={140} height={28} />
+        <LogoBadge className="h-[21px]" still />
         <div className="text-[15px] leading-snug">
           <p className="font-semibold">{estateName}</p>
           {houses === null ? null : (
@@ -70,8 +70,7 @@ export async function ManagerShell({ children }: { children: ReactNode }) {
 
       <header className="flex items-center gap-3 px-4 py-3 lg:hidden">
         <ManagerMenu>{sidebar}</ManagerMenu>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo.svg" alt="Vaultex" width={130} height={26} />
+        <LogoBadge className="h-[21px]" still />
         <p className="min-w-0 flex-1 truncate text-right text-[15px] text-navy/65">{estateName}</p>
       </header>
 

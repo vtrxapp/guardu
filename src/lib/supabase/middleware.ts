@@ -31,8 +31,7 @@ export async function updateSession(request: NextRequest) {
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
   // /auth/confirm completes a password reset link before a session exists
   // yet, so it has to stay reachable while signed out.
-  const isPublicRoute =
-    isAuthRoute || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/offline";
+  const isPublicRoute = isAuthRoute || request.nextUrl.pathname.startsWith("/auth/");
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
