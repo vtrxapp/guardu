@@ -30,6 +30,27 @@ describe("the demo gate", () => {
     expect(demo.get().lastChecks.at(-1)?.outcome).toBe("In at 6:20 PM, left at 6:20 PM");
   });
 
+  it("starts the guard's screen afresh for each new visitor, but not when one is let in", async () => {
+    const demo = createDemoGate(() => evening);
+    demo.createPass("Tariro", "", "today");
+    const first = await demo.checkCode(codeOf(demo));
+    if (first.status !== "valid") throw new Error("should be let in");
+    expect(demo.get().arrivals).toBe(1);
+
+    demo.newVisitor();
+    demo.createPass("Farai", "", "today");
+    expect(demo.get().arrivals).toBe(2);
+
+    const second = await demo.checkCode(codeOf(demo));
+    if (second.status !== "valid") throw new Error("should be let in");
+    await demo.confirmEntry(second.pass.id, "allow");
+    expect(demo.get().arrivals).toBe(2);
+    demo.createExitCode();
+    expect(demo.get().arrivals).toBe(3);
+    demo.sendTrick("guess");
+    expect(demo.get().arrivals).toBe(4);
+  });
+
   it.each([
     ["guess", "not_found"],
     ["early", "not_yet_valid"],

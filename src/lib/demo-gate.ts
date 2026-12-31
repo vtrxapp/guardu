@@ -36,6 +36,9 @@ export type DemoState = {
   lastChecks: GateLogEntry[];
   /** The pass on the resident's phone. */
   mine: string | null;
+  /** Goes up each time someone new reaches the gate. The guard's screen starts
+   *  afresh with it, so the last visitor's answer can't be given to the next. */
+  arrivals: number;
   /** Whoever is standing in front of the guard. */
   visitor: { name: string; code: string; says: string; leaving: boolean } | null;
   /** The notification on the resident's phone. */
@@ -43,7 +46,7 @@ export type DemoState = {
   done: DemoTask[];
 };
 
-const EMPTY: DemoState = { passes: [], log: [], lastChecks: [], mine: null, visitor: null, notice: null, done: [] };
+const EMPTY: DemoState = { passes: [], log: [], lastChecks: [], mine: null, arrivals: 0, visitor: null, notice: null, done: [] };
 
 const TASK_FOR: Partial<Record<GateReason, DemoTask>> = {
   used: "used",
@@ -69,6 +72,7 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
 
   function set(change: Partial<DemoState>) {
     state = { ...state, ...change };
+    if (change.visitor) state.arrivals += 1;
     if (change.log) state.lastChecks = change.log.slice(0, LAST_CHECKS).map(describeGateLogRow);
     listeners.forEach((listener) => listener());
   }
