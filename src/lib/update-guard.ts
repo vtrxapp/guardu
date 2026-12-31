@@ -352,15 +352,23 @@ export async function updateGuardForManager(
   // finding on PR #13). Requiring the exact token turns a resumed stale
   // request's writes into no-ops instead.
   const staleThresholdIso = new Date(Date.now() - EMAIL_LOCK_STALE_MS).toISOString();
-  const { data: lockedRows, error: lockError } = await supabase
-    .from("profiles")
-    .update({ email_change_locked_at: lockToken })
-    .eq("id", profileId)
-    .eq("estate_id", manager.estate_id)
-    .eq("role", "guard")
-    .eq("email_sync_broken", false)
-    .or(`email_change_locked_at.is.null,email_change_locked_at.lt.${staleThresholdIso}`)
-    .select("email");
+  const claimLock = () =>
+    supabase
+      .from("profiles")
+      .update({ email_change_locked_at: lockToken })
+      .eq("id", profileId)
+      .eq("estate_id", manager.estate_id)
+      .eq("role", "guard")
+      .eq("email_sync_broken", false);
+  // A free lock first, then one gone stale. Two plain requests rather than one
+  // with an "or": some versions of the data API test an "or" again on the row
+  // as it is after the update, so taking the lock would look like losing it.
+  let { data: lockedRows, error: lockError } = await claimLock().is("email_change_locked_at", null).select("email");
+  if (!lockError && lockedRows?.length === 0) {
+    ({ data: lockedRows, error: lockError } = await claimLock()
+      .lt("email_change_locked_at", staleThresholdIso)
+      .select("email"));
+  }
 
   if (lockError || !lockedRows || lockedRows.length === 0) {
     const { data: existing } = await supabase
