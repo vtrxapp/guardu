@@ -74,7 +74,7 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
                 </td>
               ) : null}
               <td className={`${td} tabular-nums`}>
-                {keepTimesTogether(visit.time)}
+                {keepTimesTogether(visit.gateTime)}
                 <Expected visit={visit} />
               </td>
               <td className={td}>{visit.guard}</td>
@@ -93,7 +93,7 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
               <p className="text-base font-semibold">{visit.name}</p>
               <p className="text-navy/65">{[visit.house, visit.plate].filter(Boolean).join(", ")}</p>
               <p className="text-navy/65">
-                {keepTimesTogether(visit.time)}, {visit.guard}
+                {keepTimesTogether(visit.gateTime)}, {visit.guard}
               </p>
               <Expected visit={visit} />
               {showCode && visit.code ? <p className="font-mono text-sm text-navy/65">{visit.code}</p> : null}

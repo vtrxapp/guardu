@@ -1,10 +1,10 @@
 // How one row of the gate's entry log reads to a guard, shared by the gate
 // screen's "Your last checks" and the shift log so the two always agree.
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
-import { isInside } from "@/lib/overview";
+import { isArrival, isInside } from "@/lib/overview";
 import { formatHarareClockTime, harareIso } from "@/lib/time";
 import { arrivedWhen, describePunctuality } from "@/lib/visit-times";
-import { formatPassCode, relativeDay } from "@/lib/visitors";
+import { formatPassCode, midSentence, relativeDay } from "@/lib/visitors";
 
 export const GATE_LOG_SELECT =
   "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_how, expected_from, expected_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
@@ -108,6 +108,8 @@ export type VisitView = {
   guard: string;
   /** e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
   time: string;
+  /** The same, saying what happened then, e.g. "Let in 2:06 PM". Just the time when the status already says it. */
+  gateTime: string;
   /** When they were expected to arrive, e.g. "10 AM to 2 PM". */
   expected: string | null;
   /** e.g. "20 min early". */
@@ -153,6 +155,8 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
     detail = entry.manual ? "Agreed by phone" : row.pass ? "No exit logged" : null;
   }
 
+  const time = dayAndTime(row.time_in, today);
+
   return {
     id: row.id,
     name: entry.name,
@@ -161,7 +165,8 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
     plate: entry.plate,
     code: row.pass ? formatPassCode(row.pass.code) : null,
     guard: row.guard?.full_name ?? "Unknown guard",
-    time: dayAndTime(row.time_in, today),
+    time,
+    gateTime: isArrival(row) ? `Let in ${midSentence(time)}` : time,
     expected: entry.allowed ? expectedTimes(row) : null,
     punctuality: entry.allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null,
     tone,
