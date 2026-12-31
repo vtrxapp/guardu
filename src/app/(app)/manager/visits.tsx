@@ -12,6 +12,20 @@ function Status({ visit }: { visit: VisitView }) {
   );
 }
 
+// When they came to the gate, saying so when they were let in.
+function GateTime({ visit }: { visit: VisitView }) {
+  return (
+    <>
+      {visit.letIn ? (
+        <>
+          <span className="inline-block rounded-full bg-accent px-2.5 text-sm leading-6 font-semibold whitespace-nowrap text-ink">Let in</span>{" "}
+        </>
+      ) : null}
+      {keepTimesTogether(visit.time)}
+    </>
+  );
+}
+
 // What was arranged, under when they actually came.
 function Expected({ visit }: { visit: VisitView }) {
   if (!visit.expected) return null;
@@ -74,7 +88,7 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
                 </td>
               ) : null}
               <td className={`${td} tabular-nums`}>
-                {keepTimesTogether(visit.gateTime)}
+                <GateTime visit={visit} />
                 <Expected visit={visit} />
               </td>
               <td className={td}>{visit.guard}</td>
@@ -93,13 +107,13 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
               <p className="text-base font-semibold">{visit.name}</p>
               <p className="text-navy/65">{[visit.house, visit.plate].filter(Boolean).join(", ")}</p>
               <p className="text-navy/65">
-                {keepTimesTogether(visit.gateTime)}, {visit.guard}
+                <GateTime visit={visit} />, {visit.guard}
               </p>
               <Expected visit={visit} />
               {showCode && visit.code ? <p className="font-mono text-sm text-navy/65">{visit.code}</p> : null}
               <PhoneNumber phone={visit.phone} />
             </div>
-            <div className="max-w-[45%] shrink-0 text-right">
+            <div className="max-w-[45%] min-w-min shrink-0 text-right">
               <Status visit={visit} />
             </div>
           </li>

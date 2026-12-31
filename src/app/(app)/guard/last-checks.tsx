@@ -6,7 +6,7 @@ export function GateLogIcon({ allowed }: { allowed: boolean }) {
   return (
     <span
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-        allowed ? "bg-well text-navy" : "bg-danger/10 text-danger"
+        allowed ? "bg-accent text-ink" : "bg-danger/10 text-danger"
       }`}
     >
       <Icon className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
