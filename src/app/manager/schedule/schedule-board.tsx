@@ -74,7 +74,7 @@ export function ScheduleBoard({
                           key={entry.id}
                           type="button"
                           onClick={() => openPanel(date, shift, entry)}
-                          className={`rounded-[14px] px-2.5 py-2 text-left text-[15px] leading-tight transition-transform duration-100 active:scale-[0.97] ${
+                          className={`min-h-11 rounded-[14px] px-2.5 py-2 text-left text-[15px] leading-tight transition-transform duration-100 active:scale-[0.97] ${
                             cancelled ? "text-navy/65 ring-1 ring-navy/15 ring-inset" : "bg-navy font-semibold text-white"
                           }`}
                         >

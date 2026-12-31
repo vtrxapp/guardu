@@ -33,7 +33,9 @@ function Stat({
       className={`flex min-h-[136px] flex-col justify-between gap-4 rounded-[26px] px-5 py-5 transition-transform duration-100 active:scale-[0.98] ${className}`}
     >
       <span className="text-[15px] font-medium">{label}</span>
-      <span className="flex flex-wrap items-end justify-between gap-x-2.5 gap-y-1">
+      {/* Stacked until there is room to spare: letting it wrap by itself made
+          the page jump when the font arrived. */}
+      <span className="flex flex-col gap-1 @3xl:flex-row @3xl:flex-wrap @3xl:items-end @3xl:justify-between @3xl:gap-x-2.5">
         <strong className="text-[clamp(2.25rem,12cqi,3.25rem)] leading-[0.95] font-semibold tracking-[-0.045em] tabular-nums @3xl:text-[52px]">
           {value}
         </strong>
@@ -78,7 +80,7 @@ export function Overview({
         <Stat
           label="Inside now"
           value={inside}
-          note="came in with a code, not logged out"
+          note="with a code, not logged out"
           href={logHref({ from: insideSince, status: "inside" })}
           className="bg-navy text-white"
         />
