@@ -5,6 +5,7 @@ const NOW = { today: "2026-06-10", time: "10:00", isoDow: 3 }; // a Wednesday
 
 function onePass(overrides: Partial<PassForGateCheck> = {}): PassForGateCheck {
   return {
+    pass_kind: "entry",
     status: "active",
     pass_type: "one_visit",
     valid_from: "2026-06-10",
@@ -19,6 +20,18 @@ function onePass(overrides: Partial<PassForGateCheck> = {}): PassForGateCheck {
 describe("evaluatePassValidity", () => {
   test("no pass at all is not found", () => {
     expect(evaluatePassValidity(null, false, NOW)).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  test("an exit code never lets anyone in, even inside its window", () => {
+    expect(evaluatePassValidity(onePass({ pass_kind: "exit" }), false, NOW)).toEqual({
+      ok: false,
+      reason: "wrong_direction",
+    });
+  });
+
+  test("an exit code is accepted when checking someone out, and an entry code is not", () => {
+    expect(evaluatePassValidity(onePass({ pass_kind: "exit" }), false, NOW, "exit")).toEqual({ ok: true });
+    expect(evaluatePassValidity(onePass(), false, NOW, "exit")).toEqual({ ok: false, reason: "wrong_direction" });
   });
 
   test("a cancelled pass is denied as cancelled, even inside its window", () => {
@@ -52,6 +65,23 @@ describe("evaluatePassValidity", () => {
   test("arriving before the window opens is not yet valid", () => {
     const pass = onePass({ arrival_time_start: "11:00", arrival_time_end: "18:00" });
     expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: false, reason: "not_yet_valid" });
+  });
+
+  test("up to half an hour early is fine, any earlier isn't", () => {
+    const pass = onePass({ arrival_time_start: "10:30", arrival_time_end: "18:00" });
+    expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: true });
+    expect(evaluatePassValidity(pass, false, { ...NOW, time: "09:59" })).toEqual({ ok: false, reason: "not_yet_valid" });
+  });
+
+  test("early still counts just before midnight", () => {
+    const pass = onePass({ valid_from: "2026-06-11", valid_until: "2026-06-11", arrival_time_start: "00:10" });
+    expect(evaluatePassValidity(pass, false, { ...NOW, time: "23:45" })).toEqual({ ok: true });
+  });
+
+  test("up to half an hour late is fine, any later isn't", () => {
+    const pass = onePass({ arrival_time_start: "08:00", arrival_time_end: "09:30" });
+    expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: true });
+    expect(evaluatePassValidity(pass, false, { ...NOW, time: "10:01" })).toEqual({ ok: false, reason: "expired" });
   });
 
   test("arriving after the window closes is expired", () => {

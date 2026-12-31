@@ -7,22 +7,27 @@ import { ThreeDotLoader } from "./three-dot-loader";
 
 const LOADING_MESSAGE_INTERVAL_MS = 1400;
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" | "ghost";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" | "ghost" | "inverse" | "on-color";
+type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-white active:bg-accent/85 disabled:bg-accent/60",
-  secondary: "bg-navy text-white active:bg-navy/85 disabled:bg-navy/60",
-  danger: "bg-danger text-white active:bg-danger/85 disabled:bg-danger/60",
-  success: "bg-success text-white active:bg-success/85 disabled:bg-success/60",
-  outline: "border-2 border-navy/15 bg-white text-navy active:bg-navy/5 disabled:opacity-60",
-  ghost: "text-navy active:bg-navy/5 disabled:opacity-60",
+  primary: "bg-accent text-ink hover:bg-accent/90 active:bg-accent/85 disabled:bg-accent/60",
+  secondary: "bg-solid text-white hover:bg-solid/90 active:bg-solid/85 disabled:bg-solid/60",
+  danger: "bg-danger-solid text-white hover:bg-danger-solid/90 active:bg-danger-solid/85 disabled:bg-danger-solid/60",
+  success: "bg-success-solid text-white hover:bg-success-solid/90 active:bg-success-solid/85 disabled:bg-success-solid/60",
+  outline: "border-2 border-navy/15 bg-card text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
+  ghost: "text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
+  // For a panel that is itself a solid colour (the gate's lime and red answers).
+  inverse: "bg-white text-ink hover:bg-white/90 active:bg-white/85 disabled:bg-white/60",
+  "on-color": "border-2 border-current enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-10 px-4 text-sm gap-1.5",
-  md: "h-12 px-5 text-base gap-2",
-  lg: "h-14 px-6 text-lg gap-2",
+  sm: "h-10 rounded-full px-4 text-sm gap-1.5",
+  md: "h-12 rounded-full px-5 text-base gap-2",
+  lg: "h-14 rounded-full px-6 text-lg gap-2",
+  // The gate's own size: a pill big enough to hit without looking.
+  xl: "h-16 rounded-full px-6 text-lg gap-2.5 split:h-[clamp(3.5rem,9vh,4.5rem)] split:text-xl",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,7 +42,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
 }
 
-// The one button used everywhere in the app: a consistent 20px radius,
+// The one button used everywhere in the app: a pill,
 // a built-in loading spinner (automatic inside a <form>, or explicit via
 // the `loading` prop for manual async actions), and a small set of
 // variants instead of one-off Tailwind classes scattered across pages.
@@ -75,7 +80,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || isPending}
-      className={`inline-flex items-center justify-center rounded-[20px] font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${SIZE_CLASSES[size]} ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
       {isPending ? (

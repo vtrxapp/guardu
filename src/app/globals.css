@@ -1,31 +1,129 @@
 @import "tailwindcss";
 
-:root {
-  --color-navy: #061a2e;
-  --color-accent: #00a3ff;
-  --color-success: #0e7a4f;
-  --color-danger: #c62828;
-  --color-bg: #f2f7fb;
+/* The guard's side-by-side layout: a tablet (or computer) held sideways.
+   Tablets as small as 853px across qualify, so this can't be a plain
+   width breakpoint - an upright 834px tablet needs the stacked layout. */
+@custom-variant split (@media (min-width: 800px) and (orientation: landscape));
+
+/* For the few things that aren't a colour, like which icon to show. */
+@custom-variant dark (&:where([data-theme="dark"] *):not(:where(.always-light, .always-light *)));
+
+/* The Gate brand palette, by what each colour is for. The ones in the second
+   half change in the dark theme below; the first half never does.
+
+   accent (lime) means "go": use it as a fill under ink text, or as text on a
+   solid or panel surface. It is far too light to read as text or as an
+   outline on a light background - use success there instead.
+
+   They're written here as plain values, not through another variable, so
+   that see-through versions (bg-danger/10) also work on phones too old to
+   mix colours themselves. */
+@theme static {
+  --color-accent: #cdf83c;
+  /* Text on lime, and on anything else that is light in both themes. */
+  --color-ink: #10130f;
+  /* Under white text. */
+  --color-success-solid: #466000;
+  --color-danger-solid: #cf2a1e;
+
+  /* Text, and see-through tints of it for lines and hover. "navy" is the
+     app's historical name for its main dark colour. */
+  --color-navy: #10130f;
+  /* The page, and a step lighter for the manager's work area. */
+  --color-bg: #ecede8;
+  --color-paper: #f6f7f3;
+  /* A card on the page, and anything set into a card: fields, pills. */
+  --color-card: #ffffff;
+  --color-well: #ecede8;
+  /* Dark in both themes, under white text: a button or tag, and a big area. */
+  --color-solid: #10130f;
+  --color-panel: #10130f;
+  /* The option that is picked, among several. */
+  --color-chosen: #10130f;
+  --color-chosen-ink: #ffffff;
+  /* As text. */
+  --color-success: #466000;
+  --color-danger: #cf2a1e;
+  /* Where a visitor is: inside, or turned away. */
+  --color-inside: #e9f7b4;
+  --color-inside-ink: #354800;
+  --color-alert: #f7d9d6;
+  --color-alert-ink: #96190f;
+}
+
+/* The dark theme, chosen in lib/theme.ts: warm near-blacks, each layer a
+   little lighter than the one it sits on. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-navy: #f1f3ec;
+  --color-bg: #0c0e0b;
+  --color-paper: #12150f;
+  --color-card: #1c201a;
+  --color-well: #2a2f26;
+  --color-solid: #434b3c;
+  --color-panel: #1c201a;
+  --color-chosen: #f1f3ec;
+  --color-chosen-ink: #10130f;
+  --color-success: #c3ec4a;
+  --color-danger: #ff9488;
+  --color-inside: #33400f;
+  --color-inside-ink: #d9fa6a;
+  --color-alert: #4a1d18;
+  --color-alert-ink: #ffb4aa;
+}
+
+/* What looks the same in both themes: anything on a lime or red answer, and
+   the website. These repeat the light values above. */
+@layer base {
+.always-light {
+  color-scheme: light;
+  color: #10130f;
+  --color-navy: #10130f;
+  --color-bg: #ecede8;
+  --color-paper: #f6f7f3;
+  --color-card: #ffffff;
+  --color-well: #ecede8;
+  --color-solid: #10130f;
+  --color-panel: #10130f;
+  --color-chosen: #10130f;
+  --color-chosen-ink: #ffffff;
+  --color-success: #466000;
+  --color-danger: #cf2a1e;
+  --color-inside: #e9f7b4;
+  --color-inside-ink: #354800;
+  --color-alert: #f7d9d6;
+  --color-alert-ink: #96190f;
+}
+}
+
+/* No dark theme here, so nothing to choose (see lib/theme.ts). */
+@supports not (color: color-mix(in lab, red, red)) {
+  .theme-choice {
+    display: none !important;
+  }
 }
 
 @theme inline {
-  --color-navy: var(--color-navy);
-  --color-accent: var(--color-accent);
-  --color-success: var(--color-success);
-  --color-danger: var(--color-danger);
-  --color-bg: var(--color-bg);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-onest);
+  --font-mono: var(--font-geist-mono);
 }
 
-html,
-body {
-  /* The page itself should only ever scroll vertically. Without this, one
-     element being a few pixels too wide (easy to introduce by accident)
-     lets the whole page pan sideways on a phone, cutting content off the
-     left edge until the user scrolls back - horizontally-scrolling rows
-     like the tab bar still scroll fine, since they create their own
-     scroll container regardless of this. */
+/* The page itself should only ever scroll vertically. Without this, one
+   element being a few pixels too wide (easy to introduce by accident)
+   lets the whole page pan sideways on a phone, cutting content off the
+   left edge until the user scrolls back - horizontally-scrolling rows
+   like the tab bar still scroll fine, since they create their own
+   scroll container regardless of this. The body uses clip, not hidden:
+   hidden would make it a scroll container of its own, and then nothing
+   inside it could stick to the edge of the screen. It's clipped both ways
+   because Safari 15 and 16 hide most of the page if it's only sideways; the
+   body is always as tall as what's in it, so nothing is cut off below. */
+html {
   overflow-x: hidden;
+}
+
+body {
+  overflow: clip;
 }
 
 body {
@@ -35,6 +133,153 @@ body {
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Tailwind leaves the plain arrow over buttons. With a mouse that makes
+   them look like they can't be pressed, so show the hand, as links do. */
+@layer base {
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* ---- the logo ----
+   Drawn finished (components/logo.tsx). For anyone happy with movement, the
+   gate starts shut, swings open, and the name comes out through it. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    --logo-time: 0.75s;
+  }
+
+  .logo-left,
+  .logo-right {
+    animation: logo-appear var(--logo-time) ease-out 0.2s backwards;
+  }
+
+  .logo-letter {
+    animation: logo-letter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--logo-time) * 0.75 + var(--i) * 0.055s) backwards;
+  }
+
+  /* Browsers that can bend a shape swing the leaves; the rest fade them in. */
+  @supports (d: path("M0 0")) {
+    .logo-left,
+    .logo-right {
+      animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1.25);
+    }
+
+    .logo-left {
+      animation-name: logo-left;
+    }
+
+    .logo-right {
+      animation-name: logo-right;
+    }
+  }
+}
+
+@keyframes logo-left {
+  from {
+    d: path("M10 13 47 13 47 53 10 53Z");
+  }
+}
+
+@keyframes logo-right {
+  from {
+    d: path("M90 13 53 13 53 53 90 53Z");
+  }
+}
+
+@keyframes logo-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-letter {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+/* Pop-ups are native <dialog>s (see components/modal.tsx). The ones that
+   belong to an edge of the screen slide in from it and back out again;
+   browsers without the newer bits here simply show and hide them. */
+dialog {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(16 19 15 / 0.55);
+  animation: backdrop-in 0.2s ease-out;
+}
+
+[data-theme="dark"] dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+dialog[data-place="center"] {
+  animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+dialog[data-place="full"] {
+  animation: drop-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+dialog[data-place="right"],
+dialog[data-place="left"] {
+  --away: 100%;
+  transform: translateX(var(--away));
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+
+dialog[data-place="left"] {
+  --away: -100%;
+}
+
+dialog[data-place="right"][open],
+dialog[data-place="left"][open] {
+  transform: none;
+
+  @starting-style {
+    transform: translateX(var(--away));
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The overview chart's line, drawn from left to right. */
+@keyframes draw-in {
+  from {
+    clip-path: inset(-20px 100% -20px 0);
+  }
+  to {
+    clip-path: inset(-20px -20px -20px 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* For horizontally scrollable tab/chip rows: some browsers render a
@@ -51,7 +296,56 @@ body {
 
 ::selection {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-navy);
+}
+
+/* The gate. Two leaves slide apart when someone may come in, and shut fast
+   when they may not. Transform only, so it stays smooth on cheap tablets. */
+@keyframes gate-open-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes gate-open-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(101%);
+  }
+}
+
+@keyframes gate-shut-left {
+  from {
+    transform: translateX(-101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes gate-shut-right {
+  from {
+    transform: translateX(101%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes toast-in {

@@ -49,8 +49,14 @@ describe("estate isolation (Row Level Security)", () => {
     expect(names).toContain("Tendai Moyo");
     expect(names).not.toContain("Outsider Manager");
 
-    const { data: outsiderProfiles } = await outsider.from("profiles").select("full_name");
-    expect((outsiderProfiles ?? []).map((p) => p.full_name)).toEqual(["Outsider Manager"]);
+    const { data: outsiderProfiles } = await outsider.from("profiles").select("id");
+    // Exactly these two: the manager, and the guard update-guard.test.ts
+    // edits (which may be mid-edit under another name if both files run at
+    // once, so it's matched by id).
+    expect((outsiderProfiles ?? []).map((p) => p.id).sort()).toEqual([
+      "97777777-1111-1111-1111-111111111111",
+      "98888888-1111-1111-1111-111111111111",
+    ]);
 
     const { data: borrowdaleHouses } = await borrowdale.from("houses").select("label");
     expect((borrowdaleHouses ?? []).length).toBeGreaterThan(0);

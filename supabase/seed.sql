@@ -122,3 +122,43 @@ begin
   values (outsider_id, '99999999-1111-1111-1111-111111111111', null, 'manager', 'Outsider Manager', '+263770000000', outsider_email)
   on conflict (id) do nothing;
 end $$;
+
+-- 5. A disposable guard under the Isolation Test Estate, owned by Outsider
+-- Manager above. Exists only so tests/update-guard.test.ts has a guard it
+-- can freely lock/edit/flag-broken and reset between runs without ever
+-- touching a real Borrowdale Brooke demo guard (see that file).
+do $$
+declare
+  demo_password text := 'GuarduDemo#1';
+  fixture_id uuid := '97777777-1111-1111-1111-111111111111';
+  fixture_email text := 'concurrency-fixture@isolation-test.test';
+begin
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, is_super_admin,
+    confirmation_token, recovery_token, email_change_token_new, email_change,
+    created_at, updated_at
+  )
+  values (
+    '00000000-0000-0000-0000-000000000000',
+    fixture_id, 'authenticated', 'authenticated', fixture_email,
+    extensions.crypt(demo_password, extensions.gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false,
+    '', '', '', '', now(), now()
+  )
+  on conflict (id) do nothing;
+
+  insert into auth.identities (
+    provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+  )
+  values (
+    fixture_id::text, fixture_id,
+    jsonb_build_object('sub', fixture_id::text, 'email', fixture_email),
+    'email', now(), now(), now()
+  )
+  on conflict (provider, provider_id) do nothing;
+
+  insert into public.profiles (id, estate_id, house_id, role, full_name, phone, email)
+  values (fixture_id, '99999999-1111-1111-1111-111111111111', null, 'guard', 'Concurrency Fixture Guard', '+263770000001', fixture_email)
+  on conflict (id) do nothing;
+end $$;

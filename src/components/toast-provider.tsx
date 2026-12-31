@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               onClick={() => dismiss(toast.id)}
               style={{ animationDuration: toast.leaving ? `${EXIT_MS}ms` : "250ms" }}
               className={`pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-[20px] px-4 py-3 text-left text-sm font-semibold text-white shadow-xl ${
-                toast.type === "success" ? "bg-success" : "bg-danger"
+                toast.type === "success" ? "bg-success-solid" : "bg-danger-solid"
               } ${toast.leaving ? "animate-[toast-out_ease-in_forwards]" : "animate-[toast-in_ease-out]"}`}
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

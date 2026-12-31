@@ -14,11 +14,30 @@ export function harareToday(): string {
   return harareDateOf(new Date());
 }
 
-// A Harare calendar date `days` before today, e.g. harareDaysAgo(7) a week ago.
-export function harareDaysAgo(days: number): string {
-  const d = new Date(`${harareToday()}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - days);
-  return harareDateOf(d);
+// An instant as Harare wall-clock time, "YYYY-MM-DDTHH:MM". Plain arithmetic
+// (the offset is always +02:00), so it is cheap enough to run on thousands
+// of log rows, which formatting each one through Intl is not.
+export function harareIso(timestamp: string): string {
+  return new Date(Date.parse(timestamp) + 2 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+export function isCalendarDate(value: string | null | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  // "2026-02-30" has the right shape but silently becomes 2 March.
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
+// Moves a calendar date (YYYY-MM-DD) by whole days. No time zone involved.
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// 1 = Monday .. 7 = Sunday for a calendar date, matching recurring_days.
+export function isoDowOf(isoDate: string): number {
+  return new Date(`${isoDate}T00:00:00Z`).getUTCDay() || 7;
 }
 
 // "Good morning" / "Good afternoon" / "Good evening", based on the current

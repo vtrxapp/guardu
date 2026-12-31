@@ -108,7 +108,8 @@ exact ID.
 ## Project layout
 
 ```
-src/app/             Pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(app)/       The app's pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(site)/      The public website
 src/lib/supabase/    Supabase client setup (browser, server, admin, session refresh)
 src/lib/auth.ts       Helper that loads the signed-in person's role and estate
 src/lib/manager-people.ts  Shared add/remove-account logic for residents and guards
@@ -125,7 +126,7 @@ configured with the same environment variables as `.env.local` above.
 
 ## Resident flow (milestone 2)
 
-A resident signs in, taps **New visitor pass**, fills in the visitor's name,
+A resident signs in, taps **Invite a visitor**, fills in the visitor's name,
 WhatsApp number, optional vehicle plate, whether it's a one-visit or
 recurring pass, the date(s), and the arrival window. Vaultex then:
 
@@ -144,7 +145,7 @@ live from today's date in Harare, not stored, so nothing needs a background
 job to flip passes over at midnight. A resident can cancel any pass that
 hasn't happened yet.
 
-All of this is validated on the server (`src/app/resident/new/actions.ts`),
+All of this is validated on the server (`src/app/(app)/resident/new/actions.ts`),
 not only in the browser: the visitor's WhatsApp number must be a real
 number, either a Zimbabwe mobile number (`077...` or `+263...`) or any
 other country's international number (a visitor might use a foreign
@@ -218,8 +219,8 @@ browser address bar, and a splash screen.
   Home Screen**. (iOS only supports installing from Safari, not Chrome
   or other browsers.)
 
-If there is no signal at all, opening the app shows a plain "You're
-offline" page instead of a browser error, and a small banner appears
+With no internet the app shows a "Check your internet" page instead of a
+browser error (see the end of this section), and a small banner appears
 anywhere in the app while the connection is down. Vaultex does not work
 fully offline (checking a code, creating a pass, and the log all need a
 connection to Supabase), so this is just a clear explanation, not an
@@ -228,6 +229,14 @@ offline mode.
 The app also has its own error screen and "page not found" screen,
 instead of a blank or default browser error, if something goes wrong or
 you follow a broken link.
+
+- **No internet, or very slow internet**: opening or reloading any page shows
+  "Check your internet" (or "Your internet is slow" if the page hasn't started
+  to answer in 8 seconds). "Try again" shows that it's trying, and the page
+  opens by itself when the connection is back. It's one self-contained file,
+  `public/offline.html`, that `public/sw.js` keeps on the phone, so it works
+  after the app has been opened once with internet. After changing it, raise
+  the number at the top of `sw.js`.
 
 ## Design refresh (after v1)
 
@@ -292,8 +301,8 @@ of moving between its tabs:
 
 ## Rebrand to Vaultex, and actually fixing the lag
 
-- **The app is now called Vaultex.** The name, icons (the checkmark mark
-  on a navy background), and the wordmark on the sign-in screen all use
+- **The app is now called Vaultex.** The name, icons (then a checkmark
+  on a navy background; see "The Gate brand" for the current ones), and the wordmark on the sign-in screen all use
   the new branding. The GitHub repo and Supabase project keep their
   original `guardu` names, since renaming those is a separate,
   infrastructure-level decision.
@@ -346,13 +355,150 @@ of moving between its tabs:
   extra service). **One manual step is needed for this to work**: in the
   Supabase dashboard, go to Authentication → URL Configuration →
   Redirect URLs, and add:
-  - `https://guardu-iqhm.vercel.app/auth/confirm` (production)
+  - `https://vaultexapp.vercel.app/auth/confirm` (the app)
+  - `https://guardu-iqhm.vercel.app/auth/confirm` (the app's first address)
   - `http://localhost:3000/auth/confirm` (if you run it locally)
 
   Without this, Supabase will refuse the reset link and the email won't
   arrive. Supabase's own email sending is rate-limited (meant for
   getting started, not high volume) — if that becomes a problem, Supabase's
   docs explain how to connect a custom SMTP provider instead.
+
+## The Gate brand
+
+- **New logo**: two gate leaves swinging open, with the V in the space
+  between them. One leaf is white and the other lime, and so is the name:
+  "vaul" white, "tex" lime. Lime can't be read on a light background, so there
+  the logo sits on a dark badge. Screens use `src/components/logo.tsx`; the app
+  icons are in `public/icons`. `public/brand/wordmark.png` is only used by the
+  password-reset email, because email apps can't show SVG pictures.
+  On dark backgrounds the second half of the name is lime. On light ones it
+  stays ink, because lime can't be read there.
+- **Moving logo**: `src/components/logo.tsx` draws it in pieces, and "the
+  logo" in `src/app/globals.css` opens the gate and brings the name out. It's
+  used on the website and the sign-in pages, and keeps still for anyone whose
+  device asks for less movement.
+- **New colours**: near-black ink, warm stone and signal lime. Lime means
+  "go", so it is only used for approvals and the main button on a screen,
+  always with ink text. The colours live at the top of `src/app/globals.css`.
+- **New typefaces**: Onest for everything, Geist Mono for access codes.
+- **Light and dark**: each person picks Light, Dark or My device in Settings,
+  or taps the sun or moon at the top. The choice is kept on that device
+  (`src/lib/theme.ts`). Every colour is named for its job, such as `card` or
+  `well`, and the dark theme gives those names other values. So use the names
+  in new screens, never `bg-white`. Lime passes, the gate's green and red
+  answers, the demo and the website look the same in both (`always-light`).
+  Phones older than iOS 16.2 always get the light theme.
+
+## The new gate screen
+
+- **Everything on one screen**: on a tablet held sideways the answer is on
+  the left and the keypad stays on the right. On a phone, or a tablet held
+  upright, the answer takes over the screen instead.
+- **Arriving / Leaving switch**: entry and exit codes use the same keypad.
+- **Lime means let them in, red means don't**, always with words and an icon
+  as well. After a refusal the guard can type the next code straight away.
+  While an approved visitor is waiting, the keypad is locked until the guard
+  confirms or refuses, so nobody goes through without being logged.
+- **Arrival times** show with every answer, and whether the visitor is early
+  or late. Up to half an hour either side of the agreed times is let through;
+  beyond that the resident can change the times from their phone.
+- **Inside** lists everyone who hasn't left, longest there first, with a button
+  to ring the resident. Visitors leave when they like, and nobody is ever signed
+  out automatically: a guard does it, with an exit code or with "They've left"
+  when there is no code. If a resident says a visitor has already gone, that
+  shows here and, for an hour, on the gate screen.
+- **The same person can't be let in twice.** If they're still down as inside,
+  the guard is told, and can say they had left first.
+- **Tabs** for the gate, who is inside, the shift log and the schedule are
+  always at the top. The guard's last few checks show under the prompt.
+- **An exit code can no longer be used to come in.** It used to be accepted
+  as a valid entry code.
+
+## The new resident screens
+
+- **Home** opens on the next visitor due, with their code and a Send button
+  that goes straight to WhatsApp. Below it: people to invite again in one tap,
+  and everyone Expected, Inside or Past.
+- **Inside** means a guard let them in and nobody has logged them leaving,
+  however long ago that was. Visits agreed by phone, and older ones, only count
+  from today and yesterday, because their exits often weren't logged.
+- **Invite a visitor** is one screen: who, when (Today, Tomorrow, Pick day or
+  Repeat), and the time frame they'll arrive in. There is no leaving time. It
+  says back in plain words what the pass
+  will do before it's created, and keeps what was typed if something is wrong.
+- **The pass** has its own screen with the QR code, the code to copy, Send on
+  WhatsApp, Change visit and Cancel. For someone inside, it makes and
+  sends their exit code. "They've already left" is for a visitor who went some
+  other way, like in the resident's car.
+- **One code per guest**: while a visitor is inside, the resident who invited
+  them can't make them another entry code until they've left. A visitor is known
+  by their phone number, and the database enforces it as well as the screen.
+- **All visitors** (the people icon) has the search and every status filter.
+- The words and dates a resident sees come from `src/lib/visitors.ts`, which
+  has its own tests.
+
+## The new manager screens, sign-in and settings
+
+- **Overview** answers four things at a glance: who is inside, how many
+  arrived, how many were turned away, and which coming shifts have nobody
+  down for them. The switch at the top changes the period, and each number
+  leads to the entries or shifts behind it.
+- **Visitor log** searches as you type and filters by status and dates.
+  Download gives a spreadsheet of everything that matches. Supabase hands
+  back at most 1,000 rows at a time, so `src/lib/fetch-all.ts` keeps asking
+  until it has them all.
+- **Duty schedule** is a week board: day over night, with gaps showing as
+  "Assign". Tap a name to move, cancel or remove that shift.
+- **Households** shows each house with who lives there, how many, and the main
+  contact. The numbers are counted from the residents themselves. Search by
+  house or name, or show only empty houses or those with 1, 2, 3 or 4 and more.
+  A resident can be moved to another house, and their visitors go with them.
+- **People are deactivated, not removed.** They can't sign in and their passes
+  stop, but the history still says who they were. Someone with no history can
+  then be deleted for good.
+- **Guards** and the **Blocked list** each have one search and one Add button,
+  which opens a panel at the side. Removing anything asks first.
+- On a phone the sidebar becomes a menu.
+- If something can't be loaded, the page says so and offers to try again. It
+  never shows an empty list instead.
+- **Settings** is one page for all three roles. **Sign in**, forgot password
+  and new password share one frame, `src/components/auth-shell.tsx`.
+- Pop-ups and side panels are all built on `src/components/modal.tsx`, and
+  form boxes on `src/components/form-fields.tsx`.
+
+## The public website
+
+One project, two addresses:
+
+- **https://vaultexplatform.vercel.app** is the website, for anyone.
+- **https://vaultexapp.vercel.app** is the app, and opens at sign-in.
+
+Each sends you to the other for a page that belongs there. The app's first
+address, https://guardu-iqhm.vercel.app, still works for phones that installed it
+there. A preview, or your own computer, has both at one address: the website until
+you sign in, then the app. The addresses and these rules are in
+`src/lib/addresses.ts`; change them there if you buy a domain, and add the new one
+in Vercel (Settings, Domains) and in Supabase (see "Forgot password" above).
+
+- **Pages**: the homepage, Request a demo, Contact, Privacy and Terms, all in
+  `src/app/(site)`, and the demo anyone can try, in `src/app/demo`.
+- **Where requests go**: the `enquiries` table. In Supabase, open Table Editor,
+  then `enquiries`. Only the website's own server can add rows; nobody can
+  reach the table from outside. It accepts at most 200 in 24 hours, and 20 from any
+  one internet connection, to stop junk filling the table.
+  No email is sent when one arrives, so check the table.
+- **Things to fill in**: `src/lib/site.ts` holds the public WhatsApp number and
+  email, social links, and quotes from real customers. Anything empty stays
+  hidden. The privacy policy and terms say "This is a draft" until a lawyer has
+  checked them and `LEGAL_PAGES_CHECKED` is set to `true`.
+- **Older phones**: the website and app work from Safari 15.4 (iPhones on
+  iOS 15.4 and later). `browserslist` in `package.json` is what makes that so;
+  Next.js on its own would only go back to 16.4.
+- **The model estate**: the pictures come from `design/estate-model.py`, which
+  explains at the top how to draw them again. `design/brand-colours.py` then puts
+  them into the brand's lime and ink. The website uses the same theme colours as
+  the app, from the top of `src/app/globals.css`.
 
 ## Project status
 
