@@ -8,7 +8,8 @@ import { normalizePhone } from "@/lib/phone";
 import {
   createPerson,
   friendlyAdminError,
-  removePerson,
+  deletePerson,
+  setPersonActive,
   validateCreatePersonInput,
   type CreatePersonFieldErrors,
 } from "@/lib/manager-people";
@@ -43,13 +44,47 @@ export async function addHouse(label: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+export async function renameHouse(houseId: string, label: string): Promise<ActionResult> {
+  const manager = await requireManager();
+  const trimmed = label.trim();
+  if (!trimmed) return { ok: false, message: "Enter a house name." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("houses")
+    .update({ label: trimmed })
+    .eq("id", houseId)
+    .eq("estate_id", manager.estate_id)
+    .select("id");
+  if (error || !data?.length) {
+    return {
+      ok: false,
+      message: error?.code === "23505" ? "A house with that name already exists." : "Could not save that name. Please try again.",
+    };
+  }
+
+  revalidatePath("/manager/residents");
+  return { ok: true };
+}
+
 export async function deleteHouse(houseId: string): Promise<ActionResult> {
   const manager = await requireManager();
   const supabase = await createClient();
-  const { error } = await supabase.from("houses").delete().eq("id", houseId).eq("estate_id", manager.estate_id);
+  const { data, error } = await supabase
+    .from("houses")
+    .delete()
+    .eq("id", houseId)
+    .eq("estate_id", manager.estate_id)
+    .select("id");
 
-  if (error) {
-    return { ok: false, message: "Reassign or remove residents from this house before deleting it." };
+  if (error || !data?.length) {
+    return {
+      ok: false,
+      message:
+        error?.code === "23503"
+          ? "This house has people or past visits on record, so it can't be removed. You can rename it instead."
+          : "Could not remove that house. Please try again.",
+    };
   }
 
   revalidatePath("/manager/residents");
@@ -145,20 +180,41 @@ export async function updateResident(profileId: string, input: UpdateResidentInp
   return { ok: true };
 }
 
-export async function removeResident(profileId: string): Promise<ActionResult> {
+export async function makeMainContact(profileId: string): Promise<ActionResult> {
   const manager = await requireManager();
-
-  let result;
-  try {
-    result = await removePerson(profileId, manager.estate_id, "resident");
-  } catch (err) {
-    return { ok: false, message: friendlyAdminError(err) };
-  }
-
-  if (!result.ok) {
-    return { ok: false, message: result.message };
+  const supabase = await createClient();
+  // The database takes it from whoever had it, in the same step.
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ is_primary_contact: true })
+    .eq("id", profileId)
+    .eq("estate_id", manager.estate_id)
+    .eq("role", "resident")
+    .is("deactivated_at", null)
+    .not("house_id", "is", null)
+    .select("id");
+  if (error || !data?.length) {
+    return { ok: false, message: "Could not change the main contact. Please try again." };
   }
 
   revalidatePath("/manager/residents");
   return { ok: true };
+}
+
+export async function setResidentActive(profileId: string, active: boolean): Promise<ActionResult> {
+  const manager = await requireManager();
+  const result = await setPersonActive(profileId, manager.estate_id, "resident", active);
+  if (result.ok) revalidatePath("/manager/residents");
+  return result;
+}
+
+export async function deleteResident(profileId: string): Promise<ActionResult> {
+  const manager = await requireManager();
+  try {
+    const result = await deletePerson(profileId, manager.estate_id, "resident");
+    if (result.ok) revalidatePath("/manager/residents");
+    return result;
+  } catch (err) {
+    return { ok: false, message: friendlyAdminError(err) };
+  }
 }

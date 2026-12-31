@@ -8,7 +8,7 @@ import { requireProfile } from "@/lib/auth";
 import { STATUS_LABELS } from "@/lib/pass-status";
 import { createClient } from "@/lib/supabase/server";
 import { formatHarareDate, formatTime12h, harareIso, harareNowTime, harareToday } from "@/lib/time";
-import { describeDays, describeVisit, hasOpenVisit, moment, overdueBy, relativeDay, timeRange, visitorGroup } from "@/lib/visitors";
+import { describeDays, describeVisit, hasOpenVisit, keepTimesTogether, moment, overdueBy, relativeDay, timeRange, visitorGroup } from "@/lib/visitors";
 import { buildPassMessage, buildWhatsAppLink } from "@/lib/whatsapp";
 import { PASS_COLUMNS, toVisitorPass } from "../../load-visitors";
 import { ExitCodeCard } from "./exit-code-card";
@@ -135,7 +135,7 @@ export default async function PassPage({
           >
             {pass.visitor_name}
           </h1>
-          <p className="mt-2 text-[17px] leading-snug">{describeVisit(pass, now)}</p>
+          <p className="mt-2 text-[17px] leading-snug">{keepTimesTogether(describeVisit(pass, now))}</p>
         </header>
 
         {inside && pass.visit?.dueOutAt ? (
@@ -205,21 +205,24 @@ export default async function PassPage({
                 WhatsApp sends the code as text. Share the image if they&apos;d rather have the QR.
               </p>
             </div>
-
-            <PassControls
-              passId={pass.id}
-              visitorName={pass.visitor_name}
-              schedule={{
-                date: pass.valid_from,
-                leaveDate: pass.valid_until,
-                start: pass.arrival_time_start.slice(0, 5),
-                end: pass.arrival_time_end.slice(0, 5),
-              }}
-              today={now.today}
-              repeat={pass.pass_type === "recurring"}
-              leaving={leaving}
-            />
           </>
+        ) : null}
+
+        {/* Someone who never came can be given another day on the same code. */}
+        {usable || (pass.display === "expired" && pass.pass_type === "one_visit") ? (
+          <PassControls
+            passId={pass.id}
+            visitorName={pass.visitor_name}
+            schedule={{
+              date: pass.valid_from,
+              leaveDate: pass.valid_until,
+              start: pass.arrival_time_start.slice(0, 5),
+              end: pass.arrival_time_end.slice(0, 5),
+            }}
+            today={now.today}
+            repeat={pass.pass_type === "recurring"}
+            leaving={leaving}
+          />
         ) : null}
 
         <dl className="flex flex-col gap-3 rounded-[28px] bg-white px-5 py-5">

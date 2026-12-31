@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
+import { SWITCHED_OFF_MESSAGE } from "@/lib/auth-messages";
 import { closeGuardShift, openGuardShift } from "@/lib/shifts";
 
 const SELECTED_ESTATE_COOKIE = "selected_estate";
@@ -33,6 +34,7 @@ export async function signIn(formData: FormData) {
       .eq("id", userData.user.id)
       .maybeSingle();
     let profile = first.data;
+    let switchedOff = !first.error && !first.data;
     if (first.error) {
       // A transient read error, not "this user has no profile" - worth
       // one retry before giving up, since silently skipping it would
@@ -43,6 +45,12 @@ export async function signIn(formData: FormData) {
         .eq("id", userData.user.id)
         .maybeSingle();
       profile = retry.data;
+      switchedOff = !retry.error && !retry.data;
+    }
+
+    if (switchedOff) {
+      await supabase.auth.signOut();
+      redirect(`/login?error=${encodeURIComponent(SWITCHED_OFF_MESSAGE)}`);
     }
 
     if (profile && estateId && profile.estate_id !== estateId) {

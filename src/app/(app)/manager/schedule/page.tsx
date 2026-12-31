@@ -63,6 +63,7 @@ export default async function SchedulePage({
       .select("id, full_name")
       .eq("estate_id", profile.estate_id)
       .eq("role", "guard")
+      .is("deactivated_at", null)
       .order("full_name"),
     supabase
       .from("duty_schedule")

@@ -32,11 +32,16 @@ export const requireProfile = cache(async function requireProfile() {
       .from("profiles")
       .select("id, estate_id, house_id, role, full_name, phone, avatar_url, must_change_password")
       .eq("id", user.id)
-      .single(),
+      .maybeSingle(),
   );
 
-  if (error || !profile) {
-    redirect("/login?error=We could not find your profile. Please contact your estate manager.");
+  if (error) {
+    throw new Error(`Could not load the profile: ${error.message}`);
+  }
+  // Signed in, but the database doesn't recognise them: a manager switched
+  // their account off. That address signs them out and says so.
+  if (!profile) {
+    redirect("/auth/switched-off");
   }
 
   const { data: estate } = await withTimeout(

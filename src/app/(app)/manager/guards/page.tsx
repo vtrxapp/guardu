@@ -11,7 +11,7 @@ export default async function GuardsPage() {
   const [guards, openShifts] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, email, phone, avatar_url")
+      .select("id, full_name, email, phone, avatar_url, deactivated_at")
       .eq("estate_id", profile.estate_id)
       .eq("role", "guard")
       .order("full_name"),
@@ -23,5 +23,12 @@ export default async function GuardsPage() {
   const today = harareToday();
   const onDutySince = Object.fromEntries((openShifts.data ?? []).map((s) => [s.guard_id, moment(s.started_at, today)]));
 
-  return <Guards guards={guards.data ?? []} onDutySince={onDutySince} />;
+  const people = guards.data ?? [];
+  return (
+    <Guards
+      guards={people.filter((g) => !g.deactivated_at)}
+      deactivated={people.filter((g) => g.deactivated_at)}
+      onDutySince={onDutySince}
+    />
+  );
 }

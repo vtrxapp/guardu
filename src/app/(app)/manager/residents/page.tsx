@@ -1,22 +1,38 @@
 import { requireProfile } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { createClient } from "@/lib/supabase/server";
-import { ResidentsAndHouses } from "./residents-and-houses";
+import { Households } from "./households";
 
-export default async function ResidentsPage() {
+export default async function HouseholdsPage() {
   const { profile } = await requireProfile();
   const supabase = await createClient();
 
+  // Every row, because the counts on this page come from them.
   const [houses, residents] = await Promise.all([
-    supabase.from("houses").select("id, label").eq("estate_id", profile.estate_id).order("label"),
-    supabase
-      .from("profiles")
-      .select("id, full_name, email, phone, house_id, avatar_url")
-      .eq("estate_id", profile.estate_id)
-      .eq("role", "resident")
-      .order("full_name"),
+    fetchAll((from, to) =>
+      supabase
+        .from("houses")
+        .select("id, label", { count: "exact" })
+        .eq("estate_id", profile.estate_id)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("profiles")
+        .select("id, full_name, email, phone, house_id, avatar_url, is_primary_contact, deactivated_at", { count: "exact" })
+        .eq("estate_id", profile.estate_id)
+        .eq("role", "resident")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  const failed = houses.error ?? residents.error;
-  if (failed) throw new Error(`Could not load residents and houses: ${failed.message}`);
 
-  return <ResidentsAndHouses houses={houses.data ?? []} residents={residents.data ?? []} />;
+  return (
+    <Households
+      houses={houses}
+      residents={residents.filter((r) => !r.deactivated_at)}
+      deactivated={residents.filter((r) => r.deactivated_at)}
+    />
+  );
 }

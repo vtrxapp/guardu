@@ -35,6 +35,7 @@ async function requireEstateGuard(estateId: string, guardId: string): Promise<bo
     .eq("id", guardId)
     .eq("estate_id", estateId)
     .eq("role", "guard")
+    .is("deactivated_at", null)
     .maybeSingle();
   return Boolean(guard);
 }
