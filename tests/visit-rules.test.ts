@@ -41,6 +41,7 @@ async function person(name: string, role: string, estateId: string, houseId: str
   return { id: data.user.id, client };
 }
 
+let nextPhone = 1;
 let nextCode = 100000 + Math.floor(Math.random() * 800000);
 const newPass = (who: Person, house: string, extra: Record<string, unknown> = {}) => ({
   estate_id: estate,
@@ -48,7 +49,8 @@ const newPass = (who: Person, house: string, extra: Record<string, unknown> = {}
   resident_id: who.id,
   code: String(nextCode++),
   visitor_name: "Tariro Dube",
-  visitor_phone: "+263771234567",
+  // A guest is known by their number, so each new pass is a new guest.
+  visitor_phone: `+26377${String(nextPhone++).padStart(7, "0")}`,
   vehicle_plate: "AEF 1234",
   pass_type: "one_visit",
   valid_from: today,
@@ -98,18 +100,17 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       expect(error?.message).toMatch(/row-level security/);
     });
 
-    test("a visit may end on a later day, but not before it starts", async () => {
-      await invite(ann, houseA, { valid_until: addDays(today, 1), arrival_time_start: "18:00", arrival_time_end: "09:00" });
+    test("the arrival time frame has to end after it starts", async () => {
       const { error } = await ann.client
         .from("visitor_passes")
-        .insert(newPass(ann, houseA, { arrival_time_start: "18:00", arrival_time_end: "09:00" }));
+        .insert(newPass(ann, houseA, { arrival_time_start: "15:00", arrival_time_end: "14:00" }));
       expect(error?.message).toMatch(/valid_time_window/);
     });
 
     test("a resident can reschedule an unused pass, but nothing else about it", async () => {
       const id = await invite(ann, houseA);
       const change = (values: object) => ann.client.from("visitor_passes").update(values).eq("id", id).select("id");
-      expect((await change({ valid_from: addDays(today, 3), valid_until: addDays(today, 4) })).data).toHaveLength(1);
+      expect((await change({ valid_from: addDays(today, 3), valid_until: addDays(today, 3) })).data).toHaveLength(1);
       expect((await change({ visitor_name: "Someone Else" })).error?.message).toMatch(/only cancel/);
       expect((await change({ status: "used" })).error).not.toBeNull();
     });
@@ -132,24 +133,21 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
   });
 
   describe("visits", () => {
-    test("arriving copies who and where, and works out when they're due to leave", async () => {
-      const id = await invite(ann, houseA, {
-        valid_until: addDays(today, 1),
-        arrival_time_end: "14:00",
-      });
+    test("arriving copies who and where, and works out when they were expected", async () => {
+      const id = await invite(ann, houseA, { arrival_time_start: "14:00", arrival_time_end: "15:00" });
       const { data: visit } = await letIn(guard, id, {
         time_in: "2020-01-01T00:00:00Z",
         visitor_name: "Forged",
-        expected_out_at: "2020-01-01T00:00:00Z",
+        expected_from: "2020-01-01T00:00:00Z",
       });
       expect(visit).toMatchObject({
         visitor_name: "Tariro Dube",
-        visitor_phone: "+263771234567",
         vehicle_plate: "AEF 1234",
         house_id: houseA,
         exit_only: false,
       });
-      expect(Date.parse(visit.expected_out_at)).toBe(Date.parse(`${addDays(today, 1)}T14:00:00+02:00`));
+      expect(Date.parse(visit.expected_from)).toBe(Date.parse(`${today}T14:00:00+02:00`));
+      expect(Date.parse(visit.expected_until)).toBe(Date.parse(`${today}T15:00:00+02:00`));
       expect(Math.abs(Date.parse(visit.time_in) - Date.now())).toBeLessThan(60_000);
     });
 
@@ -181,7 +179,7 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       const answers = await Promise.all([signOut(guard, visit.id), signOut(guard2, visit.id)]);
       const rows = answers.flatMap((a) => a.data ?? []);
       expect(rows).toHaveLength(1);
-      expect(rows[0].exit_without_code).toBe(true);
+      expect(rows[0].exit_how).toBe("guard");
       const again = await guard.client.from("entry_log").update({ exit_confirmed_at: null, exit_confirmed_by: null }).eq("id", visit.id);
       expect(again.error?.message).toMatch(/finalized/);
     });
@@ -190,30 +188,54 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       const { data: visit } = await letIn(guard, await invite(ann, houseA));
       await must(ann.client.from("entry_log").update({ exit_code: String(nextCode++), exit_code_generated_at: new Date().toISOString() }).eq("id", visit.id).select("id"));
       const { data } = await signOut(guard, visit.id);
-      expect(data![0].exit_without_code).toBe(false);
+      expect(data![0].exit_how).toBe("code");
     });
 
-    test("only the resident can extend, only forwards, and never sign out", async () => {
+    const sayLeft = (who: Person, visitId: string, extra = {}) =>
+      who.client.from("entry_log").update({ exit_confirmed_at: "2020-01-01T00:00:00Z", ...extra }).eq("id", visitId).select("*");
+
+    test("a resident can say their own guest has left, once, and it is recorded as their word", async () => {
       const { data: visit } = await letIn(guard, await invite(ann, houseA));
-      const set = (who: Person, values: object) => who.client.from("entry_log").update(values).eq("id", visit.id).select("extended_until");
-      const later = new Date(Date.now() + 26 * 3600_000).toISOString();
-      expect((await set(ann, { extended_until: later })).data).toHaveLength(1);
-      // Still possible after an exit code has been made.
-      await must(set(ann, { exit_code: String(nextCode++), exit_code_generated_at: new Date().toISOString() }));
-      expect((await set(ann, { extended_until: later })).error).toBeNull();
-      expect((await set(ann, { extended_until: "2020-01-01T00:00:00Z" })).error?.message).toMatch(/extended/);
-      expect((await set(guard, { extended_until: later.replace("Z", "+00:01") })).error?.message).toMatch(/only the resident/);
-      expect((await set(ann, { exit_confirmed_at: later })).error?.message).toMatch(/cannot confirm/);
-      // Someone else's visitor is simply not there.
-      expect((await set(ben, { extended_until: later })).data).toEqual([]);
+      // Someone else's visitor is simply not there, even in the same house.
+      expect((await sayLeft(ben, visit.id)).data).toEqual([]);
+      const { data } = await sayLeft(ann, visit.id, { exit_confirmed_by: guard.id, exit_how: "code" });
+      expect(data![0]).toMatchObject({ exit_how: "resident", exit_confirmed_by: ann.id });
+      expect(Math.abs(Date.parse(data![0].exit_confirmed_at) - Date.now())).toBeLessThan(60_000);
+      expect((await sayLeft(ann, visit.id)).error?.message).toMatch(/finalized/);
+      expect((await signOut(guard, visit.id)).data).toEqual([]);
+    });
+
+    test("a guard can't sign someone out in the resident's name", async () => {
+      const { data: visit } = await letIn(guard, await invite(ann, houseA));
+      expect((await signOut(guard, visit.id, { exit_how: "resident" })).data![0].exit_how).toBe("guard");
+    });
+
+    test("a guest who is still inside can't get another code until they've left", async () => {
+      const guest = { visitor_phone: "+263779990001" };
+      const { data: visit } = await letIn(guard, await invite(ann, houseA, guest));
+      const again = () => ann.client.from("visitor_passes").insert(newPass(ann, houseA, { ...guest, visitor_name: "T. Dube" })).select("id");
+      expect((await again()).error?.message).toBe("guest_still_inside");
+      // An exit code is exactly what they need, and other people aren't held up.
+      await invite(ann, houseA, { ...guest, pass_kind: "exit" });
+      await invite(ben, houseA, guest);
+      await invite(ann, houseA);
+      await sayLeft(ann, visit.id);
+      expect((await again()).error).toBeNull();
+    });
+
+    test("nobody can use a neighbour's name to find out who is inside", async () => {
+      const guest = { visitor_phone: "+263779990002" };
+      await letIn(guard, await invite(ann, houseA, guest));
+      const { error } = await cara.client.from("visitor_passes").insert(newPass(ann, houseA, guest));
+      expect(error?.message).toMatch(/row-level security/);
     });
 
     test("history can't be rewritten or written in another guard's name", async () => {
       const id = await invite(ann, houseA);
       expect((await letIn(guard, id, { guard_id: guard2.id })).error?.message).toMatch(/row-level security/);
       const { data: visit } = await letIn(guard, id);
-      for (const values of [{ time_in: "2020-01-01T00:00:00Z" }, { visitor_name: "X" }, { house_id: houseB }, { result: "denied" }, { exit_only: true }, { expected_out_at: "2030-01-01T00:00:00Z" }]) {
-        expect((await guard.client.from("entry_log").update(values).eq("id", visit.id)).error?.message).toMatch(/append-only/);
+      for (const values of [{ time_in: "2020-01-01T00:00:00Z" }, { visitor_name: "X" }, { house_id: houseB }, { result: "denied" }, { exit_only: true }, { expected_from: "2030-01-01T00:00:00Z" }, { exit_how: "resident" }]) {
+        expect((await guard.client.from("entry_log").update(values).eq("id", visit.id)).error?.message).toMatch(/append-only|only set when/);
       }
       expect((await manager.client.from("entry_log").delete().eq("id", visit.id).select("id")).data).toEqual([]);
     });

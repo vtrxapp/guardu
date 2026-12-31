@@ -44,7 +44,7 @@
   /* As text. */
   --color-success: #466000;
   --color-danger: #cf2a1e;
-  /* Where a visitor is: inside, and overdue or turned away. */
+  /* Where a visitor is: inside, or turned away. */
   --color-inside: #e9f7b4;
   --color-inside-ink: #354800;
   --color-alert: #f7d9d6;

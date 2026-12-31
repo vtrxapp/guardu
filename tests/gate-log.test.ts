@@ -10,10 +10,9 @@ function row(overrides: Partial<GateLogRow> = {}): GateLogRow {
     time_in: "2026-06-10T09:20:00Z",
     exit_confirmed_at: null,
     exit_only: false,
-    exit_without_code: false,
-    expected_in_at: null,
-    expected_out_at: null,
-    extended_until: null,
+    exit_how: null,
+    expected_from: null,
+    expected_until: null,
     visitor_name: null,
     visitor_phone: null,
     vehicle_plate: null,
@@ -48,6 +47,12 @@ describe("describeGateLogRow", () => {
     );
   });
 
+  test("someone the resident said had already left", () => {
+    expect(describeGateLogRow(row({ exit_confirmed_at: "2026-06-10T12:00:00Z", exit_how: "resident" })).outcome).toBe(
+      "In at 11:20 AM, left at 2 PM, says the resident",
+    );
+  });
+
   test("a standing exit pass is a departure, not an arrival", () => {
     const pass = { ...row().pass!, pass_kind: "exit" as const };
     expect(describeGateLogRow(row({ pass, exit_only: true, exit_confirmed_at: "2026-06-10T09:20:00Z" })).outcome).toBe("Left at 11:20 AM");
@@ -76,7 +81,7 @@ describe("describeGateLogRow", () => {
 });
 
 describe("describeVisitRow", () => {
-  const today = { today: "2026-12-26", time: "12:30" };
+  const today = "2026-12-26";
   const visit = (over: Partial<VisitRow> = {}): VisitRow => ({
     id: "v1",
     result: "allowed",
@@ -84,10 +89,9 @@ describe("describeVisitRow", () => {
     time_in: "2026-12-26T09:20:00Z",
     exit_confirmed_at: null,
     exit_only: false,
-    exit_without_code: false,
-    expected_in_at: null,
-    expected_out_at: null,
-    extended_until: null,
+    exit_how: null,
+    expected_from: null,
+    expected_until: null,
     visitor_name: null,
     visitor_phone: null,
     vehicle_plate: null,
@@ -136,37 +140,28 @@ describe("describeVisitRow", () => {
     expect(describeVisitRow(old, today)).toMatchObject({ status: "Let in", detail: "Agreed by phone" });
   });
 
-  // Invited for 10 AM to 12 PM; arrived at 11:20 AM.
+  // Expected between 10 and 11 AM; arrived at 11:20 AM.
   const planned = (over: Partial<VisitRow> = {}) =>
-    visit({ expected_in_at: "2026-12-26T08:00:00Z", expected_out_at: "2026-12-26T10:00:00Z", ...over });
+    visit({ expected_from: "2026-12-26T08:00:00Z", expected_until: "2026-12-26T09:00:00Z", ...over });
 
-  test("someone past their leaving time is overdue, however long ago that was", () => {
-    expect(describeVisitRow(planned(), today)).toMatchObject({
-      tone: "overdue",
-      status: "30 min over",
-      detail: "Due to leave 12 PM",
-      expected: "10 AM to 12 PM",
-      punctuality: "80 min late",
-    });
-    expect(describeVisitRow(planned(), { today: "2026-12-29", time: "12:00" })).toMatchObject({
-      tone: "overdue",
-      status: "3 days over",
-    });
+  test("someone expected is inside for as long as they stay", () => {
+    for (const day of ["2026-12-26", "2026-12-29"]) {
+      expect(describeVisitRow(planned(), day)).toMatchObject({
+        tone: "inside",
+        status: "Inside",
+        detail: null,
+        expected: "10 AM to 11 AM",
+        punctuality: "20 min late",
+      });
+    }
   });
 
-  test("an extension moves the leaving time but not what was planned", () => {
-    expect(describeVisitRow(planned({ extended_until: "2026-12-27T07:00:00Z" }), today)).toMatchObject({
-      tone: "inside",
-      status: "Inside",
-      detail: "Leaves by tomorrow, 9 AM",
-      expected: "10 AM to 12 PM",
-    });
-  });
-
-  test("says when someone left late or without a code", () => {
-    const late = planned({ exit_confirmed_at: "2026-12-26T11:00:00Z", exit_without_code: true });
-    expect(describeVisitRow(late, today)).toMatchObject({ status: "Left 1 PM", detail: "1 hour over. Signed out without a code" });
-    expect(describeVisitRow(planned({ exit_confirmed_at: "2026-12-26T09:50:00Z" }), today).detail).toBeNull();
+  test("says how someone left when no exit code was checked", () => {
+    const left = (exit_how: VisitRow["exit_how"]) =>
+      describeVisitRow(planned({ exit_confirmed_at: "2026-12-26T11:00:00Z", exit_how }), today);
+    expect(left("code")).toMatchObject({ status: "Left 1 PM", detail: null });
+    expect(left("guard").detail).toBe("Signed out without a code");
+    expect(left("resident").detail).toBe("The resident said they'd left");
   });
 
   test("the visit's own record of who and where wins over the pass", () => {

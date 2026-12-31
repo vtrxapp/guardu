@@ -75,10 +75,9 @@ function VisitCard({ visit }: { visit: InsideVisit }) {
   );
 }
 
-// Everyone inside, whoever is overdue first.
+// Everyone inside, whoever has been there longest first.
 export function InsideList({ visits }: { visits: InsideVisit[] }) {
   const [search, setSearch] = useState("");
-  const overdue = visits.filter((v) => v.tone === "overdue").length;
   const needle = squash(search);
   const shown = visits.filter((v) => [v.name, v.house, v.plate ?? ""].some((text) => squash(text).includes(needle)));
 
@@ -90,7 +89,7 @@ export function InsideList({ visits }: { visits: InsideVisit[] }) {
           <p className="mt-2 text-base text-navy/65">
             {visits.length === 0
               ? "Nobody"
-              : `${visits.length} ${visits.length === 1 ? "visitor" : "visitors"}${overdue > 0 ? `, ${overdue} past their leaving time` : ""}`}
+              : `${visits.length} ${visits.length === 1 ? "visitor" : "visitors"}`}
           </p>
         </div>
         {visits.length >= SEARCH_FROM ? (
@@ -109,7 +108,7 @@ export function InsideList({ visits }: { visits: InsideVisit[] }) {
           <p className="text-xl font-semibold">{visits.length === 0 ? "Nobody is inside" : "Nobody matches that"}</p>
           <p className="mt-1.5 text-base text-navy/65">
             {visits.length === 0
-              ? "Everyone you let in shows here until they're signed out."
+              ? "Everyone you let in shows here until they leave."
               : "Try part of a name, a house or a number plate."}
           </p>
         </div>

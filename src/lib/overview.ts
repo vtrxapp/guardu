@@ -11,7 +11,7 @@ export type GateEvent = {
   exit_confirmed_at: string | null;
   /** A row that only records someone leaving. */
   exit_only: boolean;
-  expected_out_at: string | null;
+  expected_from: string | null;
 };
 
 export type Period = "today" | "week" | "month";
@@ -45,15 +45,15 @@ export function isArrival(event: Pick<GateEvent, "result" | "exit_only">): boole
   return event.result === "allowed" && !event.exit_only;
 }
 
-// Came in and hasn't been signed out. The same rule as the resident's own
-// "Inside" list: with a leaving time, someone is inside until a guard signs
-// them out, however overdue. Without one (older visits, and those agreed by
-// phone) exits often went unlogged, so only today's and yesterday's count.
+// Came in and hasn't left, as far as anyone has said. The same rule as the
+// resident's own "Inside" list: someone who came with a code is inside until
+// they're signed out, however long that is. Older visits and those agreed by
+// phone often had no exit logged, so only today's and yesterday's count.
 export function isInside(event: Omit<GateEvent, "reason">, today: string): boolean {
   return (
     isArrival(event) &&
     event.exit_confirmed_at === null &&
-    (event.expected_out_at !== null || harareIso(event.time_in).slice(0, 10) >= addDays(today, -1))
+    (event.expected_from !== null || harareIso(event.time_in).slice(0, 10) >= addDays(today, -1))
   );
 }
 

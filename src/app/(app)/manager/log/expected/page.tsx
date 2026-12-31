@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { fetchAll } from "@/lib/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { harareIso, harareNowTime, harareToday } from "@/lib/time";
-import { describeDays, nextVisitDate, relativeDay, visitTimes, type VisitorPass } from "@/lib/visitors";
+import { describeDays, nextVisitDate, relativeDay, timeRange, type VisitorPass } from "@/lib/visitors";
 import { PageHeader } from "../../page-header";
 import { LogTabs } from "../log-tabs";
 import { ExpectedList, type ExpectedVisit } from "./expected-list";
@@ -68,7 +68,7 @@ export default async function ExpectedPage() {
           house: pass.house?.label ?? "No house",
           resident: pass.resident?.full_name ?? "Unknown resident",
           day: relativeDay(day, now.today),
-          times: visitTimes(pass, now.today),
+          times: timeRange(pass),
           repeats: pass.pass_type === "recurring" ? `${describeDays(pass.recurring_days)}, until ${relativeDay(pass.valid_until, now.today)}` : null,
           sort: `${day} ${pass.arrival_time_start}`,
         },

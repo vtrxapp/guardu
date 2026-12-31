@@ -9,7 +9,7 @@ const event = (over: Partial<GateEvent>): GateEvent => ({
   reason: null,
   exit_confirmed_at: null,
   exit_only: false,
-  expected_out_at: null,
+  expected_from: null,
   ...over,
 });
 
@@ -26,10 +26,10 @@ describe("isInside", () => {
     expect(isInside(event({ exit_only: true }), now.today)).toBe(false);
   });
 
-  test("anyone with a leaving time stays inside until signed out", () => {
-    const overdue = { time_in: "2026-12-20T06:00:00Z", expected_out_at: "2026-12-20T10:00:00Z" };
-    expect(isInside(event(overdue), now.today)).toBe(true);
-    expect(isInside(event({ ...overdue, exit_confirmed_at: "2026-12-21T10:00:00Z" }), now.today)).toBe(false);
+  test("anyone expected stays inside until signed out", () => {
+    const stayed = { time_in: "2026-12-20T06:00:00Z", expected_from: "2026-12-20T06:00:00Z" };
+    expect(isInside(event(stayed), now.today)).toBe(true);
+    expect(isInside(event({ ...stayed, exit_confirmed_at: "2026-12-21T10:00:00Z" }), now.today)).toBe(false);
   });
 
   test("yesterday starts at midnight in Harare, not in UTC", () => {

@@ -8,8 +8,8 @@ import {
   initials,
   type InviteDraft,
   laterNow,
+  midSentence,
   nextVisitDate,
-  overdueBy,
   relativeDay,
   scheduleProblem,
   sortVisitors,
@@ -50,12 +50,12 @@ const weekly = (overrides: Partial<VisitorPass> = {}) =>
     ...overrides,
   });
 // 08:00Z is 10 AM in Harare.
-const visit = (timeIn: string, exitConfirmedAt: string | null = null, dueOutAt: string | null = null) => ({
+const visit = (timeIn: string, exitConfirmedAt: string | null = null, expectedFrom: string | null = null) => ({
   id: "v1",
   timeIn,
   exitCode: null,
   exitConfirmedAt,
-  dueOutAt,
+  expectedFrom,
 });
 
 describe("names, codes and days", () => {
@@ -80,6 +80,14 @@ describe("names, codes and days", () => {
     expect(relativeDay("2027-01-01", "2026-12-31")).toBe("Tomorrow");
   });
 
+  test("those words lose their capital inside a sentence, with or without a time", () => {
+    expect(["Yesterday", "Yesterday, 5:46 PM", "Sat 20 Jun, 5 PM"].map(midSentence)).toEqual([
+      "yesterday",
+      "yesterday, 5:46 PM",
+      "Sat 20 Jun, 5 PM",
+    ]);
+  });
+
   test("repeating days read naturally whatever order they're stored in", () => {
     expect(describeDays([4, 1])).toBe("Mon and Thu");
     expect(describeDays([5, 1, 3])).toBe("Mon, Wed and Fri");
@@ -89,10 +97,10 @@ describe("names, codes and days", () => {
 });
 
 describe("nextVisitDate", () => {
-  test("one visit counts until its last minute, then not at all", () => {
+  test("one visit counts until the gate stops accepting it, then not at all", () => {
     expect(nextVisitDate(pass(), NOW)).toBe("2026-06-10");
-    expect(nextVisitDate(pass(), { ...NOW, time: "16:00" })).toBe("2026-06-10");
-    expect(nextVisitDate(pass(), { ...NOW, time: "16:01" })).toBeNull();
+    expect(nextVisitDate(pass(), { ...NOW, time: "16:30" })).toBe("2026-06-10");
+    expect(nextVisitDate(pass(), { ...NOW, time: "16:31" })).toBeNull();
     expect(nextVisitDate(pass({ valid_from: "2026-06-20" }), NOW)).toBe("2026-06-20");
   });
 
@@ -116,14 +124,10 @@ describe("visitorGroup", () => {
     expect(describeVisit(p, NOW)).toBe("Arrived 9:20 AM");
   });
 
-  test("someone with a leaving time stays inside until they're signed out", () => {
-    const p = pass({ display: "used", visit: visit("2026-06-07T07:20:00Z", null, "2026-06-07T12:00:00Z") });
+  test("someone expected stays inside until they're signed out, however long that is", () => {
+    const p = pass({ display: "used", visit: visit("2026-06-07T07:20:00Z", null, "2026-06-07T07:00:00Z") });
     expect(visitorGroup(p, NOW)).toBe("inside");
-    expect(describeVisit(p, NOW)).toBe("Was due to leave Sun 7 Jun, 2 PM");
-    expect(overdueBy(p, NOW)).toBe("2 days");
-    const onTime = pass({ display: "used", visit: visit("2026-06-10T07:20:00Z", null, "2026-06-10T14:00:00Z") });
-    expect(describeVisit(onTime, NOW)).toBe("Arrived 9:20 AM, leaves by 4 PM");
-    expect(overdueBy(onTime, NOW)).toBeNull();
+    expect(describeVisit(p, NOW)).toBe("Arrived Sun 7 Jun, 9:20 AM");
   });
 
   test("an old arrival with no exit logged isn't still inside, but can still get an exit code", () => {
@@ -149,13 +153,6 @@ describe("visitorGroup", () => {
 });
 
 describe("describeVisit", () => {
-  test("a longer stay names its last day and can still begin after its first", () => {
-    const stay = pass({ valid_from: "2026-06-09", valid_until: "2026-06-12", arrival_time_start: "18:00", arrival_time_end: "09:00" });
-    expect(describeVisit(stay, NOW)).toBe("Yesterday, 6 PM to Fri 12 Jun, 9 AM");
-    expect(nextVisitDate(stay, NOW)).toBe("2026-06-10");
-    expect(nextVisitDate(stay, { today: "2026-06-12", time: "09:01" })).toBeNull();
-  });
-
   test("covers every way a pass can end", () => {
     expect(describeVisit(pass(), NOW)).toBe("Today, 2 PM to 4 PM");
     expect(describeVisit(pass(), { ...NOW, time: "17:00" })).toBe("Was due by 4 PM today");
@@ -190,7 +187,6 @@ describe("describeInvite", () => {
     kind: "entry",
     repeat: false,
     date: "2026-06-10",
-    leaveDate: "2026-06-10",
     from: "2026-06-10",
     until: "2026-07-10",
     days: [],
@@ -200,7 +196,7 @@ describe("describeInvite", () => {
 
   test("says back what will be created", () => {
     expect(describeInvite(draft, NOW)).toEqual({ ok: true, text: "Tariro can come in once, today, 2 PM to 4 PM." });
-    expect(describeInvite({ ...draft, name: "", kind: "exit", date: "2026-06-11", leaveDate: "2026-06-11" }, NOW).text).toBe(
+    expect(describeInvite({ ...draft, name: "", kind: "exit", date: "2026-06-11" }, NOW).text).toBe(
       "Your visitor can leave once, tomorrow, 2 PM to 4 PM.",
     );
     expect(describeInvite({ ...draft, repeat: true, days: [1, 4] }, NOW).text).toBe(
@@ -209,20 +205,9 @@ describe("describeInvite", () => {
     expect(describeInvite({ ...draft, repeat: true, days: [1, 2, 3, 4, 5] }, NOW).text).toContain("on weekdays");
   });
 
-  test("says when a visit runs on to another day", () => {
-    const overnight = { ...draft, start: "18:00", end: "09:00", leaveDate: "2026-06-11" };
-    expect(describeInvite(overnight, NOW)).toEqual({
-      ok: true,
-      text: "Tariro can come in once, today, 6 PM to tomorrow, 9 AM.",
-    });
-    expect(describeInvite({ ...overnight, leaveDate: "2026-06-10" }, NOW).ok).toBe(false);
-    expect(describeInvite({ ...overnight, leaveDate: "2026-06-09" }, NOW).ok).toBe(false);
-    expect(describeInvite({ ...overnight, leaveDate: "2026-07-11" }, NOW).ok).toBe(false);
-    expect(describeInvite({ ...overnight, leaveDate: "2026-07-10" }, NOW).ok).toBe(true);
-  });
-
-  test("an invitation can't start in the past, but one that already began can be kept", () => {
-    const begun = { ...draft, date: "2026-06-08", leaveDate: "2026-06-12" };
+  test("an invitation can't start in the past, but a repeat pass that has begun can be changed", () => {
+    expect(describeInvite({ ...draft, date: "2026-06-09" }, NOW).ok).toBe(false);
+    const begun = { ...draft, repeat: true, days: [1], from: "2026-06-01" };
     expect(describeInvite(begun, NOW).ok).toBe(false);
     expect(scheduleProblem(begun, NOW)).toBeNull();
     expect(scheduleProblem({ ...draft, start: "nonsense" }, NOW)).not.toBeNull();
@@ -242,8 +227,7 @@ test("the WhatsApp message calls an exit code an exit code", () => {
   expect(exit).toContain("here is your exit code");
   expect(exit).toContain("when you leave");
   expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).toContain("visitor access code");
-  expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).toContain("Please leave by 4 PM.");
-  expect(exit).not.toContain("leave by");
+  expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).not.toMatch(/leav/);
 });
 
 describe("laterNow", () => {

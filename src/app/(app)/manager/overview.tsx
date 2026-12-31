@@ -51,14 +51,12 @@ export function Overview({
   date,
   periods,
   inside,
-  overdue,
   unassigned,
   children,
 }: {
   date: string;
   periods: Record<Period, PeriodSummary>;
   inside: number;
-  overdue: number;
   unassigned: number;
   /** Who's on duty, beside the chart. */
   children: ReactNode;
@@ -80,7 +78,7 @@ export function Overview({
         <Stat
           label="Inside now"
           value={inside}
-          note={overdue > 0 ? `${overdue} past their leaving time` : "nobody overdue"}
+          note="not signed out yet"
           href={logHref({ status: "inside" })}
           className="bg-solid text-white"
         />

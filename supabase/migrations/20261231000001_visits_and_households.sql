@@ -1,7 +1,10 @@
 -- Scheduled visits, a history that can't lose anything, and households.
 --
--- Everything here only adds to what exists: no table or column is removed,
--- and the app as it was before this file keeps working once it has run.
+-- Everything here only adds to what exists: no table or column is removed.
+-- The app as it was before this file keeps working once it has run, except
+-- that a repeat visitor whose last exit was never logged is refused at the
+-- gate until they're signed out, which only the new app can do. So release
+-- the new app straight after running it.
 
 -- ---------------------------------------------------------------------------
 -- 1. People can be switched off instead of deleted
@@ -90,30 +93,22 @@ alter table public.entry_log
 -- ---------------------------------------------------------------------------
 -- 3. Scheduled visits
 -- ---------------------------------------------------------------------------
--- A pass already has a day, a from time and a to time. The from time is when
--- the visitor is expected and the to time is when they're due to have left.
--- A one-off visit may now end on a later day, in which case the leaving time
--- belongs to valid_until and can be earlier on the clock than the arrival.
-
-alter table public.visitor_passes
-  drop constraint valid_time_window,
-  add constraint valid_time_window check (
-    arrival_time_start < arrival_time_end
-    or (pass_type = 'one_visit' and valid_from < valid_until)
-  );
+-- A pass says when a visitor is expected to arrive: a day, a from time and an
+-- until time. It says nothing about leaving. Visitors leave when they like,
+-- and stay "inside" until a guard signs them out or the resident says they've
+-- already gone.
 
 alter table public.entry_log
-  -- When this particular visit was due to start and end. Kept on the visit,
+  -- When this particular visitor was expected to arrive. Kept on the visit,
   -- not only on the pass, so rescheduling a repeat pass doesn't rewrite the
   -- visits already made.
-  add column expected_in_at timestamptz,
-  add column expected_out_at timestamptz,
-  -- The resident let them stay on until then. The plan above stays as it was.
-  add column extended_until timestamptz,
+  add column expected_from timestamptz,
+  add column expected_until timestamptz,
   -- Someone leaving on a standing exit pass who was never logged coming in.
   add column exit_only boolean not null default false,
-  -- The guard signed them out by hand, without checking an exit code.
-  add column exit_without_code boolean not null default false;
+  -- How we know they left: a guard checked their exit code, a guard saw them
+  -- go without one, or the resident said so.
+  add column exit_how text check (exit_how in ('code', 'guard', 'resident'));
 
 -- Each visit keeps its own copy of who came and to which house, so editing
 -- or moving things later never rewrites what happened.
@@ -122,6 +117,11 @@ alter table public.entry_log disable trigger protect_entry_log_exit_updates;
 update public.entry_log
   set exit_only = true
   where pass_id is not null and visitor_name is not null;
+
+-- Until now an exit code was the only way out.
+update public.entry_log
+  set exit_how = 'code'
+  where exit_confirmed_at is not null;
 
 update public.entry_log e
   set visitor_name = coalesce(e.visitor_name, p.visitor_name),
@@ -154,7 +154,7 @@ as $$
 declare
   pass public.visitor_passes%rowtype;
   today date := (now() at time zone 'Africa/Harare')::date;
-  one_off boolean;
+  day date;
 begin
   -- The time is the database's, never the device's.
   if auth.role() is distinct from 'service_role' then
@@ -165,10 +165,9 @@ begin
   end if;
 
   new.exit_only := new.exit_confirmed_at is not null;
-  new.exit_without_code := false;
-  new.expected_in_at := null;
-  new.expected_out_at := null;
-  new.extended_until := null;
+  new.exit_how := case when new.exit_only then 'code' end;
+  new.expected_from := null;
+  new.expected_until := null;
 
   if new.pass_id is null then
     return new;
@@ -185,11 +184,10 @@ begin
   new.house_id := pass.house_id;
 
   if new.result = 'allowed' and not new.exit_only then
-    one_off := pass.pass_type = 'one_visit';
-    new.expected_in_at := (case when one_off then pass.valid_from else today end + pass.arrival_time_start)
-      at time zone 'Africa/Harare';
-    new.expected_out_at := (case when one_off then pass.valid_until else today end + pass.arrival_time_end)
-      at time zone 'Africa/Harare';
+    -- A repeat visitor is expected at the same times every day they come.
+    day := case when pass.pass_type = 'one_visit' then pass.valid_from else today end;
+    new.expected_from := (day + pass.arrival_time_start) at time zone 'Africa/Harare';
+    new.expected_until := (day + pass.arrival_time_end) at time zone 'Africa/Harare';
   end if;
 
   return new;
@@ -215,9 +213,9 @@ begin
   end if;
 
   -- Every column not named here is history and stays as it was written.
-  if (to_jsonb(new) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'extended_until'])
+  if (to_jsonb(new) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_how'])
     is distinct from
-     (to_jsonb(old) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'extended_until'])
+     (to_jsonb(old) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_how'])
   then
     raise exception 'entry_log is append-only: only exit-tracking columns may be updated';
   end if;
@@ -227,27 +225,25 @@ begin
   end if;
 
   if private.current_role() = 'resident' then
-    if leaving or new.exit_without_code is distinct from old.exit_without_code then
-      raise exception 'residents cannot confirm a visitor''s exit';
-    end if;
     if old.exit_code is not null
       and (new.exit_code is distinct from old.exit_code
         or new.exit_code_generated_at is distinct from old.exit_code_generated_at)
     then
       raise exception 'an exit code has already been generated for this visit';
     end if;
-    if new.extended_until is distinct from old.extended_until
-      and (new.extended_until is null
-        or new.extended_until <= now()
-        or new.extended_until > now() + interval '31 days')
-    then
-      raise exception 'a visit can only be extended to a later time within the next month';
+    -- A resident can say their own visitor has already gone, for example in
+    -- the resident's car. It is always recorded as the resident's word.
+    if leaving then
+      if new.exit_confirmed_at is null then
+        raise exception 'a visitor who has left cannot be put back inside';
+      end if;
+      new.exit_confirmed_at := now();
+      new.exit_confirmed_by := auth.uid();
+      new.exit_how := 'resident';
+    elsif new.exit_how is distinct from old.exit_how then
+      raise exception 'exit_how is only set when a visitor leaves';
     end if;
   elsif private.current_role() in ('guard', 'manager') then
-    if new.extended_until is distinct from old.extended_until then
-      raise exception 'only the resident can change when a visit is due to end';
-    end if;
-
     if new.exit_code is distinct from old.exit_code
       and (old.exit_code is not null
         or (new.exit_code is not null and not exists (
@@ -268,9 +264,9 @@ begin
       end if;
       new.exit_confirmed_at := now();
       -- With no code on the visit there was none to check, whatever was sent.
-      new.exit_without_code := new.exit_without_code or new.exit_code is null;
-    elsif new.exit_without_code is distinct from old.exit_without_code then
-      raise exception 'exit_without_code is only set when a visitor is signed out';
+      new.exit_how := case when new.exit_code is null or new.exit_how = 'guard' then 'guard' else 'code' end;
+    elsif new.exit_how is distinct from old.exit_how then
+      raise exception 'exit_how is only set when a visitor leaves';
     end if;
   else
     raise exception 'not allowed';
@@ -322,6 +318,43 @@ create policy "residents create own passes"
     and house_id = private.current_house_id()
     and status = 'active'
   );
+
+-- One code per guest: while someone is still inside, the resident who invited
+-- them can't make them another code until they've left. A guest is known by
+-- their phone number. As in the app, a visit from before arrival times were
+-- kept only counts as inside today and the day after, because many of those
+-- never had their exit logged. It runs with the resident's own access, so it
+-- can't be used to find out about a neighbour's visitors.
+create function private.check_guest_not_inside()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.pass_kind = 'entry' and exists (
+    select 1
+    from public.visitor_passes p
+    join public.entry_log e on e.pass_id = p.id
+    where p.resident_id = new.resident_id
+      and p.pass_kind = 'entry'
+      and p.visitor_phone = new.visitor_phone
+      and e.result = 'allowed'
+      and e.exit_confirmed_at is null
+      and (
+        e.expected_from is not null
+        or (e.time_in at time zone 'Africa/Harare')::date >= (now() at time zone 'Africa/Harare')::date - 1
+      )
+  ) then
+    -- The app looks for this message.
+    raise exception 'guest_still_inside';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger check_guest_not_inside
+  before insert on public.visitor_passes
+  for each row execute function private.check_guest_not_inside();
 
 -- A resident may also move their own pass to other dates, as long as nobody
 -- has used it yet. Everything else about it stays fixed.

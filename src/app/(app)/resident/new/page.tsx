@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { harareNowTime, harareToday } from "@/lib/time";
+import { loadVisitors } from "../load-visitors";
 import { NewPassForm } from "./new-pass-form";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -18,7 +19,7 @@ export default async function NewPassPage({
 
   const { saved, pass } = await searchParams;
   const supabase = await createClient();
-  const [{ data: savedVisitors }, { data: entryPasses }, { data: earlierPass }] = await Promise.all([
+  const [{ data: savedVisitors }, { data: entryPasses }, { data: earlierPass }, { groups }] = await Promise.all([
     supabase
       .from("saved_visitors")
       .select("id, full_name, phone, vehicle_plate")
@@ -43,12 +44,14 @@ export default async function NewPassPage({
           .eq("resident_id", profile.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    loadVisitors(profile.id),
   ]);
 
   return (
     <NewPassForm
       savedVisitors={savedVisitors ?? []}
       entryPasses={entryPasses ?? []}
+      insideGuests={groups.inside.map((p) => ({ passId: p.id, name: p.visitor_name, phone: p.visitor_phone }))}
       initialSavedId={typeof saved === "string" ? saved : null}
       initialVisitor={
         earlierPass

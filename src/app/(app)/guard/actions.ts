@@ -8,8 +8,8 @@ import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/g
 import { harareIsoDow, harareNowTime, harareToday, type PassWindow } from "@/lib/time";
 import { normalizePhone } from "@/lib/phone";
 import { sendPushToResident } from "@/lib/push";
-import { arrivingNow, describePunctuality, dueOut } from "@/lib/visit-times";
-import { visitTimes } from "@/lib/visitors";
+import { arrivingNow, describePunctuality } from "@/lib/visit-times";
+import { timeRange } from "@/lib/visitors";
 
 type PassDetails = {
   id: string;
@@ -177,7 +177,7 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
     valid_until: pass!.valid_until,
     arrival_time_start: pass!.arrival_time_start,
     arrival_time_end: pass!.arrival_time_end,
-    expected: visitTimes(pass as Parameters<typeof visitTimes>[0], now.today),
+    expected: timeRange(pass!),
     punctuality: describePunctuality(arrivingNow(pass as Parameters<typeof arrivingNow>[0], now)),
   };
 
@@ -331,7 +331,6 @@ export type CheckExitCodeResult =
             houseLabel: string;
             vehiclePlate: string | null;
             arrivedAt: string;
-            dueOutAt: string | null;
           }
         | {
             kind: "standing_pass";
@@ -371,7 +370,7 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
 
   const { data: visit } = await supabase
     .from("entry_log")
-    .select("id, time_in, expected_out_at, extended_until, visitor_name, vehicle_plate, house:houses(label)")
+    .select("id, time_in, visitor_name, vehicle_plate, house:houses(label)")
     .eq("estate_id", profile.estate_id)
     .eq("exit_code", code)
     .is("exit_confirmed_at", null)
@@ -389,7 +388,6 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
         houseLabel: house?.label ?? "",
         vehiclePlate: visit.vehicle_plate,
         arrivedAt: visit.time_in,
-        dueOutAt: dueOut(visit),
       },
     };
   }
@@ -455,7 +453,7 @@ async function recordExit(entryLogId: string, guardId: string, withoutCode: bool
     .update({
       exit_confirmed_at: new Date().toISOString(),
       exit_confirmed_by: guardId,
-      ...(withoutCode ? { exit_without_code: true } : {}),
+      ...(withoutCode ? { exit_how: "guard" } : {}),
     })
     .eq("id", entryLogId)
     .is("exit_confirmed_at", null)

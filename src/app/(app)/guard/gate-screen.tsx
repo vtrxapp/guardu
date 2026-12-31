@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertCircle, Check, ChevronRight, Phone, X } from "lucide-react";
+import { Check, ChevronRight, LogOut, Phone, X } from "lucide-react";
 import {
   checkCode,
   checkExitCode,
@@ -53,13 +53,13 @@ const RATE_LIMITED = { headline: "Too many wrong tries", advice: "Wait a minute 
 export function GateScreen({
   houses,
   lastChecks,
-  overdue = 0,
+  saidLeft = null,
   practice,
 }: {
   houses: HouseOption[];
   lastChecks: GateLogEntry[] | null;
-  /** How many visitors are inside past their leaving time. */
-  overdue?: number;
+  /** What residents have just told the gate about visitors who've already gone. */
+  saidLeft?: string | null;
   /** Set by the demo page only. Must stay the same object between renders. */
   practice?: Practice;
 }) {
@@ -377,10 +377,7 @@ export function GateScreen({
           <Fact label="Visited">{visit.houseLabel}</Fact>
           <Fact label="Vehicle">{visit.vehiclePlate || "None given"}</Fact>
           {visit.kind === "arrival" ? (
-            <>
-              <Fact label="Arrived">{formatHarareDateTime(visit.arrivedAt)}</Fact>
-              {visit.dueOutAt ? <Fact label="Due to leave">{formatHarareDateTime(visit.dueOutAt)}</Fact> : null}
-            </>
+            <Fact label="Arrived">{formatHarareDateTime(visit.arrivedAt)}</Fact>
           ) : (
             <Fact label="Arrived">No arrival recorded</Fact>
           )}
@@ -497,15 +494,13 @@ export function GateScreen({
 
       {resting ? (
         <section className="min-w-0 rounded-[32px] bg-card px-6 pt-5 pb-3 split:rounded-t-none split:px-9 split:pb-5">
-          {overdue > 0 ? (
+          {saidLeft ? (
             <Link
               href="/guard/inside"
-              className="-mx-2 mb-4 flex min-h-14 items-center gap-3 rounded-[20px] bg-alert px-4 py-2.5 text-base font-semibold text-alert-ink transition-transform duration-100 active:scale-[0.99]"
+              className="-mx-2 mb-4 flex min-h-14 items-center gap-3 rounded-[20px] bg-well px-4 py-2.5 text-base font-semibold transition-transform duration-100 active:scale-[0.99]"
             >
-              <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="flex-1">
-                {overdue} {overdue === 1 ? "visitor is" : "visitors are"} still inside past their leaving time
-              </span>
+              <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{saidLeft}</span>
               <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
             </Link>
           ) : null}

@@ -7,7 +7,7 @@ import { evaluatePassValidity, isVisitorBlocked, type GateReason, type PassForGa
 import { describeGateLogRow, type GateLogEntry, type GateLogRow } from "./gate-log";
 import { addDays, harareIsoDow, harareNowTime, harareToday } from "./time";
 import { arrivingNow, describePunctuality } from "./visit-times";
-import { firstName, formatPassCode, visitTimes } from "./visitors";
+import { firstName, formatPassCode, timeRange } from "./visitors";
 
 export const DEMO_ESTATE = "Acacia Ridge";
 export const DEMO_HOUSE = "14 Acacia Drive";
@@ -65,8 +65,6 @@ const realNow = (): DemoNow => ({
   at: new Date().toISOString(),
 });
 
-const dueOutOf = (pass: DemoPass) => `${pass.valid_until}T${pass.arrival_time_end}:00+02:00`;
-
 export function createDemoGate(now: () => DemoNow = realNow, random: () => number = Math.random) {
   let state = EMPTY;
   let nextId = 1;
@@ -96,10 +94,9 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       time_in: at,
       exit_confirmed_at: null,
       exit_only: false,
-      exit_without_code: false,
-      expected_in_at: pass && `${pass.valid_from}T${pass.arrival_time_start}:00+02:00`,
-      expected_out_at: pass && dueOutOf(pass),
-      extended_until: null,
+      exit_how: null,
+      expected_from: pass && `${pass.valid_from}T${pass.arrival_time_start}:00+02:00`,
+      expected_until: pass && `${pass.valid_from}T${pass.arrival_time_end}:00+02:00`,
       visitor_name: null,
       visitor_phone: null,
       vehicle_plate: null,
@@ -243,7 +240,7 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
           visitor_phone: "",
           house_label: DEMO_HOUSE,
           resident_name: DEMO_RESIDENT,
-          expected: visitTimes(pass!, now().today),
+          expected: timeRange(pass!),
           punctuality: describePunctuality(arrivingNow(pass!, now())),
         },
       };
@@ -263,7 +260,6 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
           houseLabel: DEMO_HOUSE,
           vehiclePlate: pass.vehicle_plate,
           arrivedAt: pass.arrivedAt,
-          dueOutAt: dueOutOf(pass),
         },
       };
     },
@@ -294,7 +290,7 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       const at = now().at;
       set({
         passes: changePass(pass.id, { leftAt: at }),
-        log: state.log.map((row) => (row.id === pass.arrivalRowId ? { ...row, exit_confirmed_at: at } : row)),
+        log: state.log.map((row) => (row.id === pass.arrivalRowId ? { ...row, exit_confirmed_at: at, exit_how: "code" } : row)),
         done: finished("out"),
         visitor: null,
         notice: { id: nextId++, title: "Visitor exited", body: `${pass.visitor_name} has left the estate.` },

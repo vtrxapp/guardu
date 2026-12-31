@@ -400,12 +400,14 @@ of moving between its tabs:
   as well. After a refusal the guard can type the next code straight away.
   While an approved visitor is waiting, the keypad is locked until the guard
   confirms or refuses, so nobody goes through without being logged.
-- **Expected times** show with every answer, and whether the visitor is early
-  or late. A visitor can come a little early without a refusal; much too early
-  is still a no.
-- **Inside** lists everyone who hasn't left, longest overdue first, with a
-  button to ring the resident. Nobody is ever signed out automatically: a guard
-  does it, with an exit code or with "They've left" when there is no code.
+- **Arrival times** show with every answer, and whether the visitor is early
+  or late. Up to half an hour either side of the agreed times is let through;
+  beyond that the resident can change the times from their phone.
+- **Inside** lists everyone who hasn't left, longest there first, with a button
+  to ring the resident. Visitors leave when they like, and nobody is ever signed
+  out automatically: a guard does it, with an exit code or with "They've left"
+  when there is no code. If a resident says a visitor has already gone, that
+  shows here and, for an hour, on the gate screen.
 - **The same person can't be let in twice.** If they're still down as inside,
   the guard is told, and can say they had left first.
 - **Tabs** for the gate, who is inside, the shift log and the schedule are
@@ -419,15 +421,19 @@ of moving between its tabs:
   that goes straight to WhatsApp. Below it: people to invite again in one tap,
   and everyone Expected, Inside or Past.
 - **Inside** means a guard let them in and nobody has logged them leaving,
-  however long ago they were due out. Visits with no leaving time only count
+  however long ago that was. Visits agreed by phone, and older ones, only count
   from today and yesterday, because their exits often weren't logged.
 - **Invite a visitor** is one screen: who, when (Today, Tomorrow, Pick day or
-  Repeat), when they arrive and when they leave, which can be another day. It
+  Repeat), and the time frame they'll arrive in. There is no leaving time. It
   says back in plain words what the pass
   will do before it's created, and keeps what was typed if something is wrong.
 - **The pass** has its own screen with the QR code, the code to copy, Send on
-  WhatsApp, Change visit and Cancel. For someone inside, it also gives them
-  longer, and makes and sends their exit code.
+  WhatsApp, Change visit and Cancel. For someone inside, it makes and
+  sends their exit code. "They've already left" is for a visitor who went some
+  other way, like in the resident's car.
+- **One code per guest**: while a visitor is inside, the resident who invited
+  them can't make them another entry code until they've left. A visitor is known
+  by their phone number, and the database enforces it as well as the screen.
 - **All visitors** (the people icon) has the search and every status filter.
 - The words and dates a resident sees come from `src/lib/visitors.ts`, which
   has its own tests.
@@ -437,8 +443,7 @@ of moving between its tabs:
 - **Overview** answers four things at a glance: who is inside, how many
   arrived, how many were turned away, and which coming shifts have nobody
   down for them. The switch at the top changes the period, and each number
-  leads to the entries or shifts behind it. Anyone past their leaving time is
-  listed with who to ring.
+  leads to the entries or shifts behind it.
 - **Visitor log** searches as you type and filters by status and dates.
   Download gives a spreadsheet of everything that matches. Supabase hands
   back at most 1,000 rows at a time, so `src/lib/fetch-all.ts` keeps asking

@@ -6,7 +6,6 @@ import { Ban, CalendarClock } from "lucide-react";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast-provider";
-import { addDays } from "@/lib/time";
 import { DateTile, TimeTile } from "../../schedule-fields";
 import { cancelPass, reschedulePass } from "../../actions";
 
@@ -21,7 +20,7 @@ export function PassControls({
 }: {
   passId: string;
   visitorName: string;
-  schedule: { date: string; leaveDate: string; start: string; end: string };
+  schedule: { date: string; until: string; start: string; end: string };
   today: string;
   repeat: boolean;
   leaving: boolean;
@@ -69,11 +68,7 @@ export function PassControls({
                 tone="stone"
                 label={leaving ? "Day" : "Visit day"}
                 value={draft.date}
-                // The leaving day keeps its distance from the day they come.
-                onChange={(date) => {
-                  const nights = (Date.parse(draft.leaveDate) - Date.parse(draft.date)) / 86_400_000;
-                  setDraft({ ...draft, date, leaveDate: date && Number.isFinite(nights) ? addDays(date, nights) : date });
-                }}
+                onChange={(date) => setDraft({ ...draft, date })}
                 today={today}
                 min={today}
               />
@@ -81,29 +76,28 @@ export function PassControls({
           )}
           <TimeTile
             tone="stone"
-            label={leaving ? "From" : "Arriving"}
+            label={leaving ? "Leaving from" : "Arriving from"}
             value={draft.start}
             onChange={(start) => setDraft({ ...draft, start })}
           />
           <TimeTile
             tone="stone"
-            label={leaving ? "Until" : "Leaving by"}
+            label="Until"
             value={draft.end}
             onChange={(end) => setDraft({ ...draft, end })}
           />
-          {leaving && !repeat ? null : (
+          {repeat ? (
             <div className="col-span-2">
               <DateTile
                 tone="stone"
-                label={repeat ? "Last day" : "Leaving on"}
-                value={draft.leaveDate}
-                onChange={(leaveDate) => setDraft({ ...draft, leaveDate })}
+                label="Last day"
+                value={draft.until}
+                onChange={(until) => setDraft({ ...draft, until })}
                 today={today}
-                min={repeat ? today : draft.date || today}
-                sameAs={repeat ? undefined : draft.date}
+                min={today}
               />
             </div>
-          )}
+          ) : null}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="!rounded-full" disabled={pending} onClick={() => setEditing(false)}>

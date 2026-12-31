@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
 import { Segmented } from "@/components/segmented";
 import { addDays } from "@/lib/time";
+import { normalizePhone } from "@/lib/phone";
 import { describeInvite, firstName, initials, keepTimesTogether, laterNow, type Now } from "@/lib/visitors";
 import { DateTile, TimeTile } from "../schedule-fields";
 import { createPass, deleteSavedVisitor } from "./actions";
@@ -28,24 +29,21 @@ type EntryPass = {
 
 type Visitor = { name: string; phone: string; plate: string };
 type When = "today" | "tomorrow" | "pick" | "repeat";
-type Quick = "day" | "afternoon" | "overnight";
-type Times = { start: string; end: string; leaveDate: string };
+type Quick = "day" | "afternoon";
+type Times = { start: string; end: string };
 
 const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
-// The usual visits, one tap each. For today they start from the hour it is
+// The usual times to arrive, one tap each. For today they start from the hour it is
 // now, because nobody is coming at 8 AM once it's 2 PM. Null when there's
 // nothing left of it today.
 function quickTimes(quick: Quick, date: string, now: Now): Times | null {
   const hour = date === now.today ? Number(now.time.slice(0, 2)) : 0;
-  if (quick === "overnight") {
-    return { start: clock(Math.max(18, hour)), end: "10:00", leaveDate: date ? addDays(date, 1) : "" };
-  }
   if (quick === "afternoon") {
-    return hour >= 16 ? null : { start: clock(Math.max(14, hour)), end: "17:00", leaveDate: date };
+    return hour >= 16 ? null : { start: clock(Math.max(14, hour)), end: "17:00" };
   }
-  if (hour >= 17) return { start: clock(hour), end: hour < 21 ? "22:00" : "23:59", leaveDate: date };
-  return { start: clock(Math.max(8, hour)), end: "18:00", leaveDate: date };
+  if (hour >= 17) return { start: clock(hour), end: hour < 21 ? "22:00" : "23:59" };
+  return { start: clock(Math.max(8, hour)), end: "18:00" };
 }
 
 const DAYS = [
@@ -85,12 +83,15 @@ const fieldInput = "w-full bg-transparent text-[17px] font-medium outline-none p
 export function NewPassForm({
   savedVisitors,
   entryPasses,
+  insideGuests,
   initialSavedId,
   initialVisitor,
   now: openedAt,
 }: {
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
+  /** Whoever this resident has inside. They need to leave before a new code. */
+  insideGuests: { passId: string; name: string; phone: string }[];
   initialSavedId: string | null;
   initialVisitor: Visitor | null;
   now: Now;
@@ -124,12 +125,8 @@ export function NewPassForm({
   const date = when === "today" ? now.today : when === "tomorrow" ? addDays(now.today, 1) : pickedDate;
 
   const [quick, setQuick] = useState<Quick | null>("day");
-  const [custom, setCustom] = useState<Times>({ start: "08:00", end: "18:00", leaveDate: "" });
-  // Only someone coming in, once, can stay on to another day.
-  const oneStay = when !== "repeat" && kind === "entry";
-  const chosen = (quick && quickTimes(quick, when === "repeat" ? "" : date, now)) || custom;
-  const { start, end } = chosen;
-  const leaveDate = oneStay ? chosen.leaveDate || date : date;
+  const [custom, setCustom] = useState<Times>({ start: "08:00", end: "18:00" });
+  const { start, end } = (quick && quickTimes(quick, when === "repeat" ? "" : date, now)) || custom;
 
   // When a new day starts, "Tomorrow" becomes "Today" and keeps the date that
   // was chosen, while a "Today" that is over has to be chosen again. Returns
@@ -150,9 +147,12 @@ export function NewPassForm({
   });
 
   const summary = describeInvite(
-    { name: visitor.name, kind, repeat: when === "repeat", date, leaveDate, from, until, days, start, end },
+    { name: visitor.name, kind, repeat: when === "repeat", date, from, until, days, start, end },
     now,
   );
+
+  const phone = normalizePhone(visitor.phone);
+  const stillInside = kind === "entry" ? insideGuests.find((guest) => guest.phone === phone) : undefined;
 
   const error = newDay ? "It's past midnight now. Check the day, then try again." : state.error;
 
@@ -185,29 +185,19 @@ export function NewPassForm({
     }
   }
 
-  // Moving to another day keeps the times, and how many nights they stay.
+  // Moving to another day keeps the times.
   function moveTo(next: When, nextPicked: string) {
     setEdited(true);
     const nextDate = next === "today" ? now.today : next === "tomorrow" ? addDays(now.today, 1) : nextPicked;
-    if (quick) {
-      if ((quick === "overnight" && next === "repeat") || !quickTimes(quick, nextDate, now)) setQuick("day");
-    } else if (date && nextDate && next !== "repeat" && custom.leaveDate) {
-      const nights = (Date.parse(custom.leaveDate) - Date.parse(date)) / 86_400_000;
-      setCustom({ ...custom, leaveDate: addDays(nextDate, Math.max(0, nights)) });
-    }
+    if (quick && !quickTimes(quick, nextDate, now)) setQuick("day");
     setWhen(next);
     setPickedDate(nextPicked);
-  }
-
-  function chooseKind(next: "entry" | "exit") {
-    if (next === "exit" && quick === "overnight") setQuick("day");
-    setKind(next);
   }
 
   // Starts from whatever is showing, so it's a nudge, not a restart.
   function setTimes(change: Partial<Times>) {
     setEdited(true);
-    setCustom({ start, end, leaveDate, ...change });
+    setCustom({ start, end, ...change });
     setQuick(null);
   }
 
@@ -215,9 +205,8 @@ export function NewPassForm({
     [
       ["day", when === "today" && now.time >= "17:00" ? "This evening" : "All day"],
       ["afternoon", "Afternoon"],
-      ["overnight", "Overnight"],
     ] as const
-  ).filter(([value]) => (value === "overnight" ? oneStay : when === "repeat" || quickTimes(value, date, now)));
+  ).filter(([value]) => when === "repeat" || quickTimes(value, date, now));
 
   return (
     <main className="flex flex-1 flex-col bg-bg text-navy">
@@ -259,7 +248,7 @@ export function NewPassForm({
               { value: "exit", label: "Going out" },
             ]}
             value={kind}
-            onChange={chooseKind}
+            onChange={setKind}
           />
           <input type="hidden" name="pass_kind" value={kind} />
 
@@ -467,32 +456,20 @@ export function NewPassForm({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className="sr-only">Times</legend>
+            <legend className={legendClass}>{kind === "exit" ? "Leaving between" : "Arriving between"}</legend>
             <div className="grid grid-cols-2 gap-2">
               <TimeTile
-                label={kind === "exit" ? "From" : "Arriving"}
+                label="From"
                 value={start}
                 onChange={(time) => setTimes({ start: time })}
               />
               <TimeTile
-                label={kind === "exit" ? "Until" : "Leaving by"}
+                label="Until"
                 value={end}
                 onChange={(time) => setTimes({ end: time })}
               />
-              {oneStay ? (
-                <div className="col-span-2">
-                  <DateTile
-                    label="Leaving on"
-                    value={leaveDate}
-                    onChange={(day) => setTimes({ leaveDate: day })}
-                    today={now.today}
-                    min={date || now.today}
-                    sameAs={date}
-                  />
-                </div>
-              ) : null}
             </div>
-            <div role="group" aria-label="Usual visits" className="mt-3 flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Usual times" className="mt-3 flex flex-wrap gap-1.5">
               {quickPicks.map(([value, label]) => (
                 <button
                   key={value}
@@ -510,7 +487,11 @@ export function NewPassForm({
             </div>
             <input type="hidden" name="arrival_time_start" value={start} />
             <input type="hidden" name="arrival_time_end" value={end} />
-            <input type="hidden" name="leave_date" value={leaveDate} />
+            {kind === "entry" ? (
+              <p className="mt-3 px-1 text-[15px] leading-snug text-navy/65">
+                This is only when they arrive. They can leave whenever they like.
+              </p>
+            ) : null}
           </fieldset>
         </div>
 
@@ -526,13 +507,22 @@ export function NewPassForm({
               </p>
             ) : null}
             <p role="status" className="text-[17px] leading-snug text-pretty">
-              {keepTimesTogether(summary.text)}
+              {stillInside ? (
+                <>
+                  {stillInside.name} is still inside. You can invite them again once they&apos;ve left.{" "}
+                  <Link href={`/resident/passes/${stillInside.passId}`} className="font-semibold underline underline-offset-2">
+                    Open their visit
+                  </Link>
+                </>
+              ) : (
+                keepTimesTogether(summary.text)
+              )}
             </p>
             <Button
               type="submit"
               size="lg"
               className="!rounded-full disabled:!bg-white/20 disabled:!text-white/75"
-              disabled={!summary.ok}
+              disabled={!summary.ok || !!stillInside}
               loading={pending}
               loadingText="Creating..."
             >

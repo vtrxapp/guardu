@@ -3,19 +3,11 @@
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { isInside } from "@/lib/overview";
 import { formatHarareClockTime, harareIso } from "@/lib/time";
-import {
-  arrivedWhen,
-  describePunctuality,
-  dueOut,
-  GRACE_MINUTES,
-  lengthOfTime,
-  minutesOverdue,
-  type Clock,
-} from "@/lib/visit-times";
-import { formatPassCode, moment, relativeDay } from "@/lib/visitors";
+import { arrivedWhen, describePunctuality } from "@/lib/visit-times";
+import { formatPassCode, relativeDay } from "@/lib/visitors";
 
 export const GATE_LOG_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_without_code, expected_in_at, expected_out_at, extended_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_how, expected_from, expected_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
 
 export type GateLogRow = {
   id: string;
@@ -25,10 +17,10 @@ export type GateLogRow = {
   exit_confirmed_at: string | null;
   /** Records only someone leaving, with no arrival to match. */
   exit_only: boolean;
-  exit_without_code: boolean;
-  expected_in_at: string | null;
-  expected_out_at: string | null;
-  extended_until: string | null;
+  /** Exit code checked, signed out by a guard without one, or the resident said so. */
+  exit_how: "code" | "guard" | "resident" | null;
+  expected_from: string | null;
+  expected_until: string | null;
   visitor_name: string | null;
   visitor_phone: string | null;
   vehicle_plate: string | null;
@@ -71,6 +63,7 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
     outcome = `Left at ${time}`;
   } else if (row.exit_confirmed_at) {
     outcome = `In at ${time}, left at ${formatHarareClockTime(row.exit_confirmed_at)}`;
+    if (row.exit_how === "resident") outcome += ", says the resident";
   } else {
     outcome = `In at ${time}`;
   }
@@ -95,14 +88,14 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
 // The same log as the manager reads it: across days, with the code and the
 // guard, and with where each visitor is now.
 export const VISIT_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_without_code, expected_in_at, expected_out_at, extended_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_how, expected_from, expected_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
 
 export type VisitRow = Omit<GateLogRow, "pass"> & {
   pass: (NonNullable<GateLogRow["pass"]> & { code: string }) | null;
   guard: { full_name: string } | null;
 };
 
-export type VisitTone = "inside" | "overdue" | "gone" | "away";
+export type VisitTone = "inside" | "gone" | "away";
 
 export type VisitView = {
   id: string;
@@ -115,7 +108,7 @@ export type VisitView = {
   guard: string;
   /** e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
   time: string;
-  /** When they were invited for, e.g. "10 AM to 2 PM". */
+  /** When they were expected to arrive, e.g. "10 AM to 2 PM". */
   expected: string | null;
   /** e.g. "20 min early". */
   punctuality: string | null;
@@ -131,16 +124,14 @@ function dayAndTime(timestamp: string, today: string): string {
   return day === today ? time : `${relativeDay(day, today)}, ${time}`;
 }
 
-// "10 AM to 2 PM", naming the last day of a visit that runs past the first.
-export function expectedTimes(row: Pick<GateLogRow, "expected_in_at" | "expected_out_at">, today: string): string | null {
-  if (!row.expected_in_at || !row.expected_out_at) return null;
-  const [inDay, outDay] = [row.expected_in_at, row.expected_out_at].map((at) => harareIso(at).slice(0, 10));
-  const until = outDay === inDay ? formatHarareClockTime(row.expected_out_at) : moment(row.expected_out_at, today);
-  return `${formatHarareClockTime(row.expected_in_at)} to ${until}`;
+function expectedTimes(row: Pick<GateLogRow, "expected_from" | "expected_until">): string | null {
+  if (!row.expected_from || !row.expected_until) return null;
+  return `${formatHarareClockTime(row.expected_from)} to ${formatHarareClockTime(row.expected_until)}`;
 }
 
-export function describeVisitRow(row: VisitRow, now: Clock): VisitView {
-  const { today } = now;
+const HOW_THEY_LEFT = { code: null, guard: "Signed out without a code", resident: "The resident said they'd left" };
+
+export function describeVisitRow(row: VisitRow, today: string): VisitView {
   const entry = describeGateLogRow(row);
   let tone: VisitTone = "gone";
   let status: string;
@@ -152,23 +143,11 @@ export function describeVisitRow(row: VisitRow, now: Clock): VisitView {
   } else if (row.exit_confirmed_at) {
     const sameDay = harareIso(row.exit_confirmed_at).slice(0, 10) === harareIso(row.time_in).slice(0, 10);
     status = `Left ${sameDay ? formatHarareClockTime(row.exit_confirmed_at) : dayAndTime(row.exit_confirmed_at, today)}`;
-    const due = dueOut(row);
-    const over = due ? (Date.parse(row.exit_confirmed_at) - Date.parse(due)) / 60_000 : 0;
-    detail = row.exit_only
-      ? "No arrival logged"
-      : [over > GRACE_MINUTES ? `${lengthOfTime(over)} over` : null, row.exit_without_code ? "Signed out without a code" : null]
-          .filter(Boolean)
-          .join(". ") || null;
+    detail = row.exit_only ? "No arrival logged" : row.exit_how && HOW_THEY_LEFT[row.exit_how];
   } else if (isInside(row, today)) {
-    const due = dueOut(row);
-    const over = minutesOverdue(row, now);
-    tone = over > 0 ? "overdue" : "inside";
-    status = over > 0 ? `${lengthOfTime(over)} over` : "Inside";
-    detail = due
-      ? `${over > 0 ? "Due to leave" : "Leaves by"} ${moment(due, today)}`
-      : entry.manual
-        ? "Agreed by phone"
-        : null;
+    tone = "inside";
+    status = "Inside";
+    detail = entry.manual ? "Agreed by phone" : null;
   } else {
     status = "Let in";
     detail = entry.manual ? "Agreed by phone" : row.pass ? "No exit logged" : null;
@@ -183,7 +162,7 @@ export function describeVisitRow(row: VisitRow, now: Clock): VisitView {
     code: row.pass ? formatPassCode(row.pass.code) : null,
     guard: row.guard?.full_name ?? "Unknown guard",
     time: dayAndTime(row.time_in, today),
-    expected: entry.allowed ? expectedTimes(row, today) : null,
+    expected: entry.allowed ? expectedTimes(row) : null,
     punctuality: entry.allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null,
     tone,
     status,

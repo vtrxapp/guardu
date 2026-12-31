@@ -54,15 +54,12 @@ export async function createPass(_previous: CreatePassState, formData: FormData)
     .map((d) => Number(d))
     .filter((d) => d >= 1 && d <= 7);
   const validFrom = String(formData.get(repeat ? "valid_from" : "visit_date") ?? "");
-  // Only someone coming in can stay on to another day; an exit code is for one.
-  const leaveDate = passKind === "exit" ? validFrom : String(formData.get("leave_date") ?? "") || validFrom;
-  const validUntil = repeat ? String(formData.get("valid_until") ?? "") : leaveDate;
+  const validUntil = repeat ? String(formData.get("valid_until") ?? "") : validFrom;
 
   const now = { today: harareToday(), time: harareNowTime() };
   const schedule = {
     repeat,
     date: validFrom,
-    leaveDate,
     from: validFrom,
     until: validUntil,
     days: recurringDays,
@@ -140,6 +137,12 @@ export async function createPass(_previous: CreatePassState, formData: FormData)
       }
       // The pass screen opens with its own "ready" moment, so no toast.
       redirect(`/resident/passes/${data.id}?created=1`);
+    }
+
+    if (error?.message === "guest_still_inside") {
+      return {
+        error: `${visitorName} is still inside. Make their exit code, or say they've already left, and then you can invite them again.`,
+      };
     }
 
     // 23505 = Postgres unique_violation: another active pass in this

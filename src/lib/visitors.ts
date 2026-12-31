@@ -1,5 +1,5 @@
 import type { DisplayStatus } from "@/lib/pass-status";
-import { lengthOfTime, minutesOverdue, wallMinutes } from "@/lib/visit-times";
+import { GRACE_MINUTES, wallMinutes } from "@/lib/visit-times";
 import { addDays, formatHarareClockTime, formatTime12h, harareDateOf, harareIso, isoDowOf, WEEKDAY_NAMES } from "@/lib/time";
 
 // How a resident sees their visitors: who is coming, who is in the estate
@@ -12,8 +12,8 @@ export type Visit = {
   timeIn: string;
   exitCode: string | null;
   exitConfirmedAt: string | null;
-  /** When this visit is due to end, extension included. Older visits have none. */
-  dueOutAt: string | null;
+  /** When they were expected to arrive. Visits from before that was kept have none. */
+  expectedFrom: string | null;
 };
 
 export type VisitorPass = {
@@ -80,9 +80,10 @@ export function relativeDay(date: string, today: string): string {
   return date.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${part("year")}`;
 }
 
-// The same, for the middle of a sentence: "today", but still "Sat 2 Jan".
+// The same, for the middle of a sentence: "today" or "yesterday, 5 PM", but
+// still "Sat 2 Jan".
 export function midSentence(day: string): string {
-  return /^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day;
+  return day.replace(/^(Today|Tomorrow|Yesterday)\b/, (word) => word.toLowerCase());
 }
 
 export function describeDays(days: number[] | null): string {
@@ -94,22 +95,21 @@ export function describeDays(days: number[] | null): string {
 }
 
 // The next date this pass could open the gate, or null if there isn't one.
+// Someone a little late still can, so the day isn't over until the gate says so.
 // `skipToday` is for someone who has already been and gone today.
 export function nextVisitDate(
   pass: Pick<VisitorPass, "pass_type" | "valid_from" | "valid_until" | "arrival_time_end" | "recurring_days">,
   now: Now,
   skipToday = false,
 ): string | null {
-  const end = pass.arrival_time_end.slice(0, 5);
+  const todayIsOver =
+    skipToday ||
+    wallMinutes(now.today, now.time) > wallMinutes(now.today, pass.arrival_time_end) + GRACE_MINUTES;
+  const from = pass.valid_from > now.today ? pass.valid_from : todayIsOver ? addDays(now.today, 1) : now.today;
 
   if (pass.pass_type === "one_visit") {
-    if (pass.valid_from > now.today) return pass.valid_from;
-    // A longer stay can still begin on any day before the last.
-    return `${now.today} ${now.time}` <= `${pass.valid_until} ${end}` ? now.today : null;
+    return pass.valid_from >= from ? pass.valid_from : null;
   }
-
-  const todayIsOver = skipToday || now.time > end;
-  const from = pass.valid_from > now.today ? pass.valid_from : todayIsOver ? addDays(now.today, 1) : now.today;
   for (let i = 0; i < 7; i++) {
     const date = addDays(from, i);
     if (date > pass.valid_until) return null;
@@ -124,10 +124,10 @@ export function hasOpenVisit(pass: Pick<VisitorPass, "pass_kind" | "visit">): bo
 }
 
 export function visitorGroup(pass: VisitorPass, now: Now): VisitorGroup {
-  // Inside until a guard signs them out. Visits from before leaving times
-  // existed often have no exit logged, so those only count today and the day
-  // after, or one missed exit would show a weekly gardener as inside for good.
-  if (hasOpenVisit(pass) && (pass.visit!.dueOutAt || harareDateOf(pass.visit!.timeIn) >= addDays(now.today, -1))) {
+  // Inside until a guard signs them out or the resident says they've gone.
+  // Older visits often have no exit logged, so those only count today and the
+  // day after, or one missed exit would show a weekly gardener as inside for good.
+  if (hasOpenVisit(pass) && (pass.visit!.expectedFrom || harareDateOf(pass.visit!.timeIn) >= addDays(now.today, -1))) {
     return "inside";
   }
   return pass.display === "active" || pass.display === "upcoming" ? "expected" : "past";
@@ -152,23 +152,6 @@ export function timeRange(pass: Pick<VisitorPass, "arrival_time_start" | "arriva
   return `${formatTime12h(pass.arrival_time_start)} to ${formatTime12h(pass.arrival_time_end)}`;
 }
 
-type Dated = Pick<VisitorPass, "arrival_time_start" | "arrival_time_end" | "valid_from" | "valid_until" | "pass_type">;
-
-// The same, naming the last day when a visit runs on past the first:
-// "6 PM to tomorrow, 9 AM".
-export function visitTimes(pass: Dated, today: string): string {
-  if (pass.pass_type === "recurring" || pass.valid_from === pass.valid_until) return timeRange(pass);
-  const lastDay = midSentence(relativeDay(pass.valid_until, today));
-  return `${formatTime12h(pass.arrival_time_start)} to ${lastDay}, ${formatTime12h(pass.arrival_time_end)}`;
-}
-
-// How long someone has stayed past their leaving time, or null.
-export function overdueBy(pass: Pick<VisitorPass, "pass_kind" | "visit">, now: Now): string | null {
-  if (!hasOpenVisit(pass)) return null;
-  const minutes = minutesOverdue({ exit_confirmed_at: null, expected_out_at: pass.visit!.dueOutAt, extended_until: null }, now);
-  return minutes > 0 ? lengthOfTime(minutes) : null;
-}
-
 // Keeps "8 AM" on one line when the text around it wraps.
 export function keepTimesTogether(text: string): string {
   return text.replace(/ (AM|PM)\b/g, "\u00a0$1");
@@ -181,7 +164,7 @@ export function describeVisit(pass: VisitorPass, now: Now): string {
   if (group === "expected") {
     if (pass.pass_type === "one_visit") {
       return nextVisitDate(pass, now)
-        ? `${relativeDay(pass.valid_from, now.today)}, ${visitTimes(pass, now.today)}`
+        ? `${relativeDay(pass.valid_from, now.today)}, ${timeRange(pass)}`
         : `Was due by ${formatTime12h(pass.arrival_time_end)} today`;
     }
     const starts = pass.valid_from > now.today ? `, from ${midSentence(relativeDay(pass.valid_from, now.today))}` : "";
@@ -192,12 +175,6 @@ export function describeVisit(pass: VisitorPass, now: Now): string {
     return pass.pass_type === "one_visit" ? `Cancelled, was for ${midSentence(relativeDay(pass.valid_from, now.today))}` : "Cancelled";
   }
   if (pass.visit?.exitConfirmedAt) return `Left ${moment(pass.visit.exitConfirmedAt, now.today)}`;
-  if (pass.visit && group === "inside" && pass.visit.dueOutAt) {
-    const due = moment(pass.visit.dueOutAt, now.today);
-    return overdueBy(pass, now)
-      ? `Was due to leave ${due}`
-      : `Arrived ${moment(pass.visit.timeIn, now.today)}, leaves by ${due}`;
-  }
   if (pass.visit) {
     return `Arrived ${moment(pass.visit.timeIn, now.today)}${group === "past" ? ", no exit logged" : ""}`;
   }
@@ -214,14 +191,10 @@ export function sortVisitors(passes: VisitorPass[], group: VisitorGroup, now: No
   return [...passes].sort((a, b) => key(b).localeCompare(key(a)));
 }
 
-// The longest a single invitation can run. Anything longer is a repeat pass.
-export const LONGEST_VISIT_DAYS = 30;
-
 export type Schedule = {
   repeat: boolean;
-  /** The day they come, and the day they leave. */
+  /** The day of a single visit. */
   date: string;
-  leaveDate: string;
   /** A repeat pass's first and last day, and days of the week. */
   from: string;
   until: string;
@@ -236,9 +209,9 @@ export function scheduleProblem(plan: Schedule, now: Now): string | null {
   const isTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`));
   if (!isTime(plan.start) || !isTime(plan.end)) return "Set both times.";
+  if (plan.start >= plan.end) return "The end time must be after the start time.";
 
   if (plan.repeat) {
-    if (plan.start >= plan.end) return "The end time must be after the start time.";
     if (plan.days.length === 0) return "Choose which days of the week.";
     if (!isDate(plan.from) || !isDate(plan.until)) return "Choose the first and last day.";
     if (plan.from > plan.until) return "The last day must be after the first day.";
@@ -247,14 +220,8 @@ export function scheduleProblem(plan: Schedule, now: Now): string | null {
   }
 
   if (!isDate(plan.date)) return "Choose the day.";
-  if (!isDate(plan.leaveDate)) return "Choose the day they leave.";
-  if (plan.leaveDate < plan.date) return "They can't leave before the day they arrive.";
-  if (plan.leaveDate === plan.date && plan.start >= plan.end) return "The end time must be after the start time.";
-  if (plan.leaveDate > addDays(plan.date, LONGEST_VISIT_DAYS)) {
-    return `One visit can last up to ${LONGEST_VISIT_DAYS} days. For longer, choose Repeat.`;
-  }
-  if (plan.leaveDate < now.today) return "That day has already passed.";
-  if (wallMinutes(now.today, now.time) > wallMinutes(plan.leaveDate, plan.end)) {
+  if (plan.date < now.today) return "That day has already passed.";
+  if (plan.date === now.today && now.time > plan.end) {
     return `It's already past ${formatTime12h(plan.end)} today. Choose a later time or another day.`;
   }
   return null;
@@ -264,29 +231,20 @@ export type InviteDraft = Schedule & { name: string; kind: "entry" | "exit" };
 
 // Says back what the resident is about to create, or what is still missing.
 export function describeInvite(draft: InviteDraft, now: Now): { ok: boolean; text: string } {
-  // A new invitation can't start in the past, though an old one being moved may.
-  const past = draft.repeat ? draft.from && draft.from < now.today : draft.date && draft.date < now.today;
-  const problem = past ? "That day has already passed." : scheduleProblem(draft, now);
+  // A repeat pass that has begun can be changed, but a new one can't begin in the past.
+  const past = draft.repeat && draft.from && draft.from < now.today;
+  const problem = past ? "The first day has already passed." : scheduleProblem(draft, now);
   if (problem) return { ok: false, text: problem };
 
   const who = firstName(draft.name) || "Your visitor";
   const can = draft.kind === "exit" ? "can leave" : "can come in";
 
+  const times = timeRange({ arrival_time_start: draft.start, arrival_time_end: draft.end });
+
   if (!draft.repeat) {
-    const times = visitTimes(
-      {
-        pass_type: "one_visit",
-        valid_from: draft.date,
-        valid_until: draft.leaveDate,
-        arrival_time_start: draft.start,
-        arrival_time_end: draft.end,
-      },
-      now.today,
-    );
     return { ok: true, text: `${who} ${can} once, ${midSentence(relativeDay(draft.date, now.today))}, ${times}.` };
   }
 
-  const times = timeRange({ arrival_time_start: draft.start, arrival_time_end: draft.end });
   const days = describeDays(draft.days);
   const every = days === "Every day" ? "every day" : days === "Weekdays" ? "on weekdays" : `every ${days}`;
   return {

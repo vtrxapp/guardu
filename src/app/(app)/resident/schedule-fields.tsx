@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { addDays } from "@/lib/time";
 import { relativeDay } from "@/lib/visitors";
 
 // The tiles a visit's days and times are set in: a small label over a large
@@ -45,7 +44,6 @@ export function DateTile({
   onChange,
   today,
   min,
-  sameAs,
   tone = "white",
 }: {
   label: string;
@@ -53,22 +51,13 @@ export function DateTile({
   onChange: (date: string) => void;
   today: string;
   min?: string;
-  /** Another day to read as "The same day", for when they leave. */
-  sameAs?: string;
   tone?: Tone;
 }) {
-  const shown = !date
-    ? "Choose a day"
-    : date === sameAs
-      ? "The same day"
-      : sameAs && date === addDays(sameAs, 1)
-        ? `The next day, ${relativeDay(date, today)}`
-        : relativeDay(date, today);
   return (
     <label className={tile(tone)}>
       <TileLabel>{label}</TileLabel>
       <span aria-hidden="true" className={`text-[17px] font-medium ${date ? "" : "text-navy/65"}`}>
-        {shown}
+        {date ? relativeDay(date, today) : "Choose a day"}
       </span>
       <input
         type="date"
