@@ -125,25 +125,24 @@ describe("describeVisitRow", () => {
     expect(describeVisitRow(overnight, today)).toMatchObject({ time: "Sun 20 Dec, 5 PM", status: "Left Mon 21 Dec, 9 AM" });
   });
 
-  test("says when they were let in, whether they're still inside or have left", () => {
+  test("says they were let in, whether they're still inside or have left", () => {
     const left = visit({ exit_confirmed_at: "2026-12-26T10:15:00Z" });
-    expect(describeVisitRow(visit(), today)).toMatchObject({ gateTime: "Let in 11:20 AM", status: "Inside" });
-    expect(describeVisitRow(left, today)).toMatchObject({ gateTime: "Let in 11:20 AM", status: "Left 12:15 PM" });
-    expect(describeVisitRow(left, "2026-12-27").gateTime).toBe("Let in yesterday, 11:20 AM");
-    expect(describeVisitRow(left, "2026-12-30").gateTime).toBe("Let in Sat 26 Dec, 11:20 AM");
+    expect(describeVisitRow(visit(), today)).toMatchObject({ letIn: true, time: "11:20 AM", status: "Inside" });
+    expect(describeVisitRow(left, today)).toMatchObject({ letIn: true, time: "11:20 AM", status: "Left 12:15 PM" });
   });
 
   test("never says someone was let in when they were turned away or only leaving", () => {
-    expect(describeVisitRow(visit({ result: "denied", reason: "not_found" }), today).gateTime).toBe("11:20 AM");
+    expect(describeVisitRow(visit({ result: "denied", reason: "not_found" }), today).letIn).toBe(false);
     const leaving = visit({ exit_only: true, exit_confirmed_at: "2026-12-26T09:20:00Z" });
-    expect(describeVisitRow(leaving, today).gateTime).toBe("11:20 AM");
+    expect(describeVisitRow(leaving, today).letIn).toBe(false);
   });
 
   test("an old visit with no exit isn't called inside", () => {
     expect(describeVisitRow(visit({ time_in: "2026-12-20T15:00:00Z" }), today)).toMatchObject({
       tone: "gone",
-      status: "Let in",
-      detail: "No exit logged",
+      letIn: true,
+      status: "No exit logged",
+      detail: null,
     });
   });
 
@@ -151,7 +150,7 @@ describe("describeVisitRow", () => {
     const row = visit({ pass: null, visitor_name: "Courier", house: { label: "4 Flamboyant Rd" } });
     expect(describeVisitRow(row, today)).toMatchObject({ code: null, status: "Inside", detail: "Agreed by phone" });
     const old = { ...row, time_in: "2026-12-20T15:00:00Z" };
-    expect(describeVisitRow(old, today)).toMatchObject({ status: "Let in", detail: "Agreed by phone" });
+    expect(describeVisitRow(old, today)).toMatchObject({ status: "No exit logged", detail: "Agreed by phone" });
   });
 
   // Expected between 10 and 11 AM; arrived at 11:20 AM.
