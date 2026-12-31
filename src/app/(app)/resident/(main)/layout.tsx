@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { requireProfile } from "@/lib/auth";
 import { ResidentNav } from "./resident-nav";
 
@@ -14,6 +15,8 @@ export default async function ResidentMainLayout({ children }: { children: React
 
   return (
     <main className="flex flex-1 flex-col bg-bg text-navy">
+      {/* Only their own visitors' visits: the database sends nobody else's. */}
+      <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
       {children}
       <ResidentNav />
     </main>

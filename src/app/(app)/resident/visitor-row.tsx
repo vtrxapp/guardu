@@ -10,7 +10,7 @@ export function VisitorRowLink({ row, showPlate = false }: { row: VisitorRow; sh
   return (
     <li>
       <Link
-        href={`/resident/passes/${row.id}`}
+        href={row.href}
         className="flex min-h-[4.5rem] items-center gap-3 rounded-[22px] bg-card px-3.5 py-3 transition-transform duration-100 active:scale-[0.98]"
       >
         <Avatar

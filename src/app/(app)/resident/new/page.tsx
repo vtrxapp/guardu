@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { harareNowTime, harareToday } from "@/lib/time";
-import { loadVisitors } from "../load-visitors";
+import { loadVisitors, visitorHref } from "../load-visitors";
 import { NewPassForm } from "./new-pass-form";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -51,7 +51,7 @@ export default async function NewPassPage({
     <NewPassForm
       savedVisitors={savedVisitors ?? []}
       entryPasses={entryPasses ?? []}
-      insideGuests={groups.inside.map((p) => ({ passId: p.id, name: p.visitor_name, phone: p.visitor_phone }))}
+      insideGuests={groups.inside.map((p) => ({ href: visitorHref(p), name: p.visitor_name, phone: p.visitor_phone }))}
       initialSavedId={typeof saved === "string" ? saved : null}
       initialVisitor={
         earlierPass
