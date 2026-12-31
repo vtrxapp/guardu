@@ -41,7 +41,7 @@ function Picker({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-11 w-full appearance-none truncate rounded-full bg-well pr-10 pl-4 text-[15px] outline-none focus:ring-2 focus:ring-navy ${
+        className={`h-11 w-full appearance-none truncate rounded-full bg-well pr-10 pl-4 text-[15px] outline-none max-sm:pr-8 max-sm:pl-3.5 focus:ring-2 focus:ring-navy ${
           value ? "font-semibold ring-1 ring-navy" : ""
         }`}
       >
@@ -52,7 +52,7 @@ function Picker({
         ))}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-navy/65"
+        className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 max-sm:right-3 -translate-y-1/2 text-navy/65"
         aria-hidden="true"
       />
     </div>
@@ -194,7 +194,7 @@ export function LogFilters({
             </button>
           );
         })}
-        <div key={resets} className="flex w-full items-center gap-2 text-[15px] sm:w-auto">
+        <div key={resets} className="order-1 flex w-full items-center gap-2 text-[15px] sm:w-auto">
           <div className="flex-1 sm:w-40 sm:flex-none">
             <DateField
               name="from"
@@ -215,7 +215,8 @@ export function LogFilters({
             />
           </div>
         </div>
-        <span className="flex h-11 items-center px-1 text-navy/65">{pending ? <ThreeDotLoader /> : null}</span>
+        {/* On a phone this goes beside the buttons, so it never leaves an empty line. */}
+        <span className="flex h-11 items-center px-1 text-navy/65 sm:order-2">{pending ? <ThreeDotLoader /> : null}</span>
       </div>
     </div>
   );
