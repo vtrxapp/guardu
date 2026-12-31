@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MessageCircle, RotateCcw } from "lucide-react";
-import { GateScreen, type Practice } from "@/app/guard/gate-screen";
+import { GateScreen, type Practice } from "@/app/(app)/guard/gate-screen";
 import { Button } from "@/components/button";
 import { LogoBadge } from "@/components/logo";
 import { Segmented } from "@/components/segmented";
@@ -21,7 +21,7 @@ type Side = "resident" | "guard";
 const roundLink =
   "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-base font-semibold transition-colors duration-150 hover:bg-white/60";
 
-export function Demo() {
+export function Demo({ signInUrl }: { signInUrl: string }) {
   const [demo] = useState(createDemoGate);
   const state = useSyncExternalStore(demo.subscribe, demo.get, demo.get);
   // On a phone only one side fits, so people switch between them. On a wide
@@ -55,13 +55,15 @@ export function Demo() {
     <main className="flex flex-1 flex-col bg-bg px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-navy sm:px-6">
       <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-4">
         <header className="flex items-center justify-between gap-3">
-          <LogoBadge className="h-5" still />
+          <Link href="/" className="rounded-full">
+            <LogoBadge className="h-5" still />
+          </Link>
           <div className="flex gap-2">
             <button type="button" onClick={startAgain} aria-label="Start again" className={`${roundLink} max-sm:w-12 max-sm:px-0`}>
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               <span className="max-sm:hidden">Start again</span>
             </button>
-            <Link href="/login" className={roundLink}>
+            <Link href={signInUrl} className={roundLink}>
               Sign in
             </Link>
           </div>

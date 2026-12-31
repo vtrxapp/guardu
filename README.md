@@ -108,7 +108,8 @@ exact ID.
 ## Project layout
 
 ```
-src/app/             Pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(app)/       The app's pages, grouped by role (login, resident/, guard/, manager/)
+src/app/(site)/      The public website
 src/lib/supabase/    Supabase client setup (browser, server, admin, session refresh)
 src/lib/auth.ts       Helper that loads the signed-in person's role and estate
 src/lib/manager-people.ts  Shared add/remove-account logic for residents and guards
@@ -144,7 +145,7 @@ live from today's date in Harare, not stored, so nothing needs a background
 job to flip passes over at midnight. A resident can cancel any pass that
 hasn't happened yet.
 
-All of this is validated on the server (`src/app/resident/new/actions.ts`),
+All of this is validated on the server (`src/app/(app)/resident/new/actions.ts`),
 not only in the browser: the visitor's WhatsApp number must be a real
 number, either a Zimbabwe mobile number (`077...` or `+263...`) or any
 other country's international number (a visitor might use a foreign
@@ -354,7 +355,8 @@ of moving between its tabs:
   extra service). **One manual step is needed for this to work**: in the
   Supabase dashboard, go to Authentication → URL Configuration →
   Redirect URLs, and add:
-  - `https://guardu-iqhm.vercel.app/auth/confirm` (production)
+  - `https://vaultexapp.vercel.app/auth/confirm` (the app)
+  - `https://guardu-iqhm.vercel.app/auth/confirm` (the app's first address)
   - `http://localhost:3000/auth/confirm` (if you run it locally)
 
   Without this, Supabase will refuse the reset link and the email won't
@@ -370,6 +372,12 @@ of moving between its tabs:
   the logo sits on a dark badge. Screens use `src/components/logo.tsx`; the app
   icons are in `public/icons`. `public/brand/wordmark.png` is only used by the
   password-reset email, because email apps can't show SVG pictures.
+  On dark backgrounds the second half of the name is lime. On light ones it
+  stays ink, because lime can't be read there.
+- **Moving logo**: `src/components/logo.tsx` draws it in pieces, and "the
+  logo" in `src/app/globals.css` opens the gate and brings the name out. It's
+  used on the website and the sign-in pages, and keeps still for anyone whose
+  device asks for less movement.
 - **New colours**: near-black ink, warm stone and signal lime. Lime means
   "go", so it is only used for approvals and the main button on a screen,
   always with ink text. The colours live at the top of `src/app/globals.css`.
@@ -430,6 +438,39 @@ of moving between its tabs:
   and new password share one frame, `src/components/auth-shell.tsx`.
 - Pop-ups and side panels are all built on `src/components/modal.tsx`, and
   form boxes on `src/components/form-fields.tsx`.
+
+## The public website
+
+One project, two addresses:
+
+- **https://vaultexplatform.vercel.app** is the website, for anyone.
+- **https://vaultexapp.vercel.app** is the app, and opens at sign-in.
+
+Each sends you to the other for a page that belongs there. The app's first
+address, https://guardu-iqhm.vercel.app, still works for phones that installed it
+there. A preview, or your own computer, has both at one address: the website until
+you sign in, then the app. The addresses and these rules are in
+`src/lib/addresses.ts`; change them there if you buy a domain, and add the new one
+in Vercel (Settings, Domains) and in Supabase (see "Forgot password" above).
+
+- **Pages**: the homepage, Request a demo, Contact, Privacy and Terms, all in
+  `src/app/(site)`, and the demo anyone can try, in `src/app/demo`.
+- **Where requests go**: the `enquiries` table. In Supabase, open Table Editor,
+  then `enquiries`. Only the website's own server can add rows; nobody can
+  reach the table from outside. It accepts at most 200 in 24 hours, and 20 from any
+  one internet connection, to stop junk filling the table.
+  No email is sent when one arrives, so check the table.
+- **Things to fill in**: `src/lib/site.ts` holds the public WhatsApp number and
+  email, social links, and quotes from real customers. Anything empty stays
+  hidden. The privacy policy and terms say "This is a draft" until a lawyer has
+  checked them and `LEGAL_PAGES_CHECKED` is set to `true`.
+- **Older phones**: the website and app work from Safari 15.4 (iPhones on
+  iOS 15.4 and later). `browserslist` in `package.json` is what makes that so;
+  Next.js on its own would only go back to 16.4.
+- **The model estate**: the pictures come from `design/estate-model.py`, which
+  explains at the top how to draw them again. `design/brand-colours.py` then puts
+  them into the brand's lime and ink. The website uses the same theme colours as
+  the app, from the top of `src/app/globals.css`.
 
 ## Project status
 

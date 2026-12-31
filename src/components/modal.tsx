@@ -6,6 +6,7 @@ const PLACES = {
   center: "m-auto w-[calc(100%-3rem)] max-w-sm rounded-[24px]",
   right: "ml-auto h-dvh max-h-none w-full max-w-md sm:rounded-l-[28px]",
   left: "mr-auto h-dvh max-h-none w-[min(18rem,85vw)] rounded-r-[28px]",
+  full: "h-dvh max-h-none w-full max-w-none",
 };
 
 // Every pop-up in the app. A native modal <dialog>, so the browser keeps

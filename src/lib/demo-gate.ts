@@ -2,7 +2,7 @@
 // lives in the visitor's own browser. The answers come from the same rules as
 // the real gate (gate-check.ts), so the demo can't show something the app
 // wouldn't do.
-import type { CheckCodeResult, CheckExitCodeResult, ConfirmEntryResult } from "@/app/guard/actions";
+import type { CheckCodeResult, CheckExitCodeResult, ConfirmEntryResult } from "@/app/(app)/guard/actions";
 import { evaluatePassValidity, isVisitorBlocked, type GateReason, type PassForGateCheck } from "./gate-check";
 import { describeGateLogRow, type GateLogEntry, type GateLogRow } from "./gate-log";
 import { addDays, harareIsoDow, harareNowTime, harareToday } from "./time";
@@ -27,6 +27,8 @@ export type DemoPass = PassForGateCheck & {
   vehicle_plate: string | null;
   exitCode: string | null;
   arrivedAt: string | null;
+  /** The log row written when they came in. */
+  arrivalRowId: string | null;
   leftAt: string | null;
 };
 
@@ -137,6 +139,7 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       recurring_days: null,
       exitCode: null,
       arrivedAt: null,
+      arrivalRowId: null,
       leftAt: null,
     };
   }
@@ -254,9 +257,10 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       if (!pass) return { ok: false, message: "This pass could not be found." };
       const allowed = decision === "allow";
       const at = now().at;
+      const log = logRow(pass, allowed ? "allowed" : "denied", allowed ? null : "Denied by guard", at);
       set({
-        passes: allowed ? changePass(pass.id, { status: "used", arrivedAt: at }) : state.passes,
-        log: logRow(pass, allowed ? "allowed" : "denied", allowed ? null : "Denied by guard", at),
+        passes: allowed ? changePass(pass.id, { status: "used", arrivedAt: at, arrivalRowId: log[0].id }) : state.passes,
+        log,
         done: finished(allowed ? "in" : undefined),
         visitor: null,
         notice: {
@@ -272,10 +276,9 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       const pass = target.kind === "arrival" ? find(target.entryLogId) : null;
       if (!pass) return { ok: false, message: "This visit could not be found." };
       const at = now().at;
-      const entry = state.log.find((row) => row.result === "allowed" && row.time_in === pass.arrivedAt);
       set({
         passes: changePass(pass.id, { leftAt: at }),
-        log: state.log.map((row) => (row === entry ? { ...row, exit_confirmed_at: at } : row)),
+        log: state.log.map((row) => (row.id === pass.arrivalRowId ? { ...row, exit_confirmed_at: at } : row)),
         done: finished("out"),
         visitor: null,
         notice: { id: nextId++, title: "Visitor exited", body: `${pass.visitor_name} has left the estate.` },

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizePhone } from "@/lib/phone";
+import { normalizePhone, spacedPhone } from "@/lib/phone";
 
 describe("normalizePhone", () => {
   test("accepts local Zimbabwe 07x format", () => {
@@ -56,5 +56,12 @@ describe("normalizePhone", () => {
 
   test("rejects empty input", () => {
     expect(normalizePhone("")).toBeNull();
+  });
+});
+
+describe("spacedPhone", () => {
+  test("spaces a Zimbabwe number and leaves others alone", () => {
+    expect(spacedPhone("+263779044050")).toBe("+263 77 904 4050");
+    expect(spacedPhone("+27821234567")).toBe("+27821234567");
   });
 });
