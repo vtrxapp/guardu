@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { SITE_URL } from "@/lib/site";
+import { SIGN_IN_URL, SITE_URL } from "@/lib/addresses";
 import { NoScripts } from "./no-scripts";
 import { Rises } from "./scene";
 import { SiteFooter } from "./site-footer";
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     locale: "en_GB",
     images: [{ url: "/site/share.png", width: 1200, height: 630, alt: "A scale model of an estate gate, with a lime line leading to one lit home." }],
   },
+  // Phones offer to install the app, not the website.
+  manifest: null,
+  appleWebApp: null,
   twitter: { card: "summary_large_image" },
 };
 
@@ -31,7 +34,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <a href="#main" className="absolute -top-20 left-4 z-50 rounded-full bg-white px-5 py-3 font-medium focus:top-3">
         Skip to the content
       </a>
-      <SiteNav />
+      <SiteNav signInUrl={SIGN_IN_URL} />
       <main id="main" className="flex-1">
         {children}
       </main>

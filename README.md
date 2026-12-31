@@ -355,7 +355,8 @@ of moving between its tabs:
   extra service). **One manual step is needed for this to work**: in the
   Supabase dashboard, go to Authentication → URL Configuration →
   Redirect URLs, and add:
-  - `https://guardu-iqhm.vercel.app/auth/confirm` (production)
+  - `https://vaultexapp.vercel.app/auth/confirm` (the app)
+  - `https://guardu-iqhm.vercel.app/auth/confirm` (the app's first address)
   - `http://localhost:3000/auth/confirm` (if you run it locally)
 
   Without this, Supabase will refuse the reset link and the email won't
@@ -440,12 +441,20 @@ of moving between its tabs:
 
 ## The public website
 
-Anyone who opens the main address without being signed in now sees the Vaultex
-website. Anyone signed in goes straight to their own screen, exactly as before,
-and the installed phone app still opens at sign-in.
+One project, two addresses:
+
+- **https://vaultexplatform.vercel.app** is the website, for anyone.
+- **https://vaultexapp.vercel.app** is the app, and opens at sign-in.
+
+Each sends you to the other for a page that belongs there. The app's first
+address, https://guardu-iqhm.vercel.app, still works for phones that installed it
+there. A preview, or your own computer, has both at one address: the website until
+you sign in, then the app. The addresses and these rules are in
+`src/lib/addresses.ts`; change them there if you buy a domain, and add the new one
+in Vercel (Settings, Domains) and in Supabase (see "Forgot password" above).
 
 - **Pages**: the homepage, Request a demo, Contact, Privacy and Terms, all in
-  `src/app/(site)`.
+  `src/app/(site)`, and the demo anyone can try, in `src/app/demo`.
 - **Where requests go**: the `enquiries` table. In Supabase, open Table Editor,
   then `enquiries`. Only the website's own server can add rows; nobody can
   reach the table from outside. It accepts at most 200 in 24 hours, and 20 from any

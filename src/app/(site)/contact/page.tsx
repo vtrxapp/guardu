@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { spacedPhone } from "@/lib/phone";
 import { CONTACT } from "@/lib/site";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { EnquiryForm } from "../enquiry-form";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   const ways = [
-    ...(CONTACT.whatsapp ? [{ label: "WhatsApp", text: CONTACT.whatsapp, href: buildWhatsAppLink(CONTACT.whatsapp, "Hello Vaultex") }] : []),
+    ...(CONTACT.whatsapp ? [{ label: "WhatsApp", text: spacedPhone(CONTACT.whatsapp), href: buildWhatsAppLink(CONTACT.whatsapp, "Hello Vaultex") }] : []),
     ...(CONTACT.email ? [{ label: "Email", text: CONTACT.email, href: `mailto:${CONTACT.email}` }] : []),
   ];
 

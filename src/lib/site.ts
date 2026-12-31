@@ -1,17 +1,13 @@
-// Facts about the business that the public website shows.
+import { COMPANY_PHONE } from "@/lib/whatsapp";
 
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || // "||": .env.example leaves it empty, which means unset
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000")
-).replace(/\/$/, "");
+// Facts about the business that the public website shows.
 
 // Shown publicly once filled in; anything left null simply doesn't appear.
 // WhatsApp is the full international number, e.g. "+263771234567".
+// These are ZvikoLabz's, who build Vaultex: the ones on zvikolabz.dev.
 export const CONTACT: { whatsapp: string | null; email: string | null } = {
-  whatsapp: null,
-  email: null,
+  whatsapp: COMPANY_PHONE,
+  email: "zvikolabz@outlook.com",
 };
 
 export const SOCIAL_LINKS: { label: string; href: string }[] = [];

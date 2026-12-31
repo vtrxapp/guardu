@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { SIGN_IN_URL } from "@/lib/addresses";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/site";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
@@ -10,7 +11,8 @@ const COLUMNS = [
       { href: "/#platform", label: "How it connects" },
       { href: "/#how-it-works", label: "How it works" },
       { href: "/#included", label: "What’s included" },
-      { href: "/login", label: "Sign in" },
+      { href: "/demo", label: "Try it yourself" },
+      { href: SIGN_IN_URL, label: "Sign in" },
     ],
   },
   {

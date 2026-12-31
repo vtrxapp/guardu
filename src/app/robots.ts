@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/addresses";
 
 // Search engines get the website. The app is behind sign-in anyway.
 export default function robots(): MetadataRoute.Robots {

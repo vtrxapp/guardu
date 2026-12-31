@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { SITE_URL, TESTIMONIALS } from "@/lib/site";
+import { SITE_URL } from "@/lib/addresses";
+import { TESTIMONIALS } from "@/lib/site";
 import { Hero } from "./hero";
 import { Included } from "./included";
 import { Journey } from "./journey";
@@ -14,10 +15,6 @@ const band = "px-5 py-24 md:px-[5vw] md:py-36";
 const wide = "mx-auto max-w-[1560px]";
 const heading = "text-[clamp(38px,5.4vw,84px)] leading-[0.98] font-medium tracking-[-0.045em] text-balance";
 const lead = "text-[clamp(18px,1.5vw,22px)] leading-relaxed text-pretty";
-
-// Someone who saved the app to their home screen before the website existed
-// still opens this address. Send them to sign in, not to a sales page.
-const APP_WINDOW = `if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)location.replace("/login")`;
 
 const ABOUT = {
   "@context": "https://schema.org",
@@ -119,7 +116,6 @@ export default function HomePage() {
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: APP_WINDOW }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT) }} />
 
       <Hero>
@@ -330,9 +326,15 @@ export default function HomePage() {
               <p className={`mt-6 max-w-[42ch] text-navy/80 ${lead}`}>
                 We’ll take you through a visit from all three sides: the invitation, the check at the gate and the record you’re left with. Bring your guards and your hardest questions.
               </p>
-              <SiteButton href="/request-a-demo" className="mt-8">
-                Request a demo
-              </SiteButton>
+              <p className={`mt-4 max-w-[42ch] text-navy/80 ${lead}`}>
+                Can’t wait? Make a code as a resident, then check it as the guard, on a pretend estate.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <SiteButton href="/request-a-demo">Request a demo</SiteButton>
+                <SiteButton href="/demo" look="inkline">
+                  Try it yourself
+                </SiteButton>
+              </div>
             </div>
             <dl className="border-t border-navy/20">
               {FACTS.map((fact) => (

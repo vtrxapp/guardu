@@ -12,10 +12,11 @@ const LINKS = [
   { href: "/#platform", label: "Platform" },
   { href: "/#solutions", label: "Solutions" },
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/demo", label: "Try it yourself" },
   { href: "/contact", label: "Contact" },
 ];
 
-export function SiteNav() {
+export function SiteNav({ signInUrl }: { signInUrl: string }) {
   // See-through only over the homepage's dark opening picture.
   const home = usePathname() === "/";
   const [scrolled, setScrolled] = useState(false);
@@ -43,12 +44,12 @@ export function SiteNav() {
         </Link>
         <nav aria-label="Main" className="main-links hidden items-center lg:flex">
           {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="flex min-h-11 items-center px-4 text-base text-white/85 hover:text-white">
+            <Link key={link.href} href={link.href} className="flex min-h-11 items-center px-3 text-base xl:px-4 text-white/85 hover:text-white">
               {link.label}
             </Link>
           ))}
         </nav>
-        <Link href="/login" className="sign-in hidden min-h-11 items-center px-4 text-base text-white/85 hover:text-white sm:flex">
+        <Link href={signInUrl} className="sign-in hidden min-h-11 items-center px-4 text-base text-white/85 hover:text-white sm:flex">
           Sign in
         </Link>
         <SiteButton href="/request-a-demo" className="ml-2 !min-h-11 !px-5 !text-base">
@@ -79,7 +80,7 @@ export function SiteNav() {
           </button>
         </div>
         <nav aria-label="Menu" className="mt-4 flex flex-col">
-          {[...LINKS, { href: "/login", label: "Sign in" }].map((link) => (
+          {[...LINKS, { href: signInUrl, label: "Sign in" }].map((link) => (
             <Link
               key={link.href}
               href={link.href}

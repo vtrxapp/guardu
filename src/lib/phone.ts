@@ -20,3 +20,9 @@ export function normalizePhone(raw: string): string | null {
 
   return null;
 }
+
+// "+263779044050" as people read it: "+263 77 904 4050". Other countries group
+// theirs differently, so those stay as they are.
+export function spacedPhone(phoneE164: string): string {
+  return phoneE164.replace(/^\+263(\d{2})(\d{3})(\d{4})$/, "+263 $1 $2 $3");
+}
