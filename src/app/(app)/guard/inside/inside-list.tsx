@@ -34,7 +34,7 @@ function VisitCard({ visit }: { visit: InsideVisit }) {
   }
 
   return (
-    <li className="flex flex-col gap-4 rounded-[24px] bg-bg p-4 min-[380px]:p-5">
+    <li className="flex flex-col gap-4 rounded-[24px] bg-well p-4 min-[380px]:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl leading-snug font-semibold break-words">{visit.name}</h2>
@@ -56,7 +56,7 @@ function VisitCard({ visit }: { visit: InsideVisit }) {
         <ConfirmDialog
           triggerLabel="They've left"
           triggerIcon={<LogOut className="h-5 w-5" aria-hidden="true" />}
-          triggerClassName={`${action} flex-auto bg-navy text-white`}
+          triggerClassName={`${action} flex-auto bg-solid text-white`}
           title={`Has ${who} left?`}
           description={`Only sign them out once you've seen them go. The log will show that no exit code was checked.`}
           confirmLabel="Yes, sign out"
@@ -65,7 +65,7 @@ function VisitCard({ visit }: { visit: InsideVisit }) {
           onConfirm={signOut}
         />
         {visit.resident?.phone ? (
-          <a href={`tel:${visit.resident.phone}`} className={`${action} flex-auto bg-white`}>
+          <a href={`tel:${visit.resident.phone}`} className={`${action} flex-auto bg-card`}>
             <Phone className="h-5 w-5" aria-hidden="true" />
             Call {firstName(visit.resident.full_name)}
           </a>

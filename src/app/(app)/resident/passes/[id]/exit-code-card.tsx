@@ -41,7 +41,7 @@ export function ExitCodeCard({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-[32px] bg-white p-5">
+    <section className="flex flex-col gap-4 rounded-[32px] bg-card p-5">
       <div>
         <h2 className="text-[19px] font-semibold">{code ? "Exit code" : `${firstName(visitorName)} leaving soon?`}</h2>
         <p className="mt-1 text-base leading-snug text-navy/75">
@@ -64,7 +64,7 @@ export function ExitCodeCard({
             href={buildWhatsAppLink(visitorPhone, buildExitCodeMessage(visitorName, code, estateName))}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-navy text-[17px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
+            className="flex h-14 items-center justify-center gap-2.5 rounded-full bg-solid text-[17px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
           >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
             Send exit code

@@ -27,7 +27,7 @@ function describeWeek(start: string, end: string): string {
 }
 
 const weekButton =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95";
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card transition-transform duration-100 active:scale-95";
 
 type ScheduleRow = {
   id: string;
@@ -111,7 +111,7 @@ export default async function SchedulePage({
         {thisWeek ? null : (
           <Link
             href="/manager/schedule"
-            className="flex h-11 items-center rounded-full bg-white px-4 text-[15px] font-semibold transition-transform duration-100 active:scale-95"
+            className="flex h-11 items-center rounded-full bg-card px-4 text-[15px] font-semibold transition-transform duration-100 active:scale-95"
           >
             This week
           </Link>
@@ -119,7 +119,7 @@ export default async function SchedulePage({
       </div>
 
       {guardList.length === 0 ? (
-        <section className="rounded-[26px] bg-white">
+        <section className="rounded-[26px] bg-card">
           <EmptyNote title="No guards to schedule yet">
             <Link href="/manager/guards" className="font-semibold text-success underline">
               Add your guards

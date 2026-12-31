@@ -15,7 +15,7 @@ export type Resident = Person & { house_id: string | null; is_primary_contact: b
 
 const EMPTY = { fullName: "", email: "", password: "", phone: "", houseId: "" };
 const quiet =
-  "flex h-12 items-center gap-2 rounded-full bg-bg px-5 text-base font-semibold transition-transform duration-100 active:scale-[0.98] disabled:opacity-60";
+  "flex h-12 items-center gap-2 rounded-full bg-well px-5 text-base font-semibold transition-transform duration-100 active:scale-[0.98] disabled:opacity-60";
 
 // Adds a resident, or edits the one it is given. Someone's email is their
 // login, so once they exist only they can change it, in their own Settings.
@@ -130,7 +130,7 @@ export function ResidentForm({
             <ConfirmDialog
               triggerLabel="Deactivate"
               triggerIcon={<UserMinus className="h-[18px] w-[18px]" aria-hidden="true" />}
-              triggerClassName={`${quiet} text-danger`}
+              triggerClassName={`${quiet} text-alert-ink`}
               title={`Deactivate ${resident.full_name}?`}
               description="They won't be able to sign in, and passes their visitors haven't used yet will stop working. Past visits stay in the log, and you can reactivate them later."
               confirmLabel="Deactivate"

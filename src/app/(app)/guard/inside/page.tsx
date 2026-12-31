@@ -17,7 +17,7 @@ export default async function InsidePage() {
   const rows = await loadInside(profile.estate_id);
 
   return (
-    <section className="flex flex-1 flex-col rounded-[32px] bg-white p-5 min-[380px]:p-6 split:px-9 split:py-8">
+    <section className="flex flex-1 flex-col rounded-[32px] bg-card p-5 min-[380px]:p-6 split:px-9 split:py-8">
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
       <TimedRefresh />
       <InsideList

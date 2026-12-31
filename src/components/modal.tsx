@@ -18,7 +18,7 @@ export function Modal({
   label,
   place = "center",
   locked = false,
-  className = "bg-white",
+  className = "bg-card",
   children,
 }: {
   open: boolean;

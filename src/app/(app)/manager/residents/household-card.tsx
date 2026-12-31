@@ -9,7 +9,7 @@ import type { Resident } from "./resident-form";
 
 const ICONS = 6;
 const pill =
-  "flex h-11 items-center justify-center gap-1.5 rounded-full bg-bg px-4.5 text-[15px] font-semibold transition-transform duration-100 active:scale-95";
+  "flex h-11 items-center justify-center gap-1.5 rounded-full bg-well px-4.5 text-[15px] font-semibold transition-transform duration-100 active:scale-95";
 
 export function ResidentRow({ resident, onEdit }: { resident: Resident; onEdit: () => void }) {
   return (
@@ -17,7 +17,7 @@ export function ResidentRow({ resident, onEdit }: { resident: Resident; onEdit: 
       <Avatar
         src={resident.avatar_url}
         size={40}
-        className="!bg-bg text-sm font-semibold"
+        className="!bg-well text-sm font-semibold"
         fallback={<span aria-hidden="true">{initials(resident.full_name)}</span>}
       />
       <div className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export function HouseholdCard({
   return (
     <li
       className={`rounded-[26px] px-5 pt-5 pb-4 ${
-        empty ? "outline-2 -outline-offset-2 outline-dashed outline-navy/30" : "bg-white"
+        empty ? "outline-2 -outline-offset-2 outline-dashed outline-navy/30" : "bg-card"
       }`}
     >
       <div className="flex items-start justify-between gap-4">

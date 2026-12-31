@@ -15,7 +15,7 @@ const LONGER = [
 ];
 
 const chip =
-  "flex h-12 flex-auto items-center justify-center rounded-full bg-bg px-3 text-base font-semibold whitespace-nowrap transition-transform duration-100 active:scale-95 disabled:opacity-60";
+  "flex h-12 flex-auto items-center justify-center rounded-full bg-well px-3 text-base font-semibold whitespace-nowrap transition-transform duration-100 active:scale-95 disabled:opacity-60";
 
 // For someone inside: when they're due to leave, and letting them stay longer.
 export function StayCard({
@@ -58,7 +58,7 @@ export function StayCard({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-[32px] bg-white p-5">
+    <section className="flex flex-col gap-4 rounded-[32px] bg-card p-5">
       <div>
         <h2 className="text-[19px] font-semibold">
           {keepTimesTogether(overdue ? `${who} was due to leave ${due}` : `${who} leaves by ${due}`)}

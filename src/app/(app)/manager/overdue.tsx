@@ -13,7 +13,7 @@ type OverdueVisit = VisitView & { resident: { full_name: string; phone: string |
 // guard at the gate can sign them out.
 export function Overdue({ visits }: { visits: OverdueVisit[] }) {
   return (
-    <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+    <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
       <h2 className="px-4 pb-2 text-lg font-semibold">Past their leaving time</h2>
       <ul>
         {visits.slice(0, MOST).map((visit) => (
@@ -29,7 +29,7 @@ export function Overdue({ visits }: { visits: OverdueVisit[] }) {
             {visit.resident?.phone ? (
               <a
                 href={`tel:${visit.resident.phone}`}
-                className="flex h-11 items-center gap-2 rounded-full bg-bg px-4 text-[15px] font-semibold transition-transform duration-100 active:scale-[0.98]"
+                className="flex h-11 items-center gap-2 rounded-full bg-well px-4 text-[15px] font-semibold transition-transform duration-100 active:scale-[0.98]"
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
                 Call {firstName(visit.resident.full_name)}
@@ -41,7 +41,7 @@ export function Overdue({ visits }: { visits: OverdueVisit[] }) {
       {visits.length > MOST ? (
         <Link
           href={logHref({ status: "overdue" })}
-          className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-paper"
+          className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-navy/5"
         >
           See all {visits.length}
         </Link>

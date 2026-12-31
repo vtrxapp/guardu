@@ -6,13 +6,14 @@ import { signOut } from "@/app/(app)/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LogoMarkBadge } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requireProfile } from "@/lib/auth";
 import { getTodayShift } from "@/lib/shifts";
 import { formatHarareClockTime, harareGreeting } from "@/lib/time";
 import { GuardNav } from "./guard-nav";
 
 const roundButton =
-  "flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-navy transition-transform duration-100 active:scale-95";
+  "flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-navy transition-transform duration-100 active:scale-95";
 
 // Shared chrome for every /guard page. It stays mounted while the guard
 // moves between tabs, so only the content below it changes.
@@ -55,6 +56,7 @@ export default async function GuardLayout({ children }: { children: ReactNode })
         </div>
 
         <div className="flex shrink-0 gap-2">
+          <ThemeToggle className={`${roundButton} max-[479px]:hidden`} />
           <Link href="/settings" aria-label="Settings" className={roundButton}>
             <Settings className="h-5 w-5" aria-hidden="true" />
           </Link>

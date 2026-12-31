@@ -30,7 +30,7 @@ export function PassCodeChip({ code }: { code: string }) {
       </span>
       <span
         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ${
-          copied ? "bg-accent" : "bg-bg"
+          copied ? "bg-accent text-ink" : "bg-well"
         }`}
       >
         {copied ? (

@@ -33,7 +33,7 @@ export function ExpectedList({ visits }: { visits: ExpectedVisit[] }) {
   for (const visit of matching.slice(0, showing)) days.set(visit.day, [...(days.get(visit.day) ?? []), visit]);
 
   return (
-    <section className="rounded-[26px] bg-white px-2 pt-5 pb-3">
+    <section className="rounded-[26px] bg-card px-2 pt-5 pb-3">
       <div className="px-4 pb-4">
         <SearchBox
           label="Search expected visitors"
@@ -86,7 +86,7 @@ export function ExpectedList({ visits }: { visits: ExpectedVisit[] }) {
         <button
           type="button"
           onClick={() => setShowing(showing + STEP)}
-          className="mx-2 flex h-12 w-[calc(100%-1rem)] items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-paper"
+          className="mx-2 flex h-12 w-[calc(100%-1rem)] items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-navy/5"
         >
           Show {Math.min(STEP, matching.length - showing)} more of {matching.length - showing}
         </button>

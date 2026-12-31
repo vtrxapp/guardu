@@ -9,7 +9,7 @@ export default function PassLoading() {
   // gate rather than flashing a different screen first.
   if (useSearchParams().get("created")) {
     return (
-      <main aria-label="Loading" className="flex flex-1 items-center justify-center bg-navy text-accent">
+      <main aria-label="Loading" className="flex flex-1 items-center justify-center bg-panel text-accent">
         <ThreeDotLoader />
       </main>
     );

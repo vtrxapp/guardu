@@ -9,7 +9,7 @@ export function AnswerBadge({ tone, children }: { tone: "go" | "stop"; children:
     <p className="flex items-center gap-3 text-xl font-semibold split:text-[22px]">
       <span
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-          tone === "go" ? "bg-navy text-accent" : "bg-white text-danger"
+          tone === "go" ? "bg-solid text-accent" : "bg-card text-danger"
         }`}
       >
         <Icon className="h-6 w-6" strokeWidth={3} aria-hidden="true" />
@@ -48,20 +48,22 @@ const leaf = "pointer-events-none absolute inset-y-0 w-[50.5%] will-change-trans
 // Red means stop: red leaves shut across the panel.
 export function GatePanel({ tone, children }: { tone: "go" | "stop"; children: ReactNode }) {
   return (
-    <div className={`relative flex flex-1 flex-col ${tone === "go" ? "bg-accent text-navy" : "bg-white text-white"}`}>
+    <div className={`relative flex flex-1 flex-col ${tone === "go" ? "bg-accent" : "bg-card"}`}>
       {tone === "stop" ? (
         <>
-          <div aria-hidden="true" className={`${leaf} left-0 bg-danger animate-[gate-shut-left_200ms_cubic-bezier(.5,0,.9,.4)_both] motion-reduce:animate-none`} />
-          <div aria-hidden="true" className={`${leaf} right-0 bg-danger animate-[gate-shut-right_200ms_cubic-bezier(.5,0,.9,.4)_both] motion-reduce:animate-none`} />
+          <div aria-hidden="true" className={`${leaf} left-0 bg-danger-solid animate-[gate-shut-left_200ms_cubic-bezier(.5,0,.9,.4)_both] motion-reduce:animate-none`} />
+          <div aria-hidden="true" className={`${leaf} right-0 bg-danger-solid animate-[gate-shut-right_200ms_cubic-bezier(.5,0,.9,.4)_both] motion-reduce:animate-none`} />
         </>
       ) : null}
-      <div className="relative flex flex-1 animate-[arrive_300ms_cubic-bezier(.2,.8,.2,1)_150ms_both] flex-col p-5 min-[380px]:p-6 motion-reduce:animate-none split:px-9 split:py-[clamp(1.25rem,4vh,2rem)]">
+      <div
+        className={`always-light relative flex flex-1 animate-[arrive_300ms_cubic-bezier(.2,.8,.2,1)_150ms_both] flex-col p-5 min-[380px]:p-6 motion-reduce:animate-none split:px-9 split:py-[clamp(1.25rem,4vh,2rem)] ${tone === "stop" ? "text-white" : ""}`}
+      >
         {children}
       </div>
       {tone === "go" ? (
         <>
-          <div aria-hidden="true" className={`${leaf} left-0 bg-navy animate-[gate-open-left_420ms_cubic-bezier(.7,0,.2,1)_both] motion-reduce:hidden`} />
-          <div aria-hidden="true" className={`${leaf} right-0 bg-navy animate-[gate-open-right_420ms_cubic-bezier(.7,0,.2,1)_both] motion-reduce:hidden`} />
+          <div aria-hidden="true" className={`${leaf} left-0 bg-panel animate-[gate-open-left_420ms_cubic-bezier(.7,0,.2,1)_both] motion-reduce:hidden`} />
+          <div aria-hidden="true" className={`${leaf} right-0 bg-panel animate-[gate-open-right_420ms_cubic-bezier(.7,0,.2,1)_both] motion-reduce:hidden`} />
         </>
       ) : null}
     </div>

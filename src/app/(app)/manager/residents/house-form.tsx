@@ -58,7 +58,7 @@ export function HouseForm({ house, empty, onDone }: { house?: House; empty: bool
         <ConfirmDialog
           triggerLabel="Remove this house"
           triggerIcon={<Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />}
-          triggerClassName="flex h-12 items-center gap-2 self-start rounded-full bg-bg px-5 text-base font-semibold text-danger transition-transform duration-100 active:scale-[0.98]"
+          triggerClassName="flex h-12 items-center gap-2 self-start rounded-full bg-well px-5 text-base font-semibold text-alert-ink transition-transform duration-100 active:scale-[0.98]"
           title={`Remove ${house.label}?`}
           description="It will no longer be a house visitors can come to."
           confirmLabel="Remove"

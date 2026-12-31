@@ -21,7 +21,7 @@ export function SearchBox({
         autoComplete="off"
         {...input}
         className={`h-11 w-full rounded-full pr-4 pl-11 text-[15px] outline-none placeholder:text-navy/65 focus:ring-2 focus:ring-navy ${
-          tone === "stone" ? "bg-bg" : "bg-white"
+          tone === "stone" ? "bg-well" : "bg-card"
         }`}
       />
     </div>

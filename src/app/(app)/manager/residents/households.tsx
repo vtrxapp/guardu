@@ -24,7 +24,7 @@ import { ResidentForm, type Resident } from "./resident-form";
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-function Tile({ label, value, className = "bg-white" }: { label: string; value: number; className?: string }) {
+function Tile({ label, value, className = "bg-card" }: { label: string; value: number; className?: string }) {
   return (
     <div className={`flex flex-col gap-3 rounded-[26px] px-5 py-5 ${className}`}>
       <dt className="text-[15px] font-medium">{label}</dt>
@@ -105,8 +105,8 @@ export function Households({
       </PageHeader>
 
       <dl className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
-        <Tile label="Houses" value={summary.houses} className="bg-navy text-white" />
-        <Tile label="Residents" value={residents.length} className="bg-accent" />
+        <Tile label="Houses" value={summary.houses} className="bg-solid text-white" />
+        <Tile label="Residents" value={residents.length} className="bg-accent text-ink" />
         <Tile label="Average per house" value={summary.average} />
         <Tile label="Empty houses" value={summary.empty} />
       </dl>
@@ -133,7 +133,7 @@ export function Households({
                 aria-pressed={size === option.value}
                 onClick={() => setSize(option.value)}
                 className={`h-11 min-w-11 rounded-full px-3.5 text-[15px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
-                  size === option.value ? "bg-navy text-white" : "bg-white"
+                  size === option.value ? "bg-chosen text-chosen-ink" : "bg-card"
                 }`}
               >
                 {option.label}
@@ -144,7 +144,7 @@ export function Households({
       ) : null}
 
       {unhousedShown.length > 0 ? (
-        <section className="rounded-[26px] bg-white px-5 pt-5 pb-2">
+        <section className="rounded-[26px] bg-card px-5 pt-5 pb-2">
           <h2 className="text-lg font-semibold">No house yet</h2>
           <p className="mt-1 mb-3 text-[15px] text-navy/65">Edit them to choose where they live.</p>
           <ul>
@@ -156,11 +156,11 @@ export function Households({
       ) : null}
 
       {houses.length === 0 ? (
-        <section className="rounded-[26px] bg-white">
+        <section className="rounded-[26px] bg-card">
           <EmptyNote title="No houses yet">Add the first one, then the people who live there.</EmptyNote>
         </section>
       ) : shown.length === 0 && unhousedShown.length === 0 ? (
-        <section className="rounded-[26px] bg-white">
+        <section className="rounded-[26px] bg-card">
           <EmptyNote title="No houses match that">
             {size === "all" ? "Try part of a house number, an address or a name." : "Try another size, or choose All."}
           </EmptyNote>

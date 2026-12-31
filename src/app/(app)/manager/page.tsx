@@ -114,7 +114,7 @@ export default async function ManagerHome() {
 
       {overdue.length > 0 ? <Overdue visits={overdue} /> : null}
 
-      <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
         <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
           <h2 className="flex-[1_0_160px] text-lg font-semibold">Latest at the gate</h2>
           <Form action="/manager/log" className="w-full sm:w-72">
@@ -123,7 +123,7 @@ export default async function ManagerHome() {
           <a
             href={logHref({}, "/manager/log/export")}
             aria-label="Download the last 30 days as a spreadsheet"
-            className="flex h-11 items-center gap-2 rounded-full bg-navy px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
+            className="flex h-11 items-center gap-2 rounded-full bg-solid px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
           >
             <Download className="h-[17px] w-[17px]" aria-hidden="true" />
             Download
@@ -138,7 +138,7 @@ export default async function ManagerHome() {
             <Visits visits={visits} />
             <Link
               href="/manager/log"
-              className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-paper"
+              className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-navy/5"
             >
               Open the visitor log
             </Link>

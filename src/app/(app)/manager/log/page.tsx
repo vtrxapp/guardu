@@ -45,7 +45,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         <LogTabs />
       </PageHeader>
 
-      <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
         <LogFilters filter={filter} today={today} />
         <p role="status" className="px-4 pb-3 text-[15px]">
           <strong className="font-semibold">{summary}</strong>

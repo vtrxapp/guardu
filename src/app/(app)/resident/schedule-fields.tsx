@@ -10,7 +10,7 @@ type Tone = "white" | "stone";
 
 const tile = (tone: Tone) =>
   `relative flex min-h-16 min-w-0 flex-col justify-center rounded-[20px] px-4 py-2 focus-within:ring-2 focus-within:ring-navy ${
-    tone === "white" ? "bg-white" : "bg-bg"
+    tone === "white" ? "bg-card" : "bg-well"
   }`;
 const value = "w-full min-w-0 bg-transparent text-[17px] font-medium outline-none";
 

@@ -5,29 +5,102 @@
    width breakpoint - an upright 834px tablet needs the stacked layout. */
 @custom-variant split (@media (min-width: 800px) and (orientation: landscape));
 
-/* The Gate brand palette. "navy" is the app's historical name for its main
-   dark colour and is now a near-black ink.
+/* For the few things that aren't a colour, like which icon to show. */
+@custom-variant dark (&:where([data-theme="dark"] *):not(:where(.always-light, .always-light *)));
 
-   accent (lime) means "go": use it as a fill under navy text, or as text
-   on a navy surface. It is far too light to read as text or as an outline
-   on white or bg - use success there instead.
+/* The Gate brand palette, by what each colour is for. The ones in the second
+   half change in the dark theme below; the first half never does.
+
+   accent (lime) means "go": use it as a fill under ink text, or as text on a
+   solid or panel surface. It is far too light to read as text or as an
+   outline on a light background - use success there instead.
 
    They're written here as plain values, not through another variable, so
    that see-through versions (bg-danger/10) also work on phones too old to
    mix colours themselves. */
 @theme static {
-  --color-navy: #10130f;
   --color-accent: #cdf83c;
+  /* Text on lime, and on anything else that is light in both themes. */
+  --color-ink: #10130f;
+  /* Under white text. */
+  --color-success-solid: #466000;
+  --color-danger-solid: #cf2a1e;
+
+  /* Text, and see-through tints of it for lines and hover. "navy" is the
+     app's historical name for its main dark colour. */
+  --color-navy: #10130f;
+  /* The page, and a step lighter for the manager's work area. */
+  --color-bg: #ecede8;
+  --color-paper: #f6f7f3;
+  /* A card on the page, and anything set into a card: fields, pills. */
+  --color-card: #ffffff;
+  --color-well: #ecede8;
+  /* Dark in both themes, under white text: a button or tag, and a big area. */
+  --color-solid: #10130f;
+  --color-panel: #10130f;
+  /* The option that is picked, among several. */
+  --color-chosen: #10130f;
+  --color-chosen-ink: #ffffff;
+  /* As text. */
   --color-success: #466000;
   --color-danger: #cf2a1e;
-  --color-bg: #ecede8;
-  /* A step lighter than bg, for the manager's work area beside the sidebar. */
-  --color-paper: #f6f7f3;
   /* Where a visitor is: inside, and overdue or turned away. */
   --color-inside: #e9f7b4;
   --color-inside-ink: #354800;
   --color-alert: #f7d9d6;
   --color-alert-ink: #96190f;
+}
+
+/* The dark theme, chosen in lib/theme.ts: warm near-blacks, each layer a
+   little lighter than the one it sits on. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-navy: #f1f3ec;
+  --color-bg: #0c0e0b;
+  --color-paper: #12150f;
+  --color-card: #1c201a;
+  --color-well: #2a2f26;
+  --color-solid: #434b3c;
+  --color-panel: #1c201a;
+  --color-chosen: #f1f3ec;
+  --color-chosen-ink: #10130f;
+  --color-success: #c3ec4a;
+  --color-danger: #ff9488;
+  --color-inside: #33400f;
+  --color-inside-ink: #d9fa6a;
+  --color-alert: #4a1d18;
+  --color-alert-ink: #ffb4aa;
+}
+
+/* What looks the same in both themes: anything on a lime or red answer, and
+   the website. These repeat the light values above. */
+@layer base {
+.always-light {
+  color-scheme: light;
+  color: #10130f;
+  --color-navy: #10130f;
+  --color-bg: #ecede8;
+  --color-paper: #f6f7f3;
+  --color-card: #ffffff;
+  --color-well: #ecede8;
+  --color-solid: #10130f;
+  --color-panel: #10130f;
+  --color-chosen: #10130f;
+  --color-chosen-ink: #ffffff;
+  --color-success: #466000;
+  --color-danger: #cf2a1e;
+  --color-inside: #e9f7b4;
+  --color-inside-ink: #354800;
+  --color-alert: #f7d9d6;
+  --color-alert-ink: #96190f;
+}
+}
+
+/* No dark theme here, so nothing to choose (see lib/theme.ts). */
+@supports not (color: color-mix(in lab, red, red)) {
+  .theme-choice {
+    display: none !important;
+  }
 }
 
 @theme inline {
@@ -141,6 +214,10 @@ dialog {
 dialog::backdrop {
   background: rgb(16 19 15 / 0.55);
   animation: backdrop-in 0.2s ease-out;
+}
+
+[data-theme="dark"] dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
 }
 
 dialog[data-place="center"] {

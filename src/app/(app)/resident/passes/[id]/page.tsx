@@ -15,7 +15,7 @@ import { ExitCodeCard } from "./exit-code-card";
 import { PassControls } from "./pass-controls";
 import { StayCard } from "./stay-card";
 
-const leaf = "pointer-events-none fixed inset-y-0 z-40 w-[50.5%] bg-navy will-change-transform motion-reduce:hidden";
+const leaf = "pointer-events-none fixed inset-y-0 z-40 w-[50.5%] bg-solid will-change-transform motion-reduce:hidden";
 
 export default async function PassPage({
   params,
@@ -106,7 +106,7 @@ export default async function PassPage({
     : null;
 
   return (
-    <main className={`flex flex-1 flex-col text-navy ${usable || inside ? "bg-accent" : "bg-bg"}`}>
+    <main className={`flex flex-1 flex-col ${usable || inside ? "always-light bg-accent" : "bg-bg"}`}>
       {justCreated ? (
         <>
           <div aria-hidden="true" className={`${leaf} left-0 animate-[gate-open-left_560ms_cubic-bezier(.7,0,.2,1)_120ms_both]`} />
@@ -122,7 +122,7 @@ export default async function PassPage({
               href="/resident"
               aria-label="Close"
               className={`flex h-12 w-12 items-center justify-center rounded-full transition-transform duration-100 active:scale-95 ${
-                usable || inside ? "bg-navy text-white" : "bg-white"
+                usable || inside ? "bg-solid text-white" : "bg-card"
               }`}
             >
               <X className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
@@ -163,7 +163,7 @@ export default async function PassPage({
           <>
             <section
               aria-label={leaving ? "Exit code" : "Entry code"}
-              className="flex flex-col items-center gap-4 rounded-[32px] bg-white px-4 pt-6 pb-5"
+              className="flex flex-col items-center gap-4 rounded-[32px] bg-card px-4 pt-6 pb-5"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qrDataUrl} alt={`QR code for ${pass.code}`} width={216} height={216} />
@@ -195,7 +195,7 @@ export default async function PassPage({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-[58px] items-center justify-center gap-2.5 rounded-full bg-navy text-lg font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
+                className="flex h-[58px] items-center justify-center gap-2.5 rounded-full bg-solid text-lg font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
               >
                 <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 Send on WhatsApp
@@ -225,7 +225,7 @@ export default async function PassPage({
           />
         ) : null}
 
-        <dl className="flex flex-col gap-3 rounded-[28px] bg-white px-5 py-5">
+        <dl className="flex flex-col gap-3 rounded-[28px] bg-card px-5 py-5">
           {details.map(([label, value]) => (
             <div key={label} className="flex items-baseline justify-between gap-4">
               <dt className="shrink-0 text-[15px] text-navy/65">{label}</dt>
@@ -237,7 +237,7 @@ export default async function PassPage({
         {!usable && !leaving ? (
           <Link
             href={`/resident/new?pass=${pass.id}`}
-            className="flex h-[58px] items-center justify-center gap-2.5 rounded-full bg-navy text-lg font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
+            className="flex h-[58px] items-center justify-center gap-2.5 rounded-full bg-solid text-lg font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
           >
             <UserPlus className="h-5 w-5" aria-hidden="true" />
             Invite again

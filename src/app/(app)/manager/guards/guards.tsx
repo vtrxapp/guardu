@@ -59,7 +59,7 @@ export function Guards({
         </Button>
       </PageHeader>
 
-      <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
         {guards.length === 0 ? (
           <EmptyNote title="No guards yet">Add your first guard, then you can put them on the duty schedule.</EmptyNote>
         ) : (

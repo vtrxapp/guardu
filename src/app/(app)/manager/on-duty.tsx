@@ -24,7 +24,7 @@ export function OnDuty({
   const NextIcon = next.shift === "night" ? Moon : Sun;
 
   return (
-    <section className="rounded-[26px] bg-white px-5 pt-5 pb-3 @5xl:px-6">
+    <section className="rounded-[26px] bg-card px-5 pt-5 pb-3 @5xl:px-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold">On duty</h2>
         <Link href="/manager/schedule" className="-my-2.5 py-2.5 text-[15px] font-semibold text-success hover:underline">
@@ -44,7 +44,7 @@ export function OnDuty({
                 <Avatar
                   src={guard?.avatar_url}
                   size={44}
-                  className="!bg-bg text-sm font-semibold"
+                  className="!bg-well text-sm font-semibold"
                   fallback={<span aria-hidden="true">{initials(name)}</span>}
                 />
                 <div className="min-w-0 flex-1">
@@ -57,7 +57,7 @@ export function OnDuty({
                   <a
                     href={`tel:${guard.phone}`}
                     aria-label={`Call ${name}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy text-accent transition-transform duration-100 active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-solid text-accent transition-transform duration-100 active:scale-95"
                   >
                     <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
                   </a>

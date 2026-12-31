@@ -50,7 +50,7 @@ export function AvatarUploadForm({
         <Avatar
           src={preview ?? avatarUrl}
           size={80}
-          className="!bg-navy text-2xl font-semibold text-white"
+          className="!bg-solid text-2xl font-semibold text-white"
           fallback={<span aria-hidden="true">{initials(name)}</span>}
         />
         <button
@@ -59,7 +59,7 @@ export function AvatarUploadForm({
           aria-label="Change profile photo"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          className="absolute -right-2 -bottom-2 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-accent text-navy transition-transform duration-100 active:scale-95"
+          className="absolute -right-2 -bottom-2 flex h-11 w-11 items-center justify-center rounded-full border-4 border-card bg-accent text-ink transition-transform duration-100 active:scale-95"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -69,13 +69,13 @@ export function AvatarUploadForm({
             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
             <div
               role="menu"
-              className="absolute top-full left-0 z-50 mt-4 w-48 origin-top-left animate-[pop-in_0.15s_ease-out] overflow-hidden rounded-[20px] bg-white p-1.5 shadow-[0_12px_40px_rgb(16_19_15/0.2)] motion-reduce:animate-none"
+              className="absolute top-full left-0 z-50 mt-4 w-48 origin-top-left animate-[pop-in_0.15s_ease-out] overflow-hidden rounded-[20px] bg-card p-1.5 shadow-[0_12px_40px_rgb(16_19_15/0.2)] motion-reduce:animate-none"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => openPicker(true)}
-                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-bg"
+                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-well"
               >
                 Take photo
               </button>
@@ -83,7 +83,7 @@ export function AvatarUploadForm({
                 type="button"
                 role="menuitem"
                 onClick={() => openPicker(false)}
-                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-bg"
+                className="flex h-11 w-full items-center rounded-[14px] px-3 text-[15px] font-medium hover:bg-well"
               >
                 Choose photo
               </button>

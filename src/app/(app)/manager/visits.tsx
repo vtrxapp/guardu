@@ -59,7 +59,7 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
         </thead>
         <tbody>
           {visits.map((visit) => (
-            <tr key={visit.id} className="group transition-colors duration-150 hover:bg-paper">
+            <tr key={visit.id} className="group transition-colors duration-150 hover:bg-navy/5">
               <td className={`${td} font-semibold`}>
                 {visit.name}
                 <span className="block">

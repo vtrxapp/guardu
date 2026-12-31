@@ -5,11 +5,11 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" 
 type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-navy hover:bg-accent/90 active:bg-accent/85",
-  secondary: "bg-navy text-white hover:bg-navy/90 active:bg-navy/85",
-  danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/85",
-  success: "bg-success text-white hover:bg-success/90 active:bg-success/85",
-  outline: "border-2 border-navy/15 bg-white text-navy hover:bg-navy/5 active:bg-navy/10",
+  primary: "bg-accent text-ink hover:bg-accent/90 active:bg-accent/85",
+  secondary: "bg-solid text-white hover:bg-solid/90 active:bg-solid/85",
+  danger: "bg-danger-solid text-white hover:bg-danger-solid/90 active:bg-danger-solid/85",
+  success: "bg-success-solid text-white hover:bg-success-solid/90 active:bg-success-solid/85",
+  outline: "border-2 border-navy/15 bg-card text-navy hover:bg-navy/5 active:bg-navy/10",
   ghost: "text-navy hover:bg-navy/5 active:bg-navy/10",
 };
 

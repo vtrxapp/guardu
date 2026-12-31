@@ -37,7 +37,7 @@ export function NextVisitor({
   );
 
   return (
-    <section className="relative animate-[arrive_300ms_cubic-bezier(.2,.8,.2,1)_backwards] rounded-[28px] bg-accent p-5 text-navy motion-reduce:animate-none">
+    <section className="always-light relative animate-[arrive_300ms_cubic-bezier(.2,.8,.2,1)_backwards] rounded-[28px] bg-accent p-5 motion-reduce:animate-none">
       <h2>
         <span className="block text-[15px] font-semibold">Next at the gate</span>
         {/* Stretched over the whole card, so anywhere but Send opens the pass. */}
@@ -58,7 +58,7 @@ export function NextVisitor({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Send ${pass.visitor_name}'s code on WhatsApp`}
-          className="relative z-10 flex h-12 items-center gap-2 rounded-full bg-navy px-5 text-base font-semibold text-white transition-transform duration-100 active:scale-95"
+          className="relative z-10 flex h-12 items-center gap-2 rounded-full bg-solid px-5 text-base font-semibold text-white transition-transform duration-100 active:scale-95"
         >
           <Send className="h-[18px] w-[18px]" aria-hidden="true" />
           Send

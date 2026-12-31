@@ -40,7 +40,7 @@ export function GuardNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={`relative flex h-11 items-center justify-center whitespace-nowrap rounded-full px-2 text-[14px] min-[380px]:text-[15px] font-semibold transition-transform duration-100 active:scale-95 split:h-12 split:px-4 split:text-base ${
-              active ? "bg-navy text-white" : "text-navy/65"
+              active ? "bg-solid text-white" : "text-navy/65"
             }`}
           >
             <NavLabel label={label} />

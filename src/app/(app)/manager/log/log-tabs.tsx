@@ -27,7 +27,7 @@ function TabLabel({ children }: { children: string }) {
 export function LogTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Visitors" className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 sm:w-80">
+    <nav aria-label="Visitors" className="grid w-full grid-cols-2 gap-1 rounded-full bg-card p-1 sm:w-80">
       {TABS.map(({ href, label }) => {
         const on = pathname === href;
         return (
@@ -36,7 +36,7 @@ export function LogTabs() {
             href={href}
             aria-current={on ? "page" : undefined}
             className={`relative flex h-11 items-center justify-center rounded-full text-[15px] font-semibold ${
-              on ? "bg-navy text-white" : "text-navy/65"
+              on ? "bg-chosen text-chosen-ink" : "text-navy/65"
             }`}
           >
             <TabLabel>{label}</TabLabel>

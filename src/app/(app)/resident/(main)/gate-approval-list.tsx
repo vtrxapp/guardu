@@ -72,7 +72,7 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
           transition: dragging ? "none" : "transform 200ms ease-out",
           touchAction: "pan-y",
         }}
-        className="swipe-hint flex min-h-14 items-center justify-between gap-3 rounded-[22px] bg-white px-4 py-3 text-left motion-reduce:animate-none"
+        className="swipe-hint flex min-h-14 items-center justify-between gap-3 rounded-[22px] bg-card px-4 py-3 text-left motion-reduce:animate-none"
       >
         <span className="flex items-center gap-3 text-base font-semibold">
           <PhoneCall className="h-5 w-5 shrink-0 text-navy/65" aria-hidden="true" />
@@ -95,10 +95,10 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
         {approvals.map((entry) => {
           const allowed = entry.result === "allowed";
           return (
-            <li key={entry.id} className="flex items-start gap-3 rounded-[22px] bg-white px-3.5 py-3">
+            <li key={entry.id} className="flex items-start gap-3 rounded-[22px] bg-card px-3.5 py-3">
               <span
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                  allowed ? "bg-bg" : "bg-danger/10 text-danger"
+                  allowed ? "bg-well" : "bg-danger/10 text-danger"
                 }`}
               >
                 {allowed ? (

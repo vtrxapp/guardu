@@ -6,6 +6,7 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { ToastProvider } from "@/components/toast-provider";
 import { ToastFromQuery } from "@/components/toast-from-query";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const onest = Onest({
   variable: "--font-onest",
@@ -46,7 +47,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${onest.variable} ${geistMono.variable} h-full`}>
+    // The script adds the theme before React takes over, hence the suppressing.
+    <html lang="en" className={`${onest.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans antialiased">
         <ToastProvider>
           <Suspense fallback={null}>

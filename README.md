@@ -382,6 +382,13 @@ of moving between its tabs:
   "go", so it is only used for approvals and the main button on a screen,
   always with ink text. The colours live at the top of `src/app/globals.css`.
 - **New typefaces**: Onest for everything, Geist Mono for access codes.
+- **Light and dark**: each person picks Light, Dark or My device in Settings,
+  or taps the sun or moon at the top. The choice is kept on that device
+  (`src/lib/theme.ts`). Every colour is named for its job, such as `card` or
+  `well`, and the dark theme gives those names other values. So use the names
+  in new screens, never `bg-white`. Lime passes, the gate's green and red
+  answers, the demo and the website look the same in both (`always-light`).
+  Phones older than iOS 16.2 always get the light theme.
 
 ## The new gate screen
 
@@ -393,8 +400,16 @@ of moving between its tabs:
   as well. After a refusal the guard can type the next code straight away.
   While an approved visitor is waiting, the keypad is locked until the guard
   confirms or refuses, so nobody goes through without being logged.
-- **Tabs** for the gate, the shift log and the schedule are always at the
-  top. The guard's last few checks show under the prompt.
+- **Expected times** show with every answer, and whether the visitor is early
+  or late. A visitor can come a little early without a refusal; much too early
+  is still a no.
+- **Inside** lists everyone who hasn't left, longest overdue first, with a
+  button to ring the resident. Nobody is ever signed out automatically: a guard
+  does it, with an exit code or with "They've left" when there is no code.
+- **The same person can't be let in twice.** If they're still down as inside,
+  the guard is told, and can say they had left first.
+- **Tabs** for the gate, who is inside, the shift log and the schedule are
+  always at the top. The guard's last few checks show under the prompt.
 - **An exit code can no longer be used to come in.** It used to be accepted
   as a valid entry code.
 
@@ -403,15 +418,16 @@ of moving between its tabs:
 - **Home** opens on the next visitor due, with their code and a Send button
   that goes straight to WhatsApp. Below it: people to invite again in one tap,
   and everyone Expected, Inside or Past.
-- **Inside** means a guard let them in and nobody has logged them leaving. It
-  only counts arrivals from today and yesterday, because exits aren't always
-  logged at the gate.
+- **Inside** means a guard let them in and nobody has logged them leaving,
+  however long ago they were due out. Visits with no leaving time only count
+  from today and yesterday, because their exits often weren't logged.
 - **Invite a visitor** is one screen: who, when (Today, Tomorrow, Pick day or
-  Repeat) and between what times. It says back in plain words what the pass
+  Repeat), when they arrive and when they leave, which can be another day. It
+  says back in plain words what the pass
   will do before it's created, and keeps what was typed if something is wrong.
 - **The pass** has its own screen with the QR code, the code to copy, Send on
-  WhatsApp, Change time and Cancel. For someone inside, it also makes and
-  sends their exit code.
+  WhatsApp, Change visit and Cancel. For someone inside, it also gives them
+  longer, and makes and sends their exit code.
 - **All visitors** (the people icon) has the search and every status filter.
 - The words and dates a resident sees come from `src/lib/visitors.ts`, which
   has its own tests.
@@ -421,16 +437,23 @@ of moving between its tabs:
 - **Overview** answers four things at a glance: who is inside, how many
   arrived, how many were turned away, and which coming shifts have nobody
   down for them. The switch at the top changes the period, and each number
-  leads to the entries or shifts behind it.
+  leads to the entries or shifts behind it. Anyone past their leaving time is
+  listed with who to ring.
 - **Visitor log** searches as you type and filters by status and dates.
   Download gives a spreadsheet of everything that matches. Supabase hands
   back at most 1,000 rows at a time, so `src/lib/fetch-all.ts` keeps asking
   until it has them all.
 - **Duty schedule** is a week board: day over night, with gaps showing as
   "Assign". Tap a name to move, cancel or remove that shift.
-- **Residents and houses**, **Guards** and the **Blocked list** each have one
-  search and one Add button, which opens a panel at the side. Removing
-  anything asks first.
+- **Households** shows each house with who lives there, how many, and the main
+  contact. The numbers are counted from the residents themselves. Search by
+  house or name, or show only empty houses or those with 1, 2, 3 or 4 and more.
+  A resident can be moved to another house, and their visitors go with them.
+- **People are deactivated, not removed.** They can't sign in and their passes
+  stop, but the history still says who they were. Someone with no history can
+  then be deleted for good.
+- **Guards** and the **Blocked list** each have one search and one Add button,
+  which opens a panel at the side. Removing anything asks first.
 - On a phone the sidebar becomes a menu.
 - If something can't be loaded, the page says so and offers to try again. It
   never shows an empty list instead.

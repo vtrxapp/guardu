@@ -5,6 +5,7 @@ import { signOut } from "@/app/(app)/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LogoBadge } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { withTimeout } from "@/lib/timeout";
@@ -42,14 +43,15 @@ export async function ManagerShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <ManagerNav />
-      <div className="flex items-center gap-2.5 pt-1 pl-3">
+      <div className="flex items-center gap-1 pt-1 pl-3">
         <Avatar
           src={profile.avatar_url}
           size={36}
-          className="!bg-navy text-[13px] font-semibold text-white"
+          className="!bg-solid text-[13px] font-semibold text-white"
           fallback={<span aria-hidden="true">{initials(profile.full_name)}</span>}
         />
-        <p className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-tight font-semibold">{profile.full_name}</p>
+        <p className="line-clamp-2 ml-1.5 min-w-0 flex-1 text-[15px] leading-tight font-semibold">{profile.full_name}</p>
+        <ThemeToggle className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-navy/7" />
         <ConfirmDialog
           triggerLabel="Sign out"
           triggerIcon={<LogOut className="h-[19px] w-[19px]" aria-hidden="true" />}

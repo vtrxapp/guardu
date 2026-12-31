@@ -4,7 +4,7 @@ import type { VisitTone } from "@/lib/gate-log";
 const TONES: Record<VisitTone, string> = {
   inside: "bg-inside text-inside-ink",
   overdue: "bg-alert text-alert-ink",
-  gone: "bg-bg text-navy/75",
+  gone: "bg-well text-navy/75",
   away: "bg-alert text-alert-ink",
 };
 

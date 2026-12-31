@@ -26,7 +26,7 @@ export function SidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg transition-transform duration-100 active:scale-95"
+            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-well transition-transform duration-100 active:scale-95"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

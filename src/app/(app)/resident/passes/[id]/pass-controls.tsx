@@ -55,7 +55,7 @@ export function PassControls({
 
   if (editing) {
     return (
-      <form onSubmit={submit} className="flex flex-col gap-3 rounded-[28px] bg-white p-4">
+      <form onSubmit={submit} className="flex flex-col gap-3 rounded-[28px] bg-card p-4">
         <h2 className="px-1 text-[17px] font-semibold">Change the visit</h2>
         {error ? (
           <p role="alert" className="px-1 text-base font-medium text-danger">

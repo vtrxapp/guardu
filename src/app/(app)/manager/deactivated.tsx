@@ -41,7 +41,7 @@ export function Deactivated<P extends Person>({
   }
 
   return (
-    <section className="rounded-[26px] bg-white px-2">
+    <section className="rounded-[26px] bg-card px-2">
       <button
         type="button"
         aria-expanded={open}

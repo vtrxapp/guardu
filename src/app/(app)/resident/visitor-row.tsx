@@ -11,11 +11,11 @@ export function VisitorRowLink({ row, showPlate = false }: { row: VisitorRow; sh
     <li>
       <Link
         href={`/resident/passes/${row.id}`}
-        className="flex min-h-[4.5rem] items-center gap-3 rounded-[22px] bg-white px-3.5 py-3 transition-transform duration-100 active:scale-[0.98]"
+        className="flex min-h-[4.5rem] items-center gap-3 rounded-[22px] bg-card px-3.5 py-3 transition-transform duration-100 active:scale-[0.98]"
       >
         <Avatar
           size={44}
-          className={row.group === "inside" ? "!bg-accent" : "!bg-bg"}
+          className={row.group === "inside" ? "!bg-accent text-ink" : "!bg-well"}
           fallback={
             row.kind === "exit" ? (
               <LogOut className="h-5 w-5" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function VisitorRowLink({ row, showPlate = false }: { row: VisitorRow; sh
             <span className={code}>{formatPassCode(row.exitCode)}</span>
           </span>
         ) : row.group === "inside" && row.canGetExitCode ? (
-          <span className="shrink-0 rounded-full bg-bg px-3 py-2 text-sm font-semibold">Exit code</span>
+          <span className="shrink-0 rounded-full bg-well px-3 py-2 text-sm font-semibold">Exit code</span>
         ) : (
           <ChevronRight className="h-5 w-5 shrink-0 text-navy/40" aria-hidden="true" />
         )}

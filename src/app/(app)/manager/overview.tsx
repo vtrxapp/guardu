@@ -19,7 +19,7 @@ function Stat({
   value,
   note,
   href,
-  className = "bg-white",
+  className = "bg-card",
 }: {
   label: string;
   value: number;
@@ -82,9 +82,9 @@ export function Overview({
           value={inside}
           note={overdue > 0 ? `${overdue} past their leaving time` : "nobody overdue"}
           href={logHref({ status: "inside" })}
-          className="bg-navy text-white"
+          className="bg-solid text-white"
         />
-        <Stat label="Arrivals" value={now.arrivals} note={words.so} href={log("in")} className="bg-accent" />
+        <Stat label="Arrivals" value={now.arrivals} note={words.so} href={log("in")} className="bg-accent text-ink" />
         <Stat
           label="Turned away"
           value={now.turnedAway}

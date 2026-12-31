@@ -43,7 +43,7 @@ export function DateField({
         className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
       <div
-        className={`pointer-events-none flex items-center justify-between gap-2 rounded-[20px] border border-navy/15 bg-white text-navy peer-focus-visible:ring-2 peer-focus-visible:ring-navy ${className}`}
+        className={`pointer-events-none flex items-center justify-between gap-2 rounded-[20px] border border-navy/15 bg-card text-navy peer-focus-visible:ring-2 peer-focus-visible:ring-navy ${className}`}
       >
         <span className={value ? "" : "text-navy/40"}>{value ? formatHarareDateShort(value) : "Choose a date"}</span>
         <Calendar className="h-4 w-4 shrink-0 text-navy/40" aria-hidden="true" />

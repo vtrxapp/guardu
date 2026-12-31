@@ -67,7 +67,7 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
     timer.current = setTimeout(waiting.current, wait);
   }
 
-  const dateClass = "h-11 !rounded-full !border-transparent !bg-bg px-4 text-[15px] whitespace-nowrap";
+  const dateClass = "h-11 !rounded-full !border-transparent !bg-well px-4 text-[15px] whitespace-nowrap max-[399px]:px-3 max-[399px]:[&>svg]:hidden";
 
   return (
     // Leaving a field applies it at once, so that a link pressed straight
@@ -86,7 +86,7 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
             aria-label="Show"
             value={draft.status}
             onChange={(e) => change({ status: e.target.value as LogFilter["status"] })}
-            className="h-11 w-full appearance-none rounded-full bg-bg pr-10 pl-4 text-[15px] outline-none focus:ring-2 focus:ring-navy"
+            className="h-11 w-full appearance-none rounded-full bg-well pr-10 pl-4 text-[15px] outline-none focus:ring-2 focus:ring-navy"
           >
             {LOG_STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
@@ -101,7 +101,7 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
         </div>
         <a
           href={logHref(normalise(draft), "/manager/log/export")}
-          className="flex h-11 flex-[1_0_auto] items-center justify-center gap-2 rounded-full bg-navy px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98] sm:flex-none"
+          className="flex h-11 flex-[1_0_auto] items-center justify-center gap-2 rounded-full bg-solid px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98] sm:flex-none"
         >
           <Download className="h-[17px] w-[17px]" aria-hidden="true" />
           Download
@@ -123,7 +123,7 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
                 setResets((n) => n + 1);
               }}
               className={`h-11 rounded-full px-4 text-[15px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
-                on ? "bg-navy text-white" : "bg-bg"
+                on ? "bg-chosen text-chosen-ink" : "bg-well"
               }`}
             >
               {label}

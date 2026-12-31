@@ -235,7 +235,7 @@ export function GateScreen({
   const resting = view.kind === "idle" || view.kind === "checking";
 
   const errorNote = decisionError ? (
-    <p role="alert" className="mt-6 rounded-[20px] bg-white px-5 py-4 text-base font-medium text-danger">
+    <p role="alert" className="mt-6 rounded-[20px] bg-card px-5 py-4 text-base font-medium text-danger">
       {decisionError}
     </p>
   ) : null;
@@ -333,7 +333,7 @@ export function GateScreen({
           </Fact>
         </dl>
         {pass.punctuality ? (
-          <p className="mt-4 self-start rounded-full bg-navy px-4 py-2 text-[17px] font-semibold text-white">{pass.punctuality}</p>
+          <p className="mt-4 self-start rounded-full bg-solid px-4 py-2 text-[17px] font-semibold text-white">{pass.punctuality}</p>
         ) : null}
         {errorNote}
         <AnswerActions>
@@ -428,10 +428,10 @@ export function GateScreen({
         );
       case "done":
         return (
-          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-6 bg-navy p-6 text-center text-white">
+          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-6 bg-panel p-6 text-center text-white">
             <span
               className={`flex h-24 w-24 animate-[pop-in_280ms_cubic-bezier(.2,.8,.2,1)] items-center justify-center rounded-full motion-reduce:animate-none ${
-                view.ok ? "bg-accent text-navy" : "bg-danger text-white"
+                view.ok ? "bg-accent text-ink" : "bg-danger-solid text-white"
               }`}
             >
               {view.ok ? (
@@ -477,7 +477,7 @@ export function GateScreen({
     >
       <section
         aria-label="Answer"
-        className={`flex min-w-0 flex-col overflow-hidden rounded-[32px] bg-white ${resting ? "split:rounded-b-none" : ""}`}
+        className={`flex min-w-0 flex-col overflow-hidden rounded-[32px] bg-card ${resting ? "split:rounded-b-none" : ""}`}
       >
         {renderPanel()}
       </section>
@@ -496,7 +496,7 @@ export function GateScreen({
       />
 
       {resting ? (
-        <section className="min-w-0 rounded-[32px] bg-white px-6 pt-5 pb-3 split:rounded-t-none split:px-9 split:pb-5">
+        <section className="min-w-0 rounded-[32px] bg-card px-6 pt-5 pb-3 split:rounded-t-none split:px-9 split:pb-5">
           {overdue > 0 ? (
             <Link
               href="/guard/inside"

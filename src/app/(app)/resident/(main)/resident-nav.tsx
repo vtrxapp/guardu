@@ -23,7 +23,7 @@ export function ResidentNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[68px] max-w-sm grid-cols-[52px_1fr_52px] items-center gap-2 rounded-full bg-navy px-2 shadow-[0_12px_30px_rgb(16_19_15/0.28)]"
+      className="fixed inset-x-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 mx-auto grid h-[68px] max-w-sm grid-cols-[52px_1fr_52px] items-center gap-2 rounded-full bg-solid px-2 shadow-[0_12px_30px_rgb(16_19_15/0.28)]"
     >
       <Link href="/resident" aria-label="Home" aria-current={pathname === "/resident" ? "page" : undefined} className={tab("/resident")}>
         <Pending>
@@ -32,7 +32,7 @@ export function ResidentNav() {
       </Link>
       <Link
         href="/resident/new"
-        className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-semibold whitespace-nowrap text-navy max-[359px]:gap-1 max-[359px]:text-[15px] transition-transform duration-100 active:scale-[0.98]"
+        className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-semibold whitespace-nowrap text-ink max-[359px]:gap-1 max-[359px]:text-[15px] transition-transform duration-100 active:scale-[0.98]"
       >
         <Pending>
           <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />

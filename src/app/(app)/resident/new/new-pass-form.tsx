@@ -60,7 +60,7 @@ const DAYS = [
 
 const chipClass = (on: boolean) =>
   `flex h-12 items-center justify-center rounded-full px-4 text-base font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
-    on ? "bg-navy text-white" : "bg-white"
+    on ? "bg-chosen text-chosen-ink" : "bg-card"
   }`;
 
 // Shares the row out, so four choices fit across a phone without wrapping.
@@ -70,7 +70,7 @@ const legendClass = "mb-2.5 text-[17px] font-semibold";
 
 function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <label className="flex min-h-16 items-center gap-3.5 rounded-[20px] bg-white px-4 focus-within:ring-2 focus-within:ring-navy">
+    <label className="flex min-h-16 items-center gap-3.5 rounded-[20px] bg-card px-4 focus-within:ring-2 focus-within:ring-navy">
       <span className="shrink-0 text-navy/65">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col py-2">
         <span className="text-[13px] leading-tight text-navy/65">{label}</span>
@@ -243,7 +243,7 @@ export function NewPassForm({
             <Link
               href="/resident"
               aria-label="Back"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card transition-transform duration-100 active:scale-95"
             >
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
             </Link>
@@ -265,7 +265,7 @@ export function NewPassForm({
 
           {kind === "exit" ? (
             <div className="flex flex-col gap-2">
-              <div className="relative rounded-[20px] bg-white focus-within:ring-2 focus-within:ring-navy">
+              <div className="relative rounded-[20px] bg-card focus-within:ring-2 focus-within:ring-navy">
                 <label className="flex min-h-16 flex-col justify-center py-2 pr-12 pl-4">
                   <span className="text-[13px] leading-tight text-navy/65">Their entry code (optional)</span>
                   <select
@@ -309,7 +309,7 @@ export function NewPassForm({
                       <span
                         aria-hidden="true"
                         className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] ${
-                          savedId === person.id ? "bg-accent text-navy" : "bg-bg"
+                          savedId === person.id ? "bg-accent text-ink" : "bg-well"
                         }`}
                       >
                         {initials(person.full_name)}
@@ -514,12 +514,12 @@ export function NewPassForm({
           </fieldset>
         </div>
 
-        <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-navy text-white">
+        <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-panel text-white">
           <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {error && !pending && !edited ? (
               <p
                 role="alert"
-                className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger px-4 py-3 text-base font-medium motion-reduce:animate-none"
+                className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger-solid px-4 py-3 text-base font-medium motion-reduce:animate-none"
               >
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 {error}
