@@ -157,6 +157,12 @@ describe("describeVisitRow", () => {
     expect([older, wrongCode, left].sort(latestFirst).map((row) => row.id)).toEqual(["left", "wrong", "older"]);
   });
 
+  test("keeps the order of visits a few millionths of a second apart", () => {
+    const at = (id: string, fraction: string) => visit({ id, time_in: `2026-12-26T09:20:00${fraction}+00:00` });
+    const rows = [at("a", ".094"), at("b", ".0947"), at("c", ".094765"), at("d", "")];
+    expect(rows.sort(latestFirst).map((row) => row.id)).toEqual(["c", "b", "a", "d"]);
+  });
+
   test("never says someone was let in when they were turned away or only leaving", () => {
     expect(describeVisitRow(visit({ result: "denied", reason: "not_found" }), today).letIn).toBe(false);
     const leaving = visit({ exit_only: true, exit_confirmed_at: "2026-12-26T09:20:00Z" });

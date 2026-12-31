@@ -139,17 +139,24 @@ function dayAndTime(timestamp: string, today: string): string {
   return day === today ? time : `${relativeDay(day, today)}, ${time}`;
 }
 
+// The database keeps time to a millionth of a second and a Date only to a
+// thousandth, so what's left over is compared as written: it's always in the
+// same form. Sorting has to agree with the database about which came first.
+function laterFirst(a: string, b: string): number {
+  return Date.parse(b) - Date.parse(a) || (a < b ? 1 : a > b ? -1 : 0);
+}
+
 // The last thing that happened: they left, or if not, they came.
 export function lastActivity(row: Pick<GateLogRow, "time_in" | "exit_confirmed_at">): string {
   const { time_in, exit_confirmed_at } = row;
-  return exit_confirmed_at && Date.parse(exit_confirmed_at) > Date.parse(time_in) ? exit_confirmed_at : time_in;
+  return exit_confirmed_at && laterFirst(exit_confirmed_at, time_in) < 0 ? exit_confirmed_at : time_in;
 }
 
 type Dated = Pick<GateLogRow, "id" | "time_in" | "exit_confirmed_at">;
 
 // Sorts the log so that whatever happened most recently is at the top.
 export function latestFirst(a: Dated, b: Dated): number {
-  return Date.parse(lastActivity(b)) - Date.parse(lastActivity(a)) || a.id.localeCompare(b.id);
+  return laterFirst(lastActivity(a), lastActivity(b)) || a.id.localeCompare(b.id);
 }
 
 function expectedTimes(row: Pick<GateLogRow, "expected_from" | "expected_until">): string | null {

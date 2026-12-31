@@ -46,7 +46,8 @@ export function readLogFilter(get: (name: string) => string | null | undefined):
   const to = isCalendarDate(get("to")) ? get("to")! : today;
   const from = isCalendarDate(get("from")) ? get("from")! : addDays(to, -(DEFAULT_DAYS - 1));
   const status = LOG_STATUSES.find((s) => s.value === get("status"))?.value ?? "";
-  const id = (name: string) => (UUID.test(get(name) ?? "") ? get(name)! : "");
+  // In lower case, as the database writes them, so the pickers can match them.
+  const id = (name: string) => (UUID.test(get(name) ?? "") ? get(name)!.toLowerCase() : "");
   return {
     // Dates picked back to front still mean the days between them.
     from: from < to ? from : to,

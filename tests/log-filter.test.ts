@@ -23,6 +23,11 @@ describe("log filter", () => {
     expect(read({ house: "1 Acacia Close", guard: `${ID},x`, by: "boat" })).toEqual(read({}));
   });
 
+  test("reads a house or guard in capitals as the same one", () => {
+    const id = "2abcdef1-1111-1111-1111-111111111111";
+    expect(read({ house: id.toUpperCase(), guard: id.toUpperCase() })).toMatchObject({ house: id, guard: id });
+  });
+
   test("dates the wrong way round still cover the days between", () => {
     expect(read({ from: "2026-12-20", to: "2026-12-10" })).toMatchObject({ from: "2026-12-10", to: "2026-12-20" });
   });
