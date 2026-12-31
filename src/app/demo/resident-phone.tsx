@@ -16,13 +16,16 @@ import {
   type DemoState,
 } from "@/lib/demo-gate";
 import { formatHarareClockTime, formatHarareDate, formatTime12h } from "@/lib/time";
-import { firstName, keepTimesTogether } from "@/lib/visitors";
+import { firstName, formatPassCode, keepTimesTogether } from "@/lib/visitors";
 import { buildPassMessage } from "@/lib/whatsapp";
 
 // The resident's half of the demo, drawn as their phone.
 export function ResidentPhone({ demo, state, onGoToGate }: { demo: DemoGate; state: DemoState; onGoToGate: () => void }) {
   const pass = state.passes.find((p) => p.id === state.mine);
   const { notice } = state;
+  // Said aloud when a code is made. The notices speak for themselves.
+  const code = pass?.arrivedAt ? pass.exitCode : pass?.code;
+  const ready = pass && code && !notice ? `${pass.arrivedAt ? "Exit code" : "Pass"} ready for ${pass.visitor_name}: ${formatPassCode(code)}.` : "";
 
   return (
     <div className="flex flex-1 flex-col rounded-[44px] bg-navy p-2.5">
@@ -31,6 +34,9 @@ export function ResidentPhone({ demo, state, onGoToGate }: { demo: DemoGate; sta
           pass && !pass.leftAt ? "bg-accent" : "bg-bg"
         }`}
       >
+        <p role="status" className="sr-only">
+          {ready}
+        </p>
         <div aria-live="polite">
           {notice ? (
             <div

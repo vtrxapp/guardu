@@ -170,5 +170,5 @@ sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode=
 from bpy_extras.object_utils import world_to_camera_view as wv
 bpy.context.view_layer.update()
 q=lambda p:[round(v,4) for v in(lambda c:(c.x,1-c.y))(wv(sc,co,Vector(p)))]
-print('POINTS',json.dumps(dict(house=q((5.75,8.2,.9)),gate=q((-.1,-.6,1.6)),office=q((-5.7,3.1,1.2)),route=[q((*p,.05)) for p in pts],car=q((-1.72,-3.6,0)))))
+print('POINTS',json.dumps(dict(house=q((5.75,8.2,.9)),gate=q((-.1,-.6,1.6)),office=q((-5.7,3.1,1.2)),route=[q((*p,.05)) for p in pts],car=q(visitor.location) if visitor else None)))
 bpy.ops.render.render(write_still=True)
