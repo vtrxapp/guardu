@@ -230,6 +230,65 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       expect(error?.message).toMatch(/row-level security/);
     });
 
+    describe("let in after the guard phoned", () => {
+      const byPhone = async (who: Person, extra = {}) =>
+        await must(
+          guard.client
+            .from("entry_log")
+            .insert({
+              estate_id: estate, guard_id: guard.id, house_id: houseA, approved_by: who.id, result: "allowed",
+              visitor_name: "Rudo Phiri", visitor_phone: `+26378${String(nextPhone++).padStart(7, "0")}`, vehicle_plate: "AGH 9087",
+              ...extra,
+            })
+            .select("*")
+            .single(),
+        );
+      const makeCode = (who: Person, visitId: string) =>
+        who.client
+          .from("entry_log")
+          .update({ exit_code: String(nextCode++), exit_code_generated_at: new Date().toISOString() })
+          .eq("id", visitId)
+          .select("*");
+
+      test("the resident who said yes can make the exit code, once, and the guard can check it", async () => {
+        const visit = await byPhone(ann);
+        expect((await makeCode(ann, visit.id)).data).toHaveLength(1);
+        expect((await makeCode(ann, visit.id)).error?.message).toMatch(/already been generated/);
+        expect((await signOut(guard, visit.id)).data![0].exit_how).toBe("code");
+      });
+
+      test("or say they've already left", async () => {
+        const visit = await byPhone(ann);
+        expect((await sayLeft(ann, visit.id)).data![0]).toMatchObject({ exit_how: "resident", exit_confirmed_by: ann.id });
+      });
+
+      test("nobody else can, and nothing else about the visit can change", async () => {
+        const visit = await byPhone(ann);
+        for (const other of [ben, cara]) {
+          expect((await makeCode(other, visit.id)).data).toEqual([]);
+          expect((await sayLeft(other, visit.id)).data).toEqual([]);
+        }
+        for (const values of [{ visitor_name: "X" }, { approved_by: ben.id }, { time_in: "2020-01-01T00:00:00Z" }]) {
+          expect((await ann.client.from("entry_log").update(values).eq("id", visit.id)).error).not.toBeNull();
+        }
+      });
+
+      test("someone the resident said no to can't be given an exit code", async () => {
+        const visit = await byPhone(ann, { result: "denied" });
+        expect((await makeCode(ann, visit.id)).data).toEqual([]);
+      });
+
+      test("they can't be sent another code until they've left", async () => {
+        const visit = await byPhone(ann);
+        const again = () =>
+          ann.client.from("visitor_passes").insert(newPass(ann, houseA, { visitor_phone: visit.visitor_phone })).select("id");
+        expect((await again()).error?.message).toBe("guest_still_inside");
+        await invite(ben, houseA, { visitor_phone: visit.visitor_phone });
+        await sayLeft(ann, visit.id);
+        expect((await again()).error).toBeNull();
+      });
+    });
+
     test("history can't be rewritten or written in another guard's name", async () => {
       const id = await invite(ann, houseA);
       expect((await letIn(guard, id, { guard_id: guard2.id })).error?.message).toMatch(/row-level security/);

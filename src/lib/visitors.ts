@@ -41,6 +41,8 @@ export type VisitorPass = {
   recurring_days: number[] | null;
   display: DisplayStatus;
   visit: Visit | null;
+  /** Let in after the guard phoned, so there's a visit but no pass or code. The id is the visit's. */
+  byPhone?: boolean;
 };
 
 export type VisitorGroup = "expected" | "inside" | "past";

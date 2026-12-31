@@ -23,6 +23,7 @@ export function ExitCodeCard({
   entryLogId: string;
   code: string | null;
   visitorName: string;
+  /** Empty when nobody wrote it down: WhatsApp then asks who to send it to. */
   visitorPhone: string;
   estateName: string;
 }) {

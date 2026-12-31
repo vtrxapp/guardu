@@ -31,9 +31,8 @@ export default async function ResidentHome() {
       ? supabase.from("houses").select("label").eq("id", profile.house_id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("saved_visitors").select("id, full_name").eq("resident_id", profile.id).order("full_name"),
-    // Visits the resident answered by phone rather than with a code. These
-    // have no pass of their own, so they're fetched and shown separately.
-    // Only today's: a resident doesn't need to see these piling up forever.
+    // Today's answers to the guard's phone calls, both yes and no. Anyone let
+    // in is also with the other visitors below, for as long as they're inside.
     supabase
       .from("entry_log")
       .select("id, visitor_name, result, reason, time_in, guard:profiles!entry_log_guard_id_fkey(full_name, avatar_url)")

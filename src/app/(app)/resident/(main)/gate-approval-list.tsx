@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type PointerEvent } from "react";
+import Link from "next/link";
 import { Check, ChevronRight, PhoneCall, ShieldCheck, X } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
@@ -95,7 +96,7 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
         {approvals.map((entry) => {
           const allowed = entry.result === "allowed";
           return (
-            <li key={entry.id} className="flex items-start gap-3 rounded-[22px] bg-card px-3.5 py-3">
+            <li key={entry.id} className="relative flex items-start gap-3 rounded-[22px] bg-card px-3.5 py-3">
               <span
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
                   allowed ? "bg-accent text-ink" : "bg-danger/10 text-danger"
@@ -121,7 +122,16 @@ export function GateApprovalList({ approvals }: { approvals: GateApprovalRow[] }
                   />
                   Guard: {entry.guard?.full_name ?? "Unknown guard"}
                 </p>
+                {allowed ? (
+                  // Stretched over the whole row, so anywhere opens the visit.
+                  <Link
+                    href={`/resident/visits/${entry.id}`}
+                    aria-label={`Open ${entry.visitor_name}'s visit`}
+                    className="after:absolute after:inset-0 after:rounded-[22px]"
+                  />
+                ) : null}
               </div>
+              {allowed ? <ChevronRight className="h-5 w-5 shrink-0 self-center text-navy/40" aria-hidden="true" /> : null}
             </li>
           );
         })}

@@ -92,7 +92,7 @@ export function NewPassForm({
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
   /** Whoever this resident has inside. They need to leave before a new code. */
-  insideGuests: { passId: string; name: string; phone: string }[];
+  insideGuests: { href: string; name: string; phone: string }[];
   initialSavedId: string | null;
   initialVisitor: Visitor | null;
   now: Now;
@@ -513,7 +513,7 @@ export function NewPassForm({
                   {/* Notices them leaving while this is open. */}
                   <TimedRefresh />
                   {stillInside.name} is still inside. You can invite them again once they&apos;ve left.{" "}
-                  <Link href={`/resident/passes/${stillInside.passId}`} className="font-semibold underline underline-offset-2">
+                  <Link href={stillInside.href} className="font-semibold underline underline-offset-2">
                     Open their visit
                   </Link>
                 </>
