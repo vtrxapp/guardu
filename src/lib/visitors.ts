@@ -1,5 +1,5 @@
 import type { DisplayStatus } from "@/lib/pass-status";
-import { GRACE_MINUTES, wallMinutes } from "@/lib/visit-times";
+import { arrivalWindow, GRACE_MINUTES, wallMinutes } from "@/lib/visit-times";
 import {
   addDays,
   formatHarareClockTime,
@@ -107,18 +107,22 @@ export function describeDays(days: number[] | null): string {
 // Someone a little late still can, so the day isn't over until the gate says so.
 // `skipToday` is for someone who has already been and gone today.
 export function nextVisitDate(
-  pass: Pick<VisitorPass, "pass_type" | "valid_from" | "valid_until" | "arrival_time_end" | "recurring_days">,
+  pass: Pick<
+    VisitorPass,
+    "pass_type" | "valid_from" | "valid_until" | "arrival_time_start" | "arrival_time_end" | "recurring_days"
+  >,
   now: Now,
   skipToday = false,
 ): string | null {
-  const todayIsOver =
-    skipToday ||
-    wallMinutes(now.today, now.time) > wallMinutes(now.today, pass.arrival_time_end) + GRACE_MINUTES;
-  const from = pass.valid_from > now.today ? pass.valid_from : todayIsOver ? addDays(now.today, 1) : now.today;
+  const tooLate = wallMinutes(now.today, now.time) > arrivalWindow(pass, now).until + GRACE_MINUTES;
 
+  // Due by 11:50 PM, someone can still come in just after midnight.
   if (pass.pass_type === "one_visit") {
-    return pass.valid_from >= from ? pass.valid_from : null;
+    return tooLate || (skipToday && pass.valid_from <= now.today) ? null : pass.valid_from;
   }
+
+  const from =
+    pass.valid_from > now.today ? pass.valid_from : skipToday || tooLate ? addDays(now.today, 1) : now.today;
   for (let i = 0; i < 7; i++) {
     const date = addDays(from, i);
     if (date > pass.valid_until) return null;

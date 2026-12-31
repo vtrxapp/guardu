@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { requireProfile } from "@/lib/auth";
 import { describeVisitRow } from "@/lib/gate-log";
-import { loadInside, loadSaidLeft } from "@/lib/log-query";
-import { harareDayRangeUtc, harareToday } from "@/lib/time";
+import { loadInside, loadSaidLeftToday } from "@/lib/log-query";
+import { harareToday } from "@/lib/time";
 import { keepTimesTogether } from "@/lib/visitors";
 import { InsideList } from "./inside-list";
 
@@ -16,7 +16,7 @@ export default async function InsidePage() {
   const today = harareToday();
   const [rows, saidLeft] = await Promise.all([
     loadInside(profile.estate_id),
-    loadSaidLeft(profile.estate_id, harareDayRangeUtc(today).start),
+    loadSaidLeftToday(profile.estate_id),
   ]);
 
   return (

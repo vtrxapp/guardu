@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { requireProfile } from "@/lib/auth";
 import { describeGateLogRow, GATE_LOG_SELECT, type GateLogRow } from "@/lib/gate-log";
 import { createClient } from "@/lib/supabase/server";
@@ -43,6 +44,7 @@ export default async function GuardHome() {
   return (
     <>
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
+      <TimedRefresh />
       <GateScreen
         houses={houses}
         saidLeft={

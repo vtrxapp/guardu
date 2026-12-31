@@ -5,6 +5,7 @@ import { harareNowTime, harareToday } from "@/lib/time";
 import {
   describeVisit,
   hasOpenVisit,
+  nextVisitDate,
   sortVisitors,
   visitorGroup,
   type Now,
@@ -39,7 +40,10 @@ export function toVisitorPass(record: unknown, now: Now): VisitorPass {
         expectedFrom: latest.expected_from,
       }
     : null;
-  return { ...pass, display: computeDisplayStatus({ ...pass, status }, now.today), visit };
+  const display = computeDisplayStatus({ ...pass, status }, now.today);
+  // Just after midnight the gate still takes a code that was due late last night.
+  const stillWorks = display === "expired" && nextVisitDate(pass, now) !== null;
+  return { ...pass, display: stillWorks ? "active" : display, visit };
 }
 
 // Everything a visitor row shows, worked out on the server so the list

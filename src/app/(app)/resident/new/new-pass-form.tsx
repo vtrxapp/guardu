@@ -6,6 +6,7 @@ import { AlertCircle, Car, ChevronDown, ChevronLeft, MessageCircle, User } from 
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
 import { Segmented } from "@/components/segmented";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { addDays } from "@/lib/time";
 import { normalizePhone } from "@/lib/phone";
 import { describeInvite, firstName, initials, keepTimesTogether, laterNow, type Now } from "@/lib/visitors";
@@ -86,7 +87,7 @@ export function NewPassForm({
   insideGuests,
   initialSavedId,
   initialVisitor,
-  now: openedAt,
+  now: serverNow,
 }: {
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
@@ -102,8 +103,8 @@ export function NewPassForm({
   const [edited, setEdited] = useState(false);
 
   // This form can be left open past midnight.
-  const [now, setNow] = useState(openedAt);
-  const [opened] = useState(() => Date.now());
+  const [now, setNow] = useState(serverNow);
+  const [opened] = useState(() => ({ now: serverNow, at: Date.now() }));
   const [newDay, setNewDay] = useState(false);
 
   const [saved, setSaved] = useState(savedVisitors);
@@ -132,7 +133,7 @@ export function NewPassForm({
   // was chosen, while a "Today" that is over has to be chosen again. Returns
   // whether anything changed.
   function catchUp(): boolean {
-    const later = laterNow(openedAt, Date.now() - opened);
+    const later = laterNow(opened.now, Date.now() - opened.at);
     if (later.today === now.today) return false;
     setNow(later);
     if (when === "today" || when === "tomorrow") {
@@ -509,6 +510,8 @@ export function NewPassForm({
             <p role="status" className="text-[17px] leading-snug text-pretty">
               {stillInside ? (
                 <>
+                  {/* Notices them leaving while this is open. */}
+                  <TimedRefresh />
                   {stillInside.name} is still inside. You can invite them again once they&apos;ve left.{" "}
                   <Link href={`/resident/passes/${stillInside.passId}`} className="font-semibold underline underline-offset-2">
                     Open their visit

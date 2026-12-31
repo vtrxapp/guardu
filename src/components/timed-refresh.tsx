@@ -5,16 +5,21 @@ import { useRouter } from "next/navigation";
 
 const EVERY_MS = 60_000;
 
-// Refetches the page once a minute while someone is looking at it. Whether a
-// visitor can still arrive changes with the clock, which no database change
-// announces.
+// Refetches the page once a minute while someone is looking at it, and when
+// they come back to it. For what no database change announces, like whether a
+// visitor can still arrive.
 export function TimedRefresh() {
   const router = useRouter();
   useEffect(() => {
-    const timer = setInterval(() => {
+    const refresh = () => {
       if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
-    }, EVERY_MS);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(refresh, EVERY_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [router]);
   return null;
 }

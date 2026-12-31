@@ -3,7 +3,7 @@ import { TimedRefresh } from "@/components/timed-refresh";
 import { requireProfile } from "@/lib/auth";
 import { fetchAll } from "@/lib/fetch-all";
 import { createClient } from "@/lib/supabase/server";
-import { harareIso, harareNowTime, harareToday } from "@/lib/time";
+import { addDays, harareIso, harareNowTime, harareToday } from "@/lib/time";
 import { describeDays, nextVisitDate, relativeDay, timeRange, type VisitorPass } from "@/lib/visitors";
 import { PageHeader } from "../../page-header";
 import { LogTabs } from "../log-tabs";
@@ -44,7 +44,8 @@ export default async function ExpectedPage() {
       .eq("estate_id", profile.estate_id)
       .eq("pass_kind", "entry")
       .eq("status", "active")
-      .gte("valid_until", now.today)
+      // Someone due late last night can still come in just after midnight.
+      .gte("valid_until", addDays(now.today, -1))
       .eq("visits.result", "allowed")
       .order("time_in", { referencedTable: "visits", ascending: false })
       .limit(1, { referencedTable: "visits" })
@@ -79,8 +80,7 @@ export default async function ExpectedPage() {
 
   return (
     <>
-      <RealtimeRefresh table="visitor_passes" filter={`estate_id=eq.${profile.estate_id}`} />
-      {/* A repeat visitor arriving only changes the log, not their pass. */}
+      {/* Arrivals show at once. New and changed invitations show within a minute. */}
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
       <TimedRefresh />
       <PageHeader title="Visitor log" note="Everyone residents have invited, soonest first.">

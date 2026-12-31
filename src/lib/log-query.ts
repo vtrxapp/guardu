@@ -113,7 +113,7 @@ export async function loadInside(estateId: string): Promise<InsideRow[]> {
 }
 
 // Visitors a resident has said were already gone, newest first.
-export async function loadSaidLeft(estateId: string, since: string): Promise<InsideRow[]> {
+async function loadSaidLeft(estateId: string, since: string): Promise<InsideRow[]> {
   const supabase = await createClient();
   return fetchAll<InsideRow>((from, to) =>
     supabase
@@ -129,6 +129,11 @@ export async function loadSaidLeft(estateId: string, since: string): Promise<Ins
   );
 }
 
+const anHourAgo = () => new Date(Date.now() - 60 * 60_000).toISOString();
+
 // Only the last hour's, for the note on the gate screen.
-export const loadJustSaidLeft = (estateId: string) =>
-  loadSaidLeft(estateId, new Date(Date.now() - 60 * 60_000).toISOString());
+export const loadJustSaidLeft = (estateId: string) => loadSaidLeft(estateId, anHourAgo());
+
+// Today's, and always everyone that note counts, even just after midnight.
+export const loadSaidLeftToday = (estateId: string) =>
+  loadSaidLeft(estateId, [harareDayRangeUtc(harareToday()).start, anHourAgo()].sort()[0]);

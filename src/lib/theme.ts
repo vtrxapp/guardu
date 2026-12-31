@@ -18,7 +18,7 @@ function read(){try{choice=localStorage.getItem("${KEY}")}catch(e){}}
 function show(){root.setAttribute("data-theme",able&&(choice==="dark"||(choice==="device"&&device.matches))?"dark":"light")}
 read();show();
 device.addEventListener("change",show);
-addEventListener("storage",function(){read();show()});
+addEventListener("storage",function(e){if(e.key===null||e.key==="${KEY}"){read();show()}});
 addEventListener("${CHANGED}",function(e){choice=e.detail;show()});
 })()`;
 
@@ -35,8 +35,9 @@ export function readTheme(): ThemeChoice {
 }
 
 export function subscribeToTheme(onChange: () => void) {
-  // A newer choice, made in another tab.
-  const onStored = () => {
+  // A newer choice, made in another tab. No key means everything was cleared.
+  const onStored = (e: StorageEvent) => {
+    if (e.key !== null && e.key !== KEY) return;
     unsaved = null;
     onChange();
   };

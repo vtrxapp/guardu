@@ -17,6 +17,7 @@ import {
   visitorGroup,
   type VisitorPass,
 } from "@/lib/visitors";
+import { evaluatePassValidity } from "@/lib/gate-check";
 import { buildPassMessage } from "@/lib/whatsapp";
 
 const NOW = { today: "2026-06-10", time: "10:00" }; // a Wednesday
@@ -102,6 +103,20 @@ describe("nextVisitDate", () => {
     expect(nextVisitDate(pass(), { ...NOW, time: "16:30" })).toBe("2026-06-10");
     expect(nextVisitDate(pass(), { ...NOW, time: "16:31" })).toBeNull();
     expect(nextVisitDate(pass({ valid_from: "2026-06-20" }), NOW)).toBe("2026-06-20");
+  });
+
+  test("one visit due just before midnight still counts just after it", () => {
+    const late = pass({ arrival_time_start: "23:00:00", arrival_time_end: "23:50:00" });
+    const after = (time: string) => ({ today: "2026-06-11", time });
+    expect(nextVisitDate(late, after("00:20"))).toBe("2026-06-10");
+    expect(nextVisitDate(late, after("00:21"))).toBeNull();
+    expect(describeVisit(late, after("00:10"))).toBe("Yesterday, 11 PM to 11:50 PM");
+    expect(nextVisitDate(pass(), after("00:10"))).toBeNull();
+    // The list and the gate have to agree.
+    for (const time of ["00:20", "00:21"]) {
+      const gate = evaluatePassValidity({ ...late, status: "active" }, false, { ...after(time), isoDow: 4 });
+      expect(gate.ok).toBe(nextVisitDate(late, after(time)) !== null);
+    }
   });
 
   test("a repeat pass gives the next chosen day", () => {
