@@ -212,6 +212,7 @@ describe("describeInvite", () => {
     expect(scheduleProblem(begun, NOW)).toBeNull();
     expect(scheduleProblem({ ...draft, start: "nonsense" }, NOW)).not.toBeNull();
     expect(scheduleProblem({ ...draft, date: "2026-99-99" }, NOW)).not.toBeNull();
+    expect(scheduleProblem({ ...draft, date: "2027-02-30" }, NOW)).not.toBeNull();
   });
 
   test("catches a pass that could never open the gate", () => {

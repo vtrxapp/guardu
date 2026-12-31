@@ -135,6 +135,12 @@ alter table public.entry_log enable trigger protect_entry_log_exit_updates;
 
 -- One pass, one visit at a time: the same code can't let a second person in
 -- while the first is still inside, even if two guards press at once.
+--
+-- If a pass already has two open visits, this stops the whole migration and
+-- nothing changes. Check first, and have a guard sign the older one out:
+--   select pass_id, count(*) from public.entry_log
+--   where result = 'allowed' and exit_confirmed_at is null and pass_id is not null
+--   group by pass_id having count(*) > 1;
 create unique index entry_log_one_open_visit_per_pass
   on public.entry_log (pass_id)
   where result = 'allowed' and exit_confirmed_at is null;
@@ -422,6 +428,8 @@ begin
     update public.profiles
       set is_primary_contact = false
       where house_id = new.house_id and is_primary_contact and id <> new.id;
+  elsif tg_op = 'UPDATE' and old.is_primary_contact and not new.is_primary_contact and pg_trigger_depth() = 1 then
+    raise exception 'choose another main contact instead, so the house is never without one';
   end if;
   return new;
 end;

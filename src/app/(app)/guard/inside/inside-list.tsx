@@ -92,7 +92,7 @@ export function InsideList({ visits }: { visits: InsideVisit[] }) {
               : `${visits.length} ${visits.length === 1 ? "visitor" : "visitors"}`}
           </p>
         </div>
-        {visits.length >= SEARCH_FROM ? (
+        {visits.length >= SEARCH_FROM || search ? (
           <SearchBox
             className="w-full split:w-80"
             label="Search who is inside"

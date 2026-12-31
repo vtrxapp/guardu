@@ -281,6 +281,9 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       await must(manager.client.from("profiles").update({ is_primary_contact: true }).eq("id", ben.id).select("id"));
       expect(await contact(houseA)).toEqual(["Ben"]);
       expect(await contact(houseB)).toEqual(["Cara"]);
+      // Handing it over is the only way to lose it.
+      expect((await manager.client.from("profiles").update({ is_primary_contact: false }).eq("id", ben.id)).error).not.toBeNull();
+      expect(await contact(houseA)).toEqual(["Ben"]);
     });
 
     test("moving house hands over the contact, takes unused invitations along and leaves history", async () => {
@@ -299,8 +302,7 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
       for (const table of ["profiles", "visitor_passes", "entry_log", "houses"]) {
         // Their existing sign-in is still valid, and still gets them nothing.
         const rows = await must(cara.client.from(table).select("id"));
-        const own = table === "visitor_passes" ? 0 : rows.length;
-        expect(own, table).toBe(0);
+        expect(rows, table).toEqual([]);
       }
       expect((await cara.client.from("visitor_passes").insert(newPass(cara, houseB))).error).not.toBeNull();
       expect((await cara.client.from("profiles").update({ full_name: "Back" }).eq("id", cara.id).select("id")).data).toEqual([]);

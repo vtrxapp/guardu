@@ -21,6 +21,13 @@ export function harareIso(timestamp: string): string {
   return new Date(Date.parse(timestamp) + 2 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
+export function isCalendarDate(value: string | null | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  // "2026-02-30" has the right shape but silently becomes 2 March.
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
 // Moves a calendar date (YYYY-MM-DD) by whole days. No time zone involved.
 export function addDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`);

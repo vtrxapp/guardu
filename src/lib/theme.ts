@@ -22,32 +22,40 @@ addEventListener("storage",function(){read();show()});
 addEventListener("${CHANGED}",function(e){choice=e.detail;show()});
 })()`;
 
-// Only used where the browser refuses to store anything.
-let unsaved: ThemeChoice = "light";
+// The last choice, when the browser refused to store it. It counts for more
+// than whatever older one is still stored.
+let unsaved: ThemeChoice | null = null;
 
 export function readTheme(): ThemeChoice {
   let saved: string | null = unsaved;
   try {
-    saved = localStorage.getItem(KEY) ?? unsaved;
+    saved ??= localStorage.getItem(KEY);
   } catch {}
   return saved === "dark" || saved === "device" ? saved : "light";
 }
 
 export function subscribeToTheme(onChange: () => void) {
+  // A newer choice, made in another tab.
+  const onStored = () => {
+    unsaved = null;
+    onChange();
+  };
   window.addEventListener(CHANGED, onChange);
-  window.addEventListener("storage", onChange);
+  window.addEventListener("storage", onStored);
   return () => {
     window.removeEventListener(CHANGED, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener("storage", onStored);
   };
 }
 
 export function chooseTheme(choice: ThemeChoice) {
   const apply = () => {
-    unsaved = choice;
     try {
       localStorage.setItem(KEY, choice);
-    } catch {}
+      unsaved = null;
+    } catch {
+      unsaved = choice;
+    }
     window.dispatchEvent(new CustomEvent(CHANGED, { detail: choice }));
   };
   // Fades from one to the other where the browser can do that.

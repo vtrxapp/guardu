@@ -1,4 +1,5 @@
 import { RealtimeRefresh } from "@/components/realtime-refresh";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { requireProfile } from "@/lib/auth";
 import { fetchAll } from "@/lib/fetch-all";
 import { createClient } from "@/lib/supabase/server";
@@ -79,6 +80,9 @@ export default async function ExpectedPage() {
   return (
     <>
       <RealtimeRefresh table="visitor_passes" filter={`estate_id=eq.${profile.estate_id}`} />
+      {/* A repeat visitor arriving only changes the log, not their pass. */}
+      <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
+      <TimedRefresh />
       <PageHeader title="Visitor log" note="Everyone residents have invited, soonest first.">
         <LogTabs />
       </PageHeader>

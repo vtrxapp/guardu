@@ -1,6 +1,15 @@
 import type { DisplayStatus } from "@/lib/pass-status";
 import { GRACE_MINUTES, wallMinutes } from "@/lib/visit-times";
-import { addDays, formatHarareClockTime, formatTime12h, harareDateOf, harareIso, isoDowOf, WEEKDAY_NAMES } from "@/lib/time";
+import {
+  addDays,
+  formatHarareClockTime,
+  formatTime12h,
+  harareDateOf,
+  harareIso,
+  isCalendarDate,
+  isoDowOf,
+  WEEKDAY_NAMES,
+} from "@/lib/time";
 
 // How a resident sees their visitors: who is coming, who is in the estate
 // right now, and who has been. A pass's own status can't say that by
@@ -207,19 +216,18 @@ export type Schedule = {
 // shows it as the resident types; the server refuses to save anything with it.
 export function scheduleProblem(plan: Schedule, now: Now): string | null {
   const isTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
-  const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`));
   if (!isTime(plan.start) || !isTime(plan.end)) return "Set both times.";
   if (plan.start >= plan.end) return "The end time must be after the start time.";
 
   if (plan.repeat) {
     if (plan.days.length === 0) return "Choose which days of the week.";
-    if (!isDate(plan.from) || !isDate(plan.until)) return "Choose the first and last day.";
+    if (!isCalendarDate(plan.from) || !isCalendarDate(plan.until)) return "Choose the first and last day.";
     if (plan.from > plan.until) return "The last day must be after the first day.";
     if (plan.until < now.today) return "The last day has already passed.";
     return null;
   }
 
-  if (!isDate(plan.date)) return "Choose the day.";
+  if (!isCalendarDate(plan.date)) return "Choose the day.";
   if (plan.date < now.today) return "That day has already passed.";
   if (plan.date === now.today && now.time > plan.end) {
     return `It's already past ${formatTime12h(plan.end)} today. Choose a later time or another day.`;

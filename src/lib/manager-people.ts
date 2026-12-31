@@ -153,18 +153,29 @@ export async function deletePerson(profileId: string, estateId: string, role: Pe
   }
 
   const admin = createAdminClient();
-  // Shifts would go along with the person, so they're looked for here. The
-  // database itself refuses when there are passes or visits.
-  const { count: shifts, error: shiftsError } = await admin
-    .from("shifts")
-    .select("id", { count: "exact", head: true })
-    .eq("guard_id", profileId);
-  const { error } = shiftsError || shifts ? { error: shiftsError ?? true } : await admin.auth.admin.deleteUser(profileId);
-  if (error) {
+  // The database itself refuses to lose passes and visits, but only says
+  // "error". Shifts would go along with the person. So all are looked for here.
+  const count = { count: "exact", head: true } as const;
+  const history = await Promise.all([
+    admin.from("shifts").select("id", count).eq("guard_id", profileId),
+    admin.from("visitor_passes").select("id", count).eq("resident_id", profileId),
+    admin
+      .from("entry_log")
+      .select("id", count)
+      .or(`guard_id.eq.${target.id},approved_by.eq.${target.id},exit_confirmed_by.eq.${target.id}`),
+  ]);
+  if (history.some((found) => found.count)) {
     return {
       ok: false,
       message: "They're part of the visitor history, so they can't be deleted. They stay deactivated and can't sign in.",
     };
+  }
+
+  const failed = history.find((found) => found.error);
+  const { error } = failed ?? (await admin.auth.admin.deleteUser(profileId));
+  if (error) {
+    console.error("Could not delete a person", error);
+    return { ok: false, message: "Could not delete them. Please try again." };
   }
   return { ok: true };
 }
