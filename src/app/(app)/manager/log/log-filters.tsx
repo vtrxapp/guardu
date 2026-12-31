@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Download } from "lucide-react";
+import { ChevronDown, Download, X } from "lucide-react";
 import { DateField } from "@/components/date-field";
 import { SearchBox } from "@/components/search-box";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import { addDays } from "@/lib/time";
-import { isAboutNow, LOG_STATUSES, logHref, logQuery, readLogFilter, type LogFilter } from "@/lib/log-filter";
+import { isAboutNow, LOG_CAME_BY, LOG_STATUSES, logHref, logQuery, readLogFilter, type LogFilter } from "@/lib/log-filter";
 
 const RANGES = [
   { label: "Today", back: 0 },
@@ -17,12 +17,67 @@ const RANGES = [
 
 const TYPING_PAUSE_MS = 350;
 
+type Choice = { value: string; label: string };
+type Option = { id: string; label: string };
+
+const NOTHING_PICKED = { q: "", status: "", house: "", guard: "", by: "" } as const;
+
 const normalise = (draft: LogFilter) => readLogFilter((name) => draft[name as keyof LogFilter]);
+
+function Picker({
+  label,
+  choices,
+  value,
+  onChange,
+}: {
+  label: string;
+  choices: readonly Choice[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="relative min-w-0 sm:max-w-60">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`h-11 w-full appearance-none truncate rounded-full bg-well pr-10 pl-4 text-[15px] outline-none focus:ring-2 focus:ring-navy ${
+          value ? "font-semibold ring-1 ring-navy" : ""
+        }`}
+      >
+        {choices.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-navy/65"
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
+const all = (label: string, options: Option[]): Choice[] => [
+  { value: "", label },
+  ...options.map((o) => ({ value: o.id, label: o.label })),
+];
 
 // Narrows the log as you type or choose, with no button to press. The
 // address always says what is being shown, so Back, refresh and a shared
 // link all behave.
-export function LogFilters({ filter, today }: { filter: LogFilter; today: string }) {
+export function LogFilters({
+  filter,
+  today,
+  houses,
+  guards,
+}: {
+  filter: LogFilter;
+  today: string;
+  houses: Option[];
+  guards: Option[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [draft, setDraft] = useState(filter);
@@ -81,24 +136,6 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
           value={draft.q}
           onChange={(e) => change({ q: e.target.value }, TYPING_PAUSE_MS)}
         />
-        <div className="relative flex-[1_0_9.5rem] sm:flex-none">
-          <select
-            aria-label="Show"
-            value={draft.status}
-            onChange={(e) => change({ status: e.target.value as LogFilter["status"] })}
-            className="h-11 w-full appearance-none rounded-full bg-well pr-10 pl-4 text-[15px] outline-none focus:ring-2 focus:ring-navy"
-          >
-            {LOG_STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-navy/65"
-            aria-hidden="true"
-          />
-        </div>
         <a
           href={logHref(normalise(draft), "/manager/log/export")}
           className="flex h-11 flex-[1_0_auto] items-center justify-center gap-2 rounded-full bg-solid px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98] sm:flex-none"
@@ -106,6 +143,33 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
           <Download className="h-[17px] w-[17px]" aria-hidden="true" />
           Download
         </a>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Picker
+          label="Show"
+          choices={LOG_STATUSES}
+          value={draft.status}
+          onChange={(status) => change({ status: status as LogFilter["status"] })}
+        />
+        <Picker label="House" choices={all("Every house", houses)} value={draft.house} onChange={(house) => change({ house })} />
+        <Picker label="Guard" choices={all("Every guard", guards)} value={draft.guard} onChange={(guard) => change({ guard })} />
+        <Picker
+          label="How they came"
+          choices={LOG_CAME_BY}
+          value={draft.by}
+          onChange={(by) => change({ by: by as LogFilter["by"] })}
+        />
+        {draft.q || draft.status || draft.house || draft.guard || draft.by ? (
+          <button
+            type="button"
+            onClick={() => change(NOTHING_PICKED)}
+            className="flex h-11 items-center justify-self-start gap-1.5 rounded-full px-3 text-[15px] font-semibold text-success hover:bg-navy/5"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       {/* Who is inside now has nothing to do with dates. */}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { describeGateLogRow, describeVisitRow, matchesSearch, type GateLogRow, type VisitRow } from "@/lib/gate-log";
+import { describeGateLogRow, describeVisitRow, latestFirst, matchesSearch, type GateLogRow, type VisitRow } from "@/lib/gate-log";
 
 // 09:20 UTC is 11:20 AM in Harare.
 function row(overrides: Partial<GateLogRow> = {}): GateLogRow {
@@ -129,6 +129,32 @@ describe("describeVisitRow", () => {
     const left = visit({ exit_confirmed_at: "2026-12-26T10:15:00Z" });
     expect(describeVisitRow(visit(), today)).toMatchObject({ letIn: true, time: "11:20 AM", status: "Inside" });
     expect(describeVisitRow(left, today)).toMatchObject({ letIn: true, time: "11:20 AM", status: "Left 12:15 PM" });
+  });
+
+  test("lists a visit under the day it last changed, and says when a time was another day", () => {
+    const late = visit({ time_in: "2026-12-25T20:09:00Z", exit_confirmed_at: "2026-12-25T22:13:00Z" });
+    expect(describeVisitRow(late, today)).toMatchObject({
+      day: "Today",
+      arrived: { time: "10:09 PM", day: "Yesterday" },
+      left: { time: "12:13 AM", day: null },
+    });
+    expect(describeVisitRow(visit(), today)).toMatchObject({
+      day: "Today",
+      arrived: { time: "11:20 AM", day: null },
+      left: null,
+    });
+  });
+
+  test("someone only leaving has no arrival", () => {
+    const leaving = visit({ exit_only: true, exit_confirmed_at: "2026-12-26T09:20:00Z" });
+    expect(describeVisitRow(leaving, today)).toMatchObject({ arrived: null, left: { time: "11:20 AM", day: null } });
+  });
+
+  test("someone who has just left goes above a later arrival", () => {
+    const left = visit({ id: "left", time_in: "2026-12-25T20:09:00Z", exit_confirmed_at: "2026-12-25T22:13:00Z" });
+    const wrongCode = visit({ id: "wrong", time_in: "2026-12-25T22:12:00Z", result: "denied" });
+    const older = visit({ id: "older", time_in: "2026-12-25T20:16:00Z" });
+    expect([older, wrongCode, left].sort(latestFirst).map((row) => row.id)).toEqual(["left", "wrong", "older"]);
   });
 
   test("never says someone was let in when they were turned away or only leaving", () => {

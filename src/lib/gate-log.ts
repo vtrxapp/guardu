@@ -97,8 +97,21 @@ export type VisitRow = Omit<GateLogRow, "pass"> & {
 
 export type VisitTone = "inside" | "gone" | "away";
 
+/** When something happened at the gate. */
+export type VisitMoment = {
+  /** e.g. "2:06 PM". */
+  time: string;
+  /** e.g. "Yesterday", when it wasn't the day the visit is listed under. */
+  day: string | null;
+};
+
 export type VisitView = {
   id: string;
+  /** The day of the last thing that happened, e.g. "Today". The log is grouped by it. */
+  day: string;
+  /** When they came to the gate. Missing if only their leaving was logged. */
+  arrived: VisitMoment | null;
+  left: VisitMoment | null;
   name: string;
   phone: string | null;
   house: string;
@@ -106,9 +119,9 @@ export type VisitView = {
   /** Grouped for reading, e.g. "482 913". */
   code: string | null;
   guard: string;
-  /** e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
+  /** When the visit was logged, e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
   time: string;
-  /** That time is when they were let in, not when they were turned away or left. */
+  /** They came in, whether or not they have left since. */
   letIn: boolean;
   /** When they were expected to arrive, e.g. "10 AM to 2 PM". */
   expected: string | null;
@@ -124,6 +137,19 @@ function dayAndTime(timestamp: string, today: string): string {
   const day = harareIso(timestamp).slice(0, 10);
   const time = formatHarareClockTime(timestamp);
   return day === today ? time : `${relativeDay(day, today)}, ${time}`;
+}
+
+// The last thing that happened: they left, or if not, they came.
+export function lastActivity(row: Pick<GateLogRow, "time_in" | "exit_confirmed_at">): string {
+  const { time_in, exit_confirmed_at } = row;
+  return exit_confirmed_at && Date.parse(exit_confirmed_at) > Date.parse(time_in) ? exit_confirmed_at : time_in;
+}
+
+type Dated = Pick<GateLogRow, "id" | "time_in" | "exit_confirmed_at">;
+
+// Sorts the log so that whatever happened most recently is at the top.
+export function latestFirst(a: Dated, b: Dated): number {
+  return Date.parse(lastActivity(b)) - Date.parse(lastActivity(a)) || a.id.localeCompare(b.id);
 }
 
 function expectedTimes(row: Pick<GateLogRow, "expected_from" | "expected_until">): string | null {
@@ -155,8 +181,17 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
     detail = entry.manual ? "Agreed by phone" : null;
   }
 
+  const listedUnder = harareIso(lastActivity(row)).slice(0, 10);
+  const moment = (timestamp: string): VisitMoment => {
+    const day = harareIso(timestamp).slice(0, 10);
+    return { time: formatHarareClockTime(timestamp), day: day === listedUnder ? null : relativeDay(day, today) };
+  };
+
   return {
     id: row.id,
+    day: relativeDay(listedUnder, today),
+    arrived: row.exit_only ? null : moment(row.time_in),
+    left: row.exit_confirmed_at ? moment(row.exit_confirmed_at) : null,
     name: entry.name,
     phone: entry.phone,
     house: entry.house,
