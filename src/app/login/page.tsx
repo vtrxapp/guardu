@@ -4,6 +4,7 @@ import { signIn } from "./actions";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/button";
 import { FormError, PasswordField, SelectField, TextField } from "@/components/form-fields";
+import { LinkButton } from "@/components/link-button";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function LoginPage({
@@ -57,6 +58,9 @@ export default async function LoginPage({
         >
           Sign in
         </Button>
+        <LinkButton href="/demo" variant="outline" size="lg">
+          Try the demo
+        </LinkButton>
       </form>
     </AuthShell>
   );

@@ -1,5 +1,10 @@
 import { describeValidWindow, type PassWindow } from "@/lib/time";
 
+// ZvikoLabz, who build Vaultex, on WhatsApp: the number on zvikolabz.dev. A
+// manager's "Contact support" and the demo both go here. Residents and guards
+// go to their own estate's manager instead, who can forward anything on.
+export const COMPANY_PHONE = "+263779044050";
+
 type PassForMessage = PassWindow & {
   code: string;
   visitor_name: string;

@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
 // Without this, sessions would quietly expire and people would get
 // signed out at random.
 export async function updateSession(request: NextRequest) {
+  // The demo is for anyone, runs entirely in the browser and never touches
+  // the database, so there is no session to look after.
+  if (request.nextUrl.pathname === "/demo") return NextResponse.next({ request });
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
