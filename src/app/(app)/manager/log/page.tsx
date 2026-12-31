@@ -41,7 +41,13 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         <LogFilters filter={filter} today={today} />
         <p role="status" className="px-4 pb-3 text-[15px]">
           <strong className="font-semibold">{summary}</strong>
-          {!filter.status && turnedAway > 0 ? <span className="text-navy/65">, {count(turnedAway)} turned away</span> : null}
+          {!filter.status && turnedAway > 0 ? (
+            // Its own line on a phone, where it only sometimes fits beside the rest.
+            <span className="block text-navy/65 sm:inline">
+              <span className="hidden sm:inline">, </span>
+              {count(turnedAway)} turned away
+            </span>
+          ) : null}
         </p>
 
         {rows.length === 0 ? (

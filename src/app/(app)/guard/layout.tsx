@@ -5,6 +5,7 @@ import { KeyRound, LogOut, Settings } from "lucide-react";
 import { signOut } from "@/app/(app)/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { LogoMarkBadge } from "@/components/logo";
 import { requireProfile } from "@/lib/auth";
 import { getTodayShift } from "@/lib/shifts";
 import { formatHarareClockTime, harareGreeting } from "@/lib/time";
@@ -32,8 +33,7 @@ export default async function GuardLayout({ children }: { children: ReactNode })
   return (
     <main className="flex flex-1 flex-col gap-3 bg-bg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-navy split:gap-4 split:px-5">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-3 split:flex-nowrap">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/mark.svg" alt="Vaultex" width={36} height={36} className="shrink-0" />
+        <LogoMarkBadge />
 
         <div className="order-last w-full split:order-none split:w-auto">
           <GuardNav />

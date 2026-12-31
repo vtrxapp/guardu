@@ -1,0 +1,332 @@
+<!doctype html>
+<!--
+  Shown by sw.js when a page can't be opened: no internet (reason "offline")
+  or no answer in time (reason "slow"). Phones keep a copy of this one file
+  and its font, so everything else it needs has to be written right here.
+  After changing it, raise the number in sw.js.
+-->
+<html lang="en" data-reason="offline">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10130f" />
+    <meta name="robots" content="noindex" />
+    <title>Check your internet | Vaultex</title>
+    <style>
+      @font-face {
+        font-family: Onest;
+        src: url("/brand/onest.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+        background: #10130f;
+        color: #fff;
+        font-family: Onest, -apple-system, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .logo {
+        width: 150px;
+        height: auto;
+      }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 24rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 0;
+      }
+      .signal {
+        width: 168px;
+        height: 168px;
+        padding: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .signal path {
+        fill: none;
+        stroke: #cdf83c;
+        stroke-width: 8;
+        stroke-linecap: round;
+        opacity: 0.25;
+      }
+      .signal circle {
+        fill: #cdf83c;
+      }
+      .signal .cross {
+        stroke: #fff;
+        opacity: 1;
+      }
+      [data-reason="slow"] .cross,
+      .trying .cross {
+        display: none;
+      }
+      [data-reason="slow"] .wave-1 {
+        opacity: 1;
+      }
+      .trying .signal path {
+        animation: wave 1.5s ease-in-out infinite;
+      }
+      .trying .signal .wave-2 {
+        animation-delay: 0.2s;
+      }
+      .trying .signal .wave-3 {
+        animation-delay: 0.4s;
+      }
+      @keyframes wave {
+        0%,
+        70%,
+        100% {
+          opacity: 0.25;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+      h1 {
+        margin-top: 32px;
+        font-size: 30px;
+        line-height: 1.1;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin-top: 12px;
+        font-size: 17px;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.75);
+      }
+      [data-reason="offline"] .if-slow,
+      [data-reason="slow"] .if-offline {
+        display: none;
+      }
+      button {
+        width: 100%;
+        height: 56px;
+        margin-top: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border: 0;
+        border-radius: 28px;
+        background: #cdf83c;
+        color: #10130f;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.1s;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      .trying button {
+        cursor: default;
+        transform: none;
+      }
+      .dots {
+        display: none;
+        gap: 4px;
+      }
+      .trying .dots {
+        display: inline-flex;
+      }
+      .dots i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: dot 1.2s ease-in-out infinite;
+      }
+      .dots i:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .dots i:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      @keyframes dot {
+        0%,
+        80%,
+        100% {
+          opacity: 0.35;
+          transform: scale(0.6);
+        }
+        40% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      #status {
+        min-height: 3em;
+        font-size: 15px;
+      }
+      /* Still shows it's trying, by fading only. */
+      @media (prefers-reduced-motion: reduce) {
+        .dots i {
+          animation-name: wave;
+        }
+        button {
+          transition: none;
+        }
+      }
+      @media (max-height: 560px) {
+        .signal {
+          width: 96px;
+          height: 96px;
+          padding: 20px;
+        }
+        h1 {
+          margin-top: 16px;
+        }
+        button {
+          margin-top: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="logo" viewBox="4 2 343 62" role="img" aria-label="Vaultex">
+      <g transform="scale(0.7)" stroke-width="6" stroke-linejoin="round">
+        <path d="M10 13 32 25 45.5 87 10 53Z" fill="#fff" stroke="#fff" />
+        <path d="M90 13 68 25 54.5 87 90 53Z" fill="#cdf83c" stroke="#cdf83c" />
+      </g>
+      <path d="M104.8 60.08 90 17.92H102.24L112.32 50.96L122.32 17.92H134.64L119.84 60.08ZM148.4 60.64Q145.52 60.64 142.84 59.88Q140.16 59.12 138.08 57.52Q136 55.92 134.8 53.52Q133.6 51.12 133.6 47.92Q133.6 43.6 135.36 41Q137.12 38.4 140.08 37.04Q143.04 35.68 146.92 35.2Q150.8 34.72 154.96 34.72H161.04Q161.04 32.4 160.2 30.6Q159.36 28.8 157.68 27.8Q156 26.8 153.36 26.8Q151.68 26.8 150.16 27.24Q148.64 27.68 147.6 28.48Q146.56 29.28 146.24 30.56H134.88Q135.36 27.04 137.12 24.52Q138.88 22 141.48 20.4Q144.08 18.8 147.24 18.04Q150.4 17.28 153.76 17.28Q159.92 17.28 163.88 19.6Q167.84 21.92 169.8 26.4Q171.76 30.88 171.76 37.36V60.08H161.68L161.52 54.64Q159.52 57.44 157 58.72Q154.48 60 152.16 60.32Q149.84 60.64 148.4 60.64ZM150.96 51.76Q153.76 51.76 156.08 50.64Q158.4 49.52 159.76 47.6Q161.12 45.68 161.12 43.28V42.24H151.76Q150.56 42.24 149.32 42.44Q148.08 42.64 147.04 43.12Q146 43.6 145.36 44.48Q144.72 45.36 144.72 46.96Q144.72 48.56 145.56 49.64Q146.4 50.72 147.84 51.24Q149.28 51.76 150.96 51.76ZM195.6 60.64Q186.32 60.64 181.32 55.88Q176.32 51.12 176.32 41.52V17.92H187.52V40.72Q187.52 43.6 188.36 45.8Q189.2 48 190.96 49.28Q192.72 50.56 195.6 50.56Q198.72 50.56 200.4 49.2Q202.08 47.84 202.72 45.56Q203.36 43.28 203.36 40.72V17.92H214.56V41.52Q214.56 51.52 209.56 56.08Q204.56 60.64 195.6 60.64ZM219.28 60.08V3.44H230.48V60.08Z" fill="#fff" />
+      <path d="M252.56 60.64Q245.44 60.64 242.04 56.64Q238.64 52.64 238.64 45.68V27.92H232.32V17.92H238.64V6.56H249.84V17.92H262.64V27.92H249.84V43.36Q249.84 45.44 250.36 46.96Q250.88 48.48 252.12 49.32Q253.36 50.16 255.52 50.16Q257.44 50.16 258.76 49.56Q260.08 48.96 260.96 48.24L264.48 56.88Q262.8 58.24 260.76 59.08Q258.72 59.92 256.64 60.28Q254.56 60.64 252.56 60.64ZM284.4 60.64Q277.76 60.64 273.12 58Q268.48 55.36 266 50.52Q263.52 45.68 263.52 39.2Q263.52 32.64 266.08 27.72Q268.64 22.8 273.32 20Q278 17.2 284.4 17.2Q289.2 17.2 292.84 18.8Q296.48 20.4 299 23.28Q301.52 26.16 302.76 29.96Q304 33.76 303.92 38.16Q303.92 39.28 303.84 40.32Q303.76 41.36 303.52 42.4H274.64Q274.88 44.8 276 46.8Q277.12 48.8 279.16 49.96Q281.2 51.12 284.24 51.12Q286.24 51.12 287.92 50.68Q289.6 50.24 290.8 49.28Q292 48.32 292.48 47.04H303.52Q302.48 51.76 299.64 54.8Q296.8 57.84 292.8 59.24Q288.8 60.64 284.4 60.64ZM293.2 34.56Q293.12 32.4 292.12 30.52Q291.12 28.64 289.16 27.48Q287.2 26.32 284.16 26.32Q281.12 26.32 279.08 27.52Q277.04 28.72 276.04 30.6Q275.04 32.48 274.88 34.56ZM302.4 60.08 317.12 38.56 303.12 17.92H316.16L324.48 31.2L332.64 17.92H345.28L331.2 38.8L346.24 60.08H333.2L324 46.24L314.88 60.08Z" fill="#cdf83c" />
+    </svg>
+    <main>
+      <svg class="signal" viewBox="0 0 100 100" aria-hidden="true">
+        <path class="wave-3" d="M10 40a57 57 0 0 1 80 0" />
+        <path class="wave-2" d="M24 55a37 37 0 0 1 52 0" />
+        <path class="wave-1" d="M38 69a17 17 0 0 1 24 0" />
+        <circle cx="50" cy="83" r="6" />
+        <path class="cross" d="M18 16 82 88" />
+      </svg>
+      <h1>
+        <span class="if-offline">Check your internet</span>
+        <span class="if-slow">Your internet is slow</span>
+      </h1>
+      <p>
+        <span class="if-offline">Vaultex can&rsquo;t connect. Check that Wi-Fi or mobile data is on, then try again.</span>
+        <span class="if-slow">This page is taking too long to open. Move closer to the Wi-Fi or switch to mobile data, then try again.</span>
+      </p>
+      <button type="button" id="retry">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="label">Try again</span>
+      </button>
+      <p id="status" role="status">Vaultex will open by itself as soon as it can.</p>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var label = document.getElementById("label");
+        var status = document.getElementById("status");
+        var button = document.getElementById("retry");
+        var CHECK_EVERY = 5000;
+        var busy = false;
+        // Opening on a connection too slow to answer the check.
+        var hoping = false;
+        var giveUp;
+
+        // A small file that always comes from the internet. Public Wi-Fi with
+        // a sign-in page answers with that page, which isn't the real thing.
+        // Gives "yes", "no", or "slow" if there's no answer yet after `wait`.
+        function check(wait) {
+          var abort = new AbortController();
+          var slow = false;
+          var timer = setTimeout(function () {
+            slow = true;
+            abort.abort();
+          }, wait);
+          return fetch("/manifest.json?check=" + Date.now(), { cache: "no-store", signal: abort.signal })
+            .then(function (response) {
+              return response.ok ? response.json() : null;
+            })
+            .then(
+              function (file) {
+                clearTimeout(timer);
+                return file && file.name === "Vaultex" ? "yes" : "no";
+              },
+              function () {
+                clearTimeout(timer);
+                return slow ? "slow" : "no";
+              },
+            );
+        }
+
+        function show(trying, message) {
+          busy = trying;
+          root.classList.toggle("trying", trying);
+          button.setAttribute("aria-disabled", String(trying));
+          label.textContent = trying ? "Trying\u2026" : "Try again";
+          status.textContent = message;
+        }
+
+        // The page being opened again keeps this one, still trying, on screen
+        // until it arrives.
+        function open(answer) {
+          hoping = answer === "slow";
+          show(true, hoping ? "Slow connection. This can take a minute\u2026" : "Connected. Opening Vaultex\u2026");
+          var worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+          if (worker) worker.postMessage({ type: "vaultex-patient" });
+          // In case it's stopped on the way.
+          clearTimeout(giveUp);
+          giveUp = setTimeout(function () {
+            hoping = false;
+            show(false, "That took too long. Try again.");
+          }, 60000);
+          if (location.pathname === "/offline.html") location.replace("/");
+          // A download leaves this page where it is, so it would be downloaded
+          // over and over. Go back to the page it belongs to, filters and all.
+          else if (/\/export$/.test(location.pathname)) location.replace(location.pathname.slice(0, -7) + location.search);
+          else location.reload();
+        }
+
+        function retry() {
+          if (busy) return;
+          show(true, "Checking your connection\u2026");
+          // Long enough to be seen, even when the answer is instant.
+          var pause = new Promise(function (resolve) {
+            setTimeout(resolve, 1200);
+          });
+          Promise.all([check(5000), pause]).then(function (results) {
+            // Slow isn't the same as gone, so the page still gets its chance.
+            if (results[0] !== "no") return open(results[0]);
+            show(false, "Still no connection. Vaultex will open by itself as soon as it can.");
+          });
+        }
+
+        button.addEventListener("click", retry);
+        window.addEventListener("online", retry);
+
+        // Not every phone says when it's back online, so ask now and then. Also
+        // while hoping: a quick answer then means the connection is better now,
+        // and starting again beats waiting for a request that may be lost.
+        setInterval(function () {
+          if ((busy && !hoping) || document.hidden) return;
+          check(CHECK_EVERY - 500).then(function (answer) {
+            if (answer === "yes" && (!busy || hoping)) open(answer);
+          });
+        }, CHECK_EVERY);
+      })();
+    </script>
+  </body>
+</html>

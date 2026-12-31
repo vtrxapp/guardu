@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Check, Phone, X } from "lucide-react";
 import {
   checkCode,
@@ -17,7 +17,8 @@ import { CodePad, type Direction } from "./code-pad";
 import { LastChecks } from "./last-checks";
 import { QrScanner } from "./qr-scanner";
 import { Button } from "@/components/button";
-import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
+import { ENTRY_ADVICE, EXIT_ADVICE } from "@/lib/gate-advice";
+import { REASON_LABELS } from "@/lib/gate-check";
 import type { GateLogEntry } from "@/lib/gate-log";
 import { describeValidWindow, formatHarareDateShort, formatHarareDateTime, formatTime12h } from "@/lib/time";
 
@@ -32,30 +33,31 @@ type View =
 
 const DONE_VISIBLE_MS = 6000;
 
-const CHECK_THE_DIGITS = "Check the digits with the visitor and try again.";
+// What this screen asks of the estate. The demo page answers from the browser
+// instead, so what people try there is this same screen.
+const LIVE_GATE = { checkCode, checkExitCode, confirmEntry, confirmExit };
 
-// What to do about each refusal. Null where the reason already says it.
-const ENTRY_ADVICE: Record<GateReason, string | null> = {
-  not_found: "Check the digits with the visitor and try again, or call the resident they are here to see.",
-  wrong_direction: "If they are leaving, switch to Leaving and enter it again. To come in they need an entry code.",
-  cancelled: "The resident cancelled it. If the visitor is expected, the resident can send a new one.",
-  used: "If the visitor is expected, the resident can send a new one.",
-  blocked: "Do not let them in. Contact the estate manager.",
-  not_yet_valid: null,
-  expired: null,
-  verification_unavailable: null,
-};
-
-const EXIT_ADVICE: Record<GateReason, string | null> = {
-  ...ENTRY_ADVICE,
-  not_found: `${CHECK_THE_DIGITS} The resident can send an exit code from their phone.`,
-  wrong_direction: "If they are arriving, switch to Arriving and enter it again.",
-  used: "The resident can send a new exit code from their phone.",
+export type Practice = {
+  gate: typeof LIVE_GATE;
+  /** What the camera would have read, or null with nobody at the gate. */
+  scan: () => string | null;
+  /** Shown instead of real houses and phone numbers. */
+  CallPanel: ComponentType<{ onBack: () => void }>;
 };
 
 const RATE_LIMITED = { headline: "Too many wrong tries", advice: "Wait a minute before trying again." };
 
-export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; lastChecks: GateLogEntry[] | null }) {
+export function GateScreen({
+  houses,
+  lastChecks,
+  practice,
+}: {
+  houses: HouseOption[];
+  lastChecks: GateLogEntry[] | null;
+  /** Set by the demo page only. Must stay the same object between renders. */
+  practice?: Practice;
+}) {
+  const gate = practice?.gate ?? LIVE_GATE;
   const [direction, setDirection] = useState<Direction>("in");
   const [code, setCode] = useState("");
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -84,14 +86,14 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
       try {
         const next: View =
           forDirection === "in"
-            ? { kind: "entry", result: await checkCode(value) }
-            : { kind: "exit", result: await checkExitCode(value) };
+            ? { kind: "entry", result: await gate.checkCode(value) }
+            : { kind: "exit", result: await gate.checkExitCode(value) };
         if (requestRef.current === requestId) setView(next);
       } catch {
         if (requestRef.current === requestId) reset("Something went wrong checking that code. Please try again.");
       }
     },
-    [reset],
+    [gate, reset],
   );
 
   // An approved visitor the guard hasn't yet let in, refused or logged out.
@@ -146,6 +148,14 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
     [direction, reset, submitCode],
   );
 
+  function scan() {
+    if (!practice) return openView("scanning");
+    if (locked) return;
+    const seen = practice.scan();
+    if (seen) handleScan(seen);
+    else reset("Nobody is at the gate yet.");
+  }
+
   function finish(ok: boolean, text: string) {
     requestRef.current++;
     setCode("");
@@ -160,7 +170,7 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
     setSubmitting(decision);
     setDecisionError(null);
     try {
-      const res = await confirmEntry(pass.id, decision);
+      const res = await gate.confirmEntry(pass.id, decision);
       if (res.ok) finish(decision === "allow", decision === "allow" ? `${pass.visitor_name} is in` : `${pass.visitor_name} was turned away`);
       else setDecisionError(res.message);
     } catch {
@@ -175,7 +185,7 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
     setSubmitting("allow");
     setDecisionError(null);
     try {
-      const res = await confirmExit(
+      const res = await gate.confirmExit(
         visit.kind === "arrival"
           ? { kind: "arrival", entryLogId: visit.entryLogId }
           : { kind: "standing_pass", exitPassId: visit.exitPassId },
@@ -335,6 +345,7 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
       case "exit":
         return renderExit(view.result);
       case "call":
+        if (practice) return <practice.CallPanel onBack={() => reset()} />;
         return (
           <CallResident
             houses={houses}
@@ -414,7 +425,7 @@ export function GateScreen({ houses, lastChecks }: { houses: HouseOption[]; last
         onDirection={changeDirection}
         onDigit={pressDigit}
         onBackspace={backspace}
-        onScan={() => openView("scanning")}
+        onScan={scan}
         onCallResident={() => openView("call")}
       />
 

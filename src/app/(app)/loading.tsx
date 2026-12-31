@@ -1,3 +1,4 @@
+import { LogoBadge } from "@/components/logo";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 
 // Shown by Next.js while the signed-in home page (or any app route without
@@ -10,8 +11,7 @@ import { ThreeDotLoader } from "@/components/three-dot-loader";
 export default function RootLoading() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 bg-bg px-6 text-center">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/logo.svg" alt="Vaultex" width={220} height={44} />
+      <LogoBadge className="h-7" />
       <span className="text-navy/40">
         <ThreeDotLoader />
       </span>

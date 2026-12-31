@@ -8,6 +8,10 @@ const WEBSITE = ["/", "/request-a-demo", "/contact", "/privacy", "/terms", "/rob
 // Without this, sessions would quietly expire and people would get
 // signed out at random.
 export async function updateSession(request: NextRequest) {
+  // The demo is for anyone, runs entirely in the browser and never touches
+  // the database, so there is no session to look after.
+  if (request.nextUrl.pathname === "/demo") return NextResponse.next({ request });
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -37,7 +41,6 @@ export async function updateSession(request: NextRequest) {
   const isPublicRoute =
     isAuthRoute ||
     request.nextUrl.pathname.startsWith("/auth/") ||
-    request.nextUrl.pathname === "/offline" ||
     WEBSITE.includes(request.nextUrl.pathname);
 
   if (!user && !isPublicRoute) {
