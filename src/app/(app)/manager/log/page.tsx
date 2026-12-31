@@ -1,6 +1,8 @@
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { requireProfile } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { describeVisitRow } from "@/lib/gate-log";
+import { createClient } from "@/lib/supabase/server";
 import { formatHarareDateShort, harareToday } from "@/lib/time";
 import { EmptyNote, PageHeader } from "../page-header";
 import { Visits } from "../visits";
@@ -20,7 +22,28 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const today = harareToday();
   const filter = readLogFilter(get);
   const showing = Math.max(STEP, Math.min(Number(get("show")) || STEP, 1000));
-  const { rows, total, turnedAway } = await searchLog(profile.estate_id, filter, showing);
+  const supabase = await createClient();
+  const [{ rows, total, turnedAway }, houses, guards] = await Promise.all([
+    searchLog(profile.estate_id, filter, showing),
+    fetchAll((from, to) =>
+      supabase
+        .from("houses")
+        .select("id, label", { count: "exact" })
+        .eq("estate_id", profile.estate_id)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("profiles")
+        .select("id, full_name, deactivated_at", { count: "exact" })
+        .eq("estate_id", profile.estate_id)
+        .eq("role", "guard")
+        .order("full_name")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
 
   const count = (n: number) => n.toLocaleString("en-GB");
   const dates =
@@ -33,18 +56,26 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const summary = aboutNow
     ? `${count(total)} ${total === 1 ? "visitor" : "visitors"} inside now`
     : `${count(total)} ${total === 1 ? "visit" : "visits"} ${dates}`;
+  const narrowed = Boolean(filter.q || filter.house || filter.guard || filter.by);
   const next = Math.min(STEP, total - rows.length);
 
   return (
     <>
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
 
-      <PageHeader title="Visitor log" note="Everyone who has been to the gate, newest first.">
+      <PageHeader title="Visitor log" note="Everyone who has been to the gate, latest first.">
         <LogTabs />
       </PageHeader>
 
       <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
-        <LogFilters filter={filter} today={today} />
+        <LogFilters
+          filter={filter}
+          today={today}
+          // So that 2 Acacia Close comes before 10 Acacia Close.
+          houses={houses.sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }))}
+          // Guards who have left the job still have visits in the log.
+          guards={guards.map((g) => ({ id: g.id, label: g.deactivated_at ? `${g.full_name} (removed)` : g.full_name }))}
+        />
         <p role="status" className="px-4 pb-3 text-[15px]">
           <strong className="font-semibold">{summary}</strong>
           {!filter.status && turnedAway > 0 ? (
@@ -57,9 +88,9 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         </p>
 
         {rows.length === 0 ? (
-          filter.q ? (
+          narrowed ? (
             <EmptyNote title="Nobody matches that">
-              Try part of a name, a house or a number plate, or look further back.
+              Try fewer filters or part of a name, or look further back.
             </EmptyNote>
           ) : aboutNow ? (
             <EmptyNote title="Nobody is inside" />
@@ -68,7 +99,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
           )
         ) : (
           <>
-            <Visits visits={rows.map((row) => describeVisitRow(row, today))} showCode />
+            <Visits visits={rows.map((row) => describeVisitRow(row, today))} />
             {next > 0 && showing < 1000 ? (
               <ShowMore
                 href={`${logHref(filter)}&show=${showing + STEP}`}

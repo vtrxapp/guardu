@@ -6,9 +6,9 @@ import { SearchBox } from "@/components/search-box";
 import { requireProfile } from "@/lib/auth";
 import { DUTY_SHIFTS, type DutyShiftKey } from "@/lib/duty-schedule";
 import { fetchAll } from "@/lib/fetch-all";
-import { describeVisitRow, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
+import { describeVisitRow } from "@/lib/gate-log";
 import { countUnassignedShifts, MONTH_DAYS, nextShift, summarisePeriods, type GateEvent } from "@/lib/overview";
-import { loadInside } from "@/lib/log-query";
+import { loadInside, loadLatest } from "@/lib/log-query";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatTime12h, harareDayRangeUtc, harareNowTime, harareToday } from "@/lib/time";
 import { logHref } from "@/lib/log-filter";
@@ -46,13 +46,7 @@ export default async function ManagerHome() {
         .range(from, to)
         .overrideTypes<(GateEvent & { id: string })[], { merge: false }>(),
     ),
-    supabase
-      .from("entry_log")
-      .select(VISIT_SELECT)
-      .eq("estate_id", profile.estate_id)
-      .order("time_in", { ascending: false })
-      .limit(LATEST)
-      .overrideTypes<VisitRow[], { merge: false }>(),
+    loadLatest(profile.estate_id, LATEST),
     supabase
       .from("shifts")
       .select("id, started_at, guard:profiles(full_name, avatar_url, phone)")
@@ -70,10 +64,10 @@ export default async function ManagerHome() {
   ]);
 
   // "Nobody on duty" or "no visits" must never be what a failed query looks like.
-  const failed = latest.error ?? openShifts.error ?? duty.error;
+  const failed = openShifts.error ?? duty.error;
   if (failed) throw new Error(`Could not load the overview: ${failed.message}`);
 
-  const visits = (latest.data ?? []).map((row) => describeVisitRow(row, now.today));
+  const visits = latest.map((row) => describeVisitRow(row, now.today));
   const roster = duty.data ?? [];
   const next = nextShift(now);
   const shift = DUTY_SHIFTS[next.shift];
@@ -125,12 +119,12 @@ export default async function ManagerHome() {
           </EmptyNote>
         ) : (
           <>
-            <Visits visits={visits} />
+            <Visits visits={visits} brief />
             <Link
               href="/manager/log"
               className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-navy/5"
             >
-              Open the visitor log
+              See every detail in the visitor log
             </Link>
           </>
         )}

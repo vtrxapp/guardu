@@ -1,5 +1,5 @@
 import { fetchAll } from "@/lib/fetch-all";
-import { matchesSearch, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
+import { latestFirst, matchesSearch, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, harareDayRangeUtc, harareToday } from "@/lib/time";
 import { arrivedWhen } from "@/lib/visit-times";
@@ -11,13 +11,29 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 // database can't compare for us, so those are narrowed down afterwards.
 const isWorkedOut = (status: LogStatus) => status === "early" || status === "late";
 
-function visitsQuery(supabase: Supabase, estateId: string, filter: LogFilter, select: string, head = false) {
+const isAboutLeaving = (status: LogStatus) => status === "left" || status === "nocode" || status === "reported";
+
+type Narrowing = Partial<LogFilter> & Pick<LogFilter, "status">;
+
+function visitsQuery(supabase: Supabase, estateId: string, filter: Narrowing, select: string, head = false) {
   let query = supabase.from("entry_log").select(select, { count: "exact", head }).eq("estate_id", estateId);
-  if (!isAboutNow(filter.status)) {
-    query = query
-      .gte("time_in", harareDayRangeUtc(filter.from).start)
-      .lt("time_in", harareDayRangeUtc(filter.to).end);
+  if (filter.from && filter.to && !isAboutNow(filter.status)) {
+    const { start } = harareDayRangeUtc(filter.from);
+    const { end } = harareDayRangeUtc(filter.to);
+    const during = (column: string) => `and(${column}.gte."${start}",${column}.lt."${end}")`;
+    // Someone who came yesterday and left today belongs to both days.
+    query = query.or(
+      isAboutLeaving(filter.status)
+        ? during("exit_confirmed_at")
+        : filter.status
+          ? during("time_in")
+          : `${during("time_in")},${during("exit_confirmed_at")}`,
+    );
   }
+  if (filter.house) query = query.eq("house_id", filter.house);
+  if (filter.guard) query = query.eq("guard_id", filter.guard);
+  if (filter.by === "code") query = query.not("pass_id", "is", null);
+  if (filter.by === "phone") query = query.is("pass_id", null).not("visitor_name", "is", null);
 
   const recent = harareDayRangeUtc(addDays(harareToday(), -1)).start;
   const arrivals = () => query.eq("result", "allowed").eq("exit_only", false);
@@ -47,6 +63,30 @@ function visitsQuery(supabase: Supabase, estateId: string, filter: LogFilter, se
   }
 }
 
+// The visits something happened to most recently. The database can't sort by
+// "whichever is later, coming or leaving", so this asks for the latest of
+// each: the ones wanted are always among them.
+async function readLatest(supabase: Supabase, estateId: string, filter: Narrowing, limit: number) {
+  const latest = (column: "time_in" | "exit_confirmed_at") =>
+    visitsQuery(supabase, estateId, filter, VISIT_SELECT)
+      .not(column, "is", null)
+      .order(column, { ascending: false })
+      .order("id")
+      .limit(limit)
+      .overrideTypes<VisitRow[], { merge: false }>();
+  const [came, left] = await Promise.all([latest("time_in"), latest("exit_confirmed_at")]);
+  const failed = came.error ?? left.error;
+  if (failed) throw new Error(`Could not load the log: ${failed.message}`);
+
+  const byId = new Map([...(came.data ?? []), ...(left.data ?? [])].map((row) => [row.id, row]));
+  return { rows: [...byId.values()].sort(latestFirst).slice(0, limit), total: came.count ?? 0 };
+}
+
+// The last few things that happened at the gate, whenever that was.
+export async function loadLatest(estateId: string, limit: number): Promise<VisitRow[]> {
+  return (await readLatest(await createClient(), estateId, { status: "" }, limit)).rows;
+}
+
 export type LogResult = {
   rows: VisitRow[];
   /** Everything that matches, however many rows were asked for. */
@@ -54,24 +94,27 @@ export type LogResult = {
   turnedAway: number;
 };
 
-// Newest first. Without a search the database does the counting and only
-// hands over the rows that will be shown. A search looks across the pass,
-// the house and the guard at once, which has to happen here, over every
-// row in the period.
+// Whatever happened last comes first. Without a search the database does the
+// counting and only hands over the rows that will be shown. A search looks
+// across the pass, the house and the guard at once, which has to happen
+// here, over every row in the period.
 export async function searchLog(estateId: string, filter: LogFilter, limit = Infinity): Promise<LogResult> {
   const supabase = await createClient();
-  const page = (from: number, to: number) =>
-    visitsQuery(supabase, estateId, filter, VISIT_SELECT)
-      .order("time_in", { ascending: false })
-      .order("id")
-      .range(from, to)
-      .overrideTypes<VisitRow[], { merge: false }>();
 
   if (filter.q || limit === Infinity || isWorkedOut(filter.status)) {
-    const matching = (await fetchAll<VisitRow>(page)).filter(
-      (row) =>
-        matchesSearch(row, filter.q) && (!isWorkedOut(filter.status) || arrivedWhen(row)?.kind === filter.status),
+    const everything = await fetchAll<VisitRow>((from, to) =>
+      visitsQuery(supabase, estateId, filter, VISIT_SELECT)
+        .order("time_in", { ascending: false })
+        .order("id")
+        .range(from, to)
+        .overrideTypes<VisitRow[], { merge: false }>(),
     );
+    const matching = everything
+      .filter(
+        (row) =>
+          matchesSearch(row, filter.q) && (!isWorkedOut(filter.status) || arrivedWhen(row)?.kind === filter.status),
+      )
+      .sort(latestFirst);
     return {
       rows: matching.slice(0, limit),
       total: matching.length,
@@ -79,12 +122,12 @@ export async function searchLog(estateId: string, filter: LogFilter, limit = Inf
     };
   }
 
-  const [{ data, count, error }, { count: turnedAway, error: awayError }] = await Promise.all([
-    page(0, limit - 1),
+  const [latest, { count: turnedAway, error }] = await Promise.all([
+    readLatest(supabase, estateId, filter, limit),
     visitsQuery(supabase, estateId, filter, "id", true).eq("result", "denied"),
   ]);
-  if (error || awayError) throw new Error(`Could not load the log: ${(error ?? awayError)!.message}`);
-  return { rows: data ?? [], total: count ?? 0, turnedAway: turnedAway ?? 0 };
+  if (error) throw new Error(`Could not load the log: ${error.message}`);
+  return { ...latest, turnedAway: turnedAway ?? 0 };
 }
 
 type Contact = { full_name: string; phone: string | null };
@@ -104,7 +147,7 @@ const INSIDE_SELECT = `${VISIT_SELECT.replace(
 export async function loadInside(estateId: string): Promise<InsideRow[]> {
   const supabase = await createClient();
   return fetchAll<InsideRow>((from, to) =>
-    visitsQuery(supabase, estateId, { from: "", to: "", q: "", status: "inside" }, INSIDE_SELECT)
+    visitsQuery(supabase, estateId, { status: "inside" }, INSIDE_SELECT)
       .order("time_in", { ascending: true })
       .order("id")
       .range(from, to)
