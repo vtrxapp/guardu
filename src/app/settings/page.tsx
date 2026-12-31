@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
 import { FormError, PasswordField } from "@/components/form-fields";
-import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { buildWhatsAppLink, COMPANY_PHONE } from "@/lib/whatsapp";
 import { changePassword, removeAvatar, uploadAvatar } from "./actions";
 import { ContactDetailsForm } from "./contact-details-form";
 import { AvatarUploadForm } from "./avatar-upload-form";
@@ -18,11 +18,6 @@ const ROLE_NAMES: Record<string, string> = {
 const card = "flex flex-col gap-4 rounded-[26px] bg-white p-5";
 const heading = "text-lg font-semibold";
 const note = "mt-0.5 text-[15px] text-navy/65";
-
-// The company's own WhatsApp number - where a manager's "Contact support"
-// goes straight to. Residents and guards go to their own estate's manager
-// instead, who can forward anything on to this number themselves.
-const COMPANY_SUPPORT_PHONE = "+12048907109";
 
 function supportMessage(details: { role: string; estateName: string; fullName: string }): string {
   return `Hi, this is ${details.fullName} (${ROLE_NAMES[details.role] ?? details.role}) at ${details.estateName}. I need help with:\n\n`;
@@ -41,7 +36,7 @@ export default async function SettingsPage({
 
   if (profile.role === "manager") {
     supportWhatsappLink = buildWhatsAppLink(
-      COMPANY_SUPPORT_PHONE,
+      COMPANY_PHONE,
       supportMessage({ role: profile.role, estateName, fullName: profile.full_name }),
     );
   } else {

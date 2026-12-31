@@ -9,13 +9,11 @@ import { LogoBadge } from "@/components/logo";
 import { Segmented } from "@/components/segmented";
 import { createDemoGate, DEMO_RESIDENT, type DemoTrick } from "@/lib/demo-gate";
 import { firstName } from "@/lib/visitors";
-import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { buildWhatsAppLink, COMPANY_PHONE } from "@/lib/whatsapp";
 import { AtTheGate } from "./at-the-gate";
 import { ResidentPhone } from "./resident-phone";
 import { Tasks } from "./tasks";
 
-// ZvikoLabz, who build Vaultex: the number on zvikolabz.dev.
-const CONTACT_PHONE = "+263779044050";
 const CONTACT_MESSAGE = "Hi, I tried the Vaultex demo and I'd like to know more.";
 
 type Side = "resident" | "guard";
@@ -125,7 +123,7 @@ export function Demo() {
             </p>
           </div>
           <a
-            href={buildWhatsAppLink(CONTACT_PHONE, CONTACT_MESSAGE)}
+            href={buildWhatsAppLink(COMPANY_PHONE, CONTACT_MESSAGE)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-full bg-accent px-7 text-lg font-semibold text-navy transition-colors duration-150 hover:bg-accent/90"
