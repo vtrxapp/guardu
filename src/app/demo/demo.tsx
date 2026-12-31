@@ -27,7 +27,7 @@ export function Demo({ signInUrl }: { signInUrl: string }) {
   // On a phone only one side fits, so people switch between them. On a wide
   // screen both are there and this is ignored.
   const [side, setSide] = useState<Side>("resident");
-  // Bumped to start the guard's screen afresh.
+  // Goes up to start both sides afresh.
   const [round, setRound] = useState(0);
   const [practice] = useState<Practice>(() => ({
     gate: demo,
@@ -48,8 +48,6 @@ export function Demo({ signInUrl }: { signInUrl: string }) {
 
   function sendTrick(trick: DemoTrick) {
     demo.sendTrick(trick);
-    // The guard's screen may still be showing the last answer.
-    setRound(round + 1);
     goTo("guard");
   }
 
@@ -97,7 +95,7 @@ export function Demo({ signInUrl }: { signInUrl: string }) {
             aria-label={`${firstName(DEMO_RESIDENT)}'s phone`}
             className={`mx-auto w-full max-w-[27rem] flex-col ${side === "resident" ? "flex" : "hidden xl:flex"}`}
           >
-            <ResidentPhone demo={demo} state={state} onGoToGate={() => goTo("guard")} />
+            <ResidentPhone key={round} demo={demo} state={state} onGoToGate={() => goTo("guard")} />
           </section>
 
           <section
@@ -106,7 +104,7 @@ export function Demo({ signInUrl }: { signInUrl: string }) {
           >
             <AtTheGate state={state} onSeePhone={() => goTo("resident")} />
             <div className="flex flex-1 flex-col split:min-h-[40rem]">
-              <GateScreen key={round} houses={[]} lastChecks={state.lastChecks} practice={practice} />
+              <GateScreen key={`${round}-${state.arrivals}`} houses={[]} lastChecks={state.lastChecks} practice={practice} />
             </div>
           </section>
         </div>

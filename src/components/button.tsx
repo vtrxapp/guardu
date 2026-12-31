@@ -15,11 +15,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "bg-navy text-white hover:bg-navy/90 active:bg-navy/85 disabled:bg-navy/60",
   danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/85 disabled:bg-danger/60",
   success: "bg-success text-white hover:bg-success/90 active:bg-success/85 disabled:bg-success/60",
-  outline: "border-2 border-navy/15 bg-white text-navy hover:bg-navy/5 active:bg-navy/10 disabled:opacity-60",
-  ghost: "text-navy hover:bg-navy/5 active:bg-navy/10 disabled:opacity-60",
+  outline: "border-2 border-navy/15 bg-white text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
+  ghost: "text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
   // For a panel that is itself a solid colour (the gate's lime and red answers).
   inverse: "bg-white text-navy hover:bg-white/90 active:bg-white/85 disabled:bg-white/60",
-  "on-color": "border-2 border-current hover:bg-navy/5 active:bg-navy/10 disabled:opacity-60",
+  "on-color": "border-2 border-current enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
