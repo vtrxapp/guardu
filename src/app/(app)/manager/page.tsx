@@ -7,10 +7,11 @@ import { requireProfile } from "@/lib/auth";
 import { DUTY_SHIFTS, type DutyShiftKey } from "@/lib/duty-schedule";
 import { fetchAll } from "@/lib/fetch-all";
 import { describeVisitRow, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
-import { countUnassignedShifts, isInside, MONTH_DAYS, nextShift, summarisePeriods, type GateEvent } from "@/lib/overview";
+import { countUnassignedShifts, MONTH_DAYS, nextShift, summarisePeriods, type GateEvent } from "@/lib/overview";
+import { loadInside } from "@/lib/log-query";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatTime12h, harareDayRangeUtc, harareNowTime, harareToday } from "@/lib/time";
-import { logHref } from "./log/filter";
+import { logHref } from "@/lib/log-filter";
 import { OnDuty, type OnDutyShift } from "./on-duty";
 import { Overview } from "./overview";
 import { EmptyNote } from "./page-header";
@@ -31,11 +32,12 @@ export default async function ManagerHome() {
   const now = { today: harareToday(), time: harareNowTime() };
   const comingDays = Array.from({ length: 7 }, (_, i) => addDays(now.today, i));
 
-  const [events, latest, openShifts, duty] = await Promise.all([
+  const [inside, events, latest, openShifts, duty] = await Promise.all([
+    loadInside(profile.estate_id),
     fetchAll<GateEvent & { id: string }>((from, to) =>
       supabase
         .from("entry_log")
-        .select("id, time_in, result, reason, exit_confirmed_at, pass:visitor_passes(pass_kind)", { count: "exact" })
+        .select("id, time_in, result, reason, exit_confirmed_at, exit_only, expected_from", { count: "exact" })
         .eq("estate_id", profile.estate_id)
         .gte("time_in", harareDayRangeUtc(addDays(now.today, -(MONTH_DAYS - 1))).start)
         .lt("time_in", harareDayRangeUtc(now.today).end)
@@ -86,8 +88,7 @@ export default async function ManagerHome() {
           new Date(`${now.today}T00:00:00Z`),
         )}
         periods={summarisePeriods(events, now)}
-        inside={events.filter((event) => isInside(event, now.today)).length}
-        insideSince={addDays(now.today, -1)}
+        inside={inside.length}
         unassigned={countUnassignedShifts(comingDays, roster, now)}
       >
         <OnDuty
@@ -103,7 +104,7 @@ export default async function ManagerHome() {
         />
       </Overview>
 
-      <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
         <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
           <h2 className="flex-[1_0_160px] text-lg font-semibold">Latest at the gate</h2>
           <Form action="/manager/log" className="w-full sm:w-72">
@@ -112,7 +113,7 @@ export default async function ManagerHome() {
           <a
             href={logHref({}, "/manager/log/export")}
             aria-label="Download the last 30 days as a spreadsheet"
-            className="flex h-11 items-center gap-2 rounded-full bg-navy px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
+            className="flex h-11 items-center gap-2 rounded-full bg-solid px-4.5 text-[15px] font-semibold text-white transition-transform duration-100 active:scale-[0.98]"
           >
             <Download className="h-[17px] w-[17px]" aria-hidden="true" />
             Download
@@ -127,7 +128,7 @@ export default async function ManagerHome() {
             <Visits visits={visits} />
             <Link
               href="/manager/log"
-              className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-paper"
+              className="mx-2 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold text-success hover:bg-navy/5"
             >
               Open the visitor log
             </Link>

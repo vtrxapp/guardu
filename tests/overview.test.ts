@@ -8,7 +8,8 @@ const event = (over: Partial<GateEvent>): GateEvent => ({
   result: "allowed",
   reason: null,
   exit_confirmed_at: null,
-  pass: { pass_kind: "entry" },
+  exit_only: false,
+  expected_from: null,
   ...over,
 });
 
@@ -22,7 +23,13 @@ describe("isInside", () => {
     expect(isInside(event({ exit_confirmed_at: "2026-12-26T09:00:00Z" }), now.today)).toBe(false);
     expect(isInside(event({ result: "denied" }), now.today)).toBe(false);
     expect(isInside(event({ time_in: "2026-12-24T06:00:00Z" }), now.today)).toBe(false);
-    expect(isInside(event({ pass: null }), now.today)).toBe(false);
+    expect(isInside(event({ exit_only: true }), now.today)).toBe(false);
+  });
+
+  test("anyone expected stays inside until signed out", () => {
+    const stayed = { time_in: "2026-12-20T06:00:00Z", expected_from: "2026-12-20T06:00:00Z" };
+    expect(isInside(event(stayed), now.today)).toBe(true);
+    expect(isInside(event({ ...stayed, exit_confirmed_at: "2026-12-21T10:00:00Z" }), now.today)).toBe(false);
   });
 
   test("yesterday starts at midnight in Harare, not in UTC", () => {
@@ -36,9 +43,9 @@ describe("summarisePeriods", () => {
     [
       event({}),
       event({ time_in: "2026-12-26T09:59:00Z" }),
-      event({ pass: null }), // let in after a phone call
-      event({ pass: { pass_kind: "exit" }, exit_confirmed_at: "2026-12-26T08:00:00Z" }), // someone leaving
-      event({ result: "denied", reason: "not_found", pass: null }),
+      event({}), // let in after a phone call
+      event({ exit_only: true, exit_confirmed_at: "2026-12-26T08:00:00Z" }), // someone leaving
+      event({ result: "denied", reason: "not_found" }),
       event({ result: "denied", reason: "expired" }),
       event({ time_in: "2026-12-20T10:00:00Z" }),
       event({ time_in: "2026-12-19T10:00:00Z" }),

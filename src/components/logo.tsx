@@ -60,7 +60,7 @@ export function Logo({ className = "", label, still }: Props) {
 // For light backgrounds. The size goes on the logo itself, e.g. "h-5".
 export function LogoBadge({ className = "h-5", still }: { className?: string; still?: boolean }) {
   return (
-    <span className="inline-flex w-fit shrink-0 rounded-full bg-navy px-4 py-2.5 text-white">
+    <span className="inline-flex w-fit shrink-0 rounded-full bg-solid px-4 py-2.5 text-white">
       <Logo label="Vaultex" still={still} className={`w-auto ${className}`} />
     </span>
   );
@@ -68,7 +68,7 @@ export function LogoBadge({ className = "h-5", still }: { className?: string; st
 
 export function LogoMarkBadge() {
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-navy text-white">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-solid text-white">
       <LogoMark label="Vaultex" still className="h-6 w-auto" />
     </span>
   );

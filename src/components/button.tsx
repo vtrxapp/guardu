@@ -11,14 +11,14 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "outline" 
 type ButtonSize = "sm" | "md" | "lg" | "xl";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-navy hover:bg-accent/90 active:bg-accent/85 disabled:bg-accent/60",
-  secondary: "bg-navy text-white hover:bg-navy/90 active:bg-navy/85 disabled:bg-navy/60",
-  danger: "bg-danger text-white hover:bg-danger/90 active:bg-danger/85 disabled:bg-danger/60",
-  success: "bg-success text-white hover:bg-success/90 active:bg-success/85 disabled:bg-success/60",
-  outline: "border-2 border-navy/15 bg-white text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
+  primary: "bg-accent text-ink hover:bg-accent/90 active:bg-accent/85 disabled:bg-accent/60",
+  secondary: "bg-solid text-white hover:bg-solid/90 active:bg-solid/85 disabled:bg-solid/60",
+  danger: "bg-danger-solid text-white hover:bg-danger-solid/90 active:bg-danger-solid/85 disabled:bg-danger-solid/60",
+  success: "bg-success-solid text-white hover:bg-success-solid/90 active:bg-success-solid/85 disabled:bg-success-solid/60",
+  outline: "border-2 border-navy/15 bg-card text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
   ghost: "text-navy enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
   // For a panel that is itself a solid colour (the gate's lime and red answers).
-  inverse: "bg-white text-navy hover:bg-white/90 active:bg-white/85 disabled:bg-white/60",
+  inverse: "bg-white text-ink hover:bg-white/90 active:bg-white/85 disabled:bg-white/60",
   "on-color": "border-2 border-current enabled:hover:bg-navy/5 enabled:active:bg-navy/10 disabled:opacity-60",
 };
 

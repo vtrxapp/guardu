@@ -1,22 +1,29 @@
 import { Phone } from "lucide-react";
-import type { VisitTone, VisitView } from "@/lib/gate-log";
-
-const TONES: Record<VisitTone, string> = {
-  inside: "bg-accent/45 text-[#354800]",
-  gone: "bg-bg text-navy/75",
-  away: "bg-danger/12 text-[#96190f]",
-};
+import { VisitStatus } from "@/components/visit-status";
+import type { VisitView } from "@/lib/gate-log";
+import { keepTimesTogether } from "@/lib/visitors";
 
 function Status({ visit }: { visit: VisitView }) {
   return (
     <>
-      <span
-        className={`inline-flex min-h-[30px] items-center rounded-full px-3 text-sm font-semibold whitespace-nowrap ${TONES[visit.tone]}`}
-      >
-        {visit.status}
-      </span>
-      {visit.detail ? <span className="mt-1 block px-1 text-sm text-navy/65">{visit.detail}</span> : null}
+      <VisitStatus tone={visit.tone}>{visit.status}</VisitStatus>
+      {visit.detail ? <span className="mt-1 block px-1 text-sm text-navy/65">{keepTimesTogether(visit.detail)}</span> : null}
     </>
+  );
+}
+
+// What was arranged, under when they actually came.
+function Expected({ visit }: { visit: VisitView }) {
+  if (!visit.expected) return null;
+  return (
+    <span className="block text-sm text-navy/65">
+      {keepTimesTogether(`Expected ${visit.expected}`)}
+      {visit.punctuality ? (
+        <>
+          , <span className="whitespace-nowrap">{visit.punctuality}</span>
+        </>
+      ) : null}
+    </span>
   );
 }
 
@@ -52,7 +59,7 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
         </thead>
         <tbody>
           {visits.map((visit) => (
-            <tr key={visit.id} className="group transition-colors duration-150 hover:bg-paper">
+            <tr key={visit.id} className="group transition-colors duration-150 hover:bg-navy/5">
               <td className={`${td} font-semibold`}>
                 {visit.name}
                 <span className="block">
@@ -66,7 +73,10 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
                   {visit.code ?? <span className="font-sans text-[15px] text-navy/65">None</span>}
                 </td>
               ) : null}
-              <td className={`${td} tabular-nums`}>{visit.time}</td>
+              <td className={`${td} tabular-nums`}>
+                {keepTimesTogether(visit.time)}
+                <Expected visit={visit} />
+              </td>
               <td className={td}>{visit.guard}</td>
               <td className={`${td} py-2.5`}>
                 <Status visit={visit} />
@@ -83,8 +93,9 @@ export function Visits({ visits, showCode = false }: { visits: VisitView[]; show
               <p className="text-base font-semibold">{visit.name}</p>
               <p className="text-navy/65">{[visit.house, visit.plate].filter(Boolean).join(", ")}</p>
               <p className="text-navy/65">
-                {visit.time}, {visit.guard}
+                {keepTimesTogether(visit.time)}, {visit.guard}
               </p>
+              <Expected visit={visit} />
               {showCode && visit.code ? <p className="font-mono text-sm text-navy/65">{visit.code}</p> : null}
               <PhoneNumber phone={visit.phone} />
             </div>

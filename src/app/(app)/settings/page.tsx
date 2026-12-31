@@ -2,6 +2,7 @@ import { MessageCircle } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/button";
+import { ThemeSetting } from "@/components/theme-toggle";
 import { FormError, PasswordField } from "@/components/form-fields";
 import { buildWhatsAppLink, COMPANY_PHONE } from "@/lib/whatsapp";
 import { changePassword, removeAvatar, uploadAvatar } from "./actions";
@@ -15,7 +16,7 @@ const ROLE_NAMES: Record<string, string> = {
   manager: "Manager",
 };
 
-const card = "flex flex-col gap-4 rounded-[26px] bg-white p-5";
+const card = "flex flex-col gap-4 rounded-[26px] bg-card p-5";
 const heading = "text-lg font-semibold";
 const note = "mt-0.5 text-[15px] text-navy/65";
 
@@ -74,6 +75,14 @@ export default async function SettingsPage({
             />
           </section>
 
+          <section className={`${card} theme-choice`}>
+            <div>
+              <h2 className={heading}>Light or dark</h2>
+              <p className={note}>My device follows your phone or computer.</p>
+            </div>
+            <ThemeSetting />
+          </section>
+
           {isResident ? (
             <section className={card}>
               <div>
@@ -96,7 +105,7 @@ export default async function SettingsPage({
                 href={supportWhatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-12 items-center justify-center gap-2 rounded-full bg-bg px-5 text-base font-semibold transition-transform duration-100 active:scale-[0.98]"
+                className="flex h-12 items-center justify-center gap-2 rounded-full bg-well px-5 text-base font-semibold transition-transform duration-100 active:scale-[0.98]"
               >
                 <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 Contact support

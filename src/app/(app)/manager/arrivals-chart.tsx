@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { axisStep, type ChartPoint } from "@/lib/overview";
-import { logHref } from "./log/filter";
+import { logHref } from "@/lib/log-filter";
 
 const WIDTH = 700;
 const HEIGHT = 210;
@@ -34,7 +34,7 @@ export function ArrivalsChart({ title, points }: { title: string; points: ChartP
   const named = (i: number) => points.length <= 7 || i % 2 === 0;
 
   return (
-    <section className="relative rounded-[26px] bg-white px-5 pt-5 pb-4 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-navy @3xl:col-span-2 @5xl:px-6">
+    <section className="relative rounded-[26px] bg-card px-5 pt-5 pb-4 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-navy @3xl:col-span-2 @5xl:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-lg font-semibold">{title}</h2>
         <Link
@@ -72,11 +72,11 @@ export function ArrivalsChart({ title, points }: { title: string; points: ChartP
 
         <div className="pointer-events-none absolute inset-y-0 w-px bg-navy/40" style={{ left: `${active * gap}%` }} />
         <div
-          className="pointer-events-none absolute h-3 w-3 -translate-1/2 rounded-full bg-navy ring-2 ring-white"
+          className="pointer-events-none absolute h-3 w-3 -translate-1/2 rounded-full bg-navy ring-2 ring-card"
           style={{ left: `${active * gap}%`, top: `${top(point.arrivals ?? 0)}%` }}
         />
         <div
-          className="pointer-events-none absolute z-10 rounded-[12px] bg-navy px-3 py-2 text-sm whitespace-nowrap text-white transition-[left,top] duration-[180ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+          className="pointer-events-none absolute z-10 rounded-[12px] bg-solid px-3 py-2 text-sm whitespace-nowrap text-white transition-[left,top] duration-[180ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
           style={{
             left: `${active * gap}%`,
             top: `${top(point.arrivals ?? 0)}%`,

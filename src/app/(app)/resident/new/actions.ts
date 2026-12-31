@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
 import { generatePassCode } from "@/lib/pass-code";
 import { harareNowTime, harareToday } from "@/lib/time";
+import { scheduleProblem } from "@/lib/visitors";
 
 export type CreatePassState = { error: string | null };
 
@@ -47,45 +48,29 @@ export async function createPass(_previous: CreatePassState, formData: FormData)
     errors.push("Choose one visit or recurring.");
   }
 
-  if (!arrivalStart || !arrivalEnd) {
-    errors.push("Enter an arrival window.");
-  } else if (arrivalStart >= arrivalEnd) {
-    errors.push("The arrival window must end after it starts.");
-  }
+  const repeat = passType === "recurring";
+  const recurringDays = formData
+    .getAll("recurring_days")
+    .map((d) => Number(d))
+    .filter((d) => d >= 1 && d <= 7);
+  const validFrom = String(formData.get(repeat ? "valid_from" : "visit_date") ?? "");
+  const validUntil = repeat ? String(formData.get("valid_until") ?? "") : validFrom;
 
-  const today = harareToday();
-  let validFrom = "";
-  let validUntil = "";
-  let recurringDays: number[] | null = null;
-
-  if (passType === "one_visit") {
-    validFrom = String(formData.get("visit_date") ?? "");
-    validUntil = validFrom;
-    if (!validFrom) {
-      errors.push("Choose the visit date.");
-    } else if (validFrom < today) {
-      errors.push("The visit date cannot be in the past.");
-    } else if (validFrom === today && arrivalEnd && harareNowTime() > arrivalEnd) {
-      errors.push("That time has already passed today. Choose a later time or another day.");
-    }
-  } else if (passType === "recurring") {
-    validFrom = String(formData.get("valid_from") ?? "");
-    validUntil = String(formData.get("valid_until") ?? "");
-    if (!validFrom || !validUntil) {
-      errors.push("Choose a start and end date.");
-    } else if (validFrom < today) {
-      errors.push("The start date cannot be in the past.");
-    } else if (validFrom > validUntil) {
-      errors.push("The end date must be after the start date.");
-    }
-
-    recurringDays = formData
-      .getAll("recurring_days")
-      .map((d) => Number(d))
-      .filter((d) => d >= 1 && d <= 7);
-    if (recurringDays.length === 0) {
-      errors.push("Choose at least one day of the week.");
-    }
+  const now = { today: harareToday(), time: harareNowTime() };
+  const schedule = {
+    repeat,
+    date: validFrom,
+    from: validFrom,
+    until: validUntil,
+    days: recurringDays,
+    start: arrivalStart,
+    end: arrivalEnd,
+  };
+  if (validFrom && validFrom < now.today) {
+    errors.push("The first day can't be in the past.");
+  } else {
+    const problem = scheduleProblem(schedule, now);
+    if (problem) errors.push(problem);
   }
 
   const supabase = await createClient();
@@ -128,7 +113,7 @@ export async function createPass(_previous: CreatePassState, formData: FormData)
         valid_until: validUntil,
         arrival_time_start: arrivalStart,
         arrival_time_end: arrivalEnd,
-        recurring_days: recurringDays,
+        recurring_days: repeat ? recurringDays : null,
         pass_kind: passKind,
         linked_pass_id: linkedPassId,
       })
@@ -152,6 +137,12 @@ export async function createPass(_previous: CreatePassState, formData: FormData)
       }
       // The pass screen opens with its own "ready" moment, so no toast.
       redirect(`/resident/passes/${data.id}?created=1`);
+    }
+
+    if (error?.message === "guest_still_inside") {
+      return {
+        error: `${visitorName} is still inside. Make their exit code, or say they've already left, and then you can invite them again.`,
+      };
     }
 
     // 23505 = Postgres unique_violation: another active pass in this

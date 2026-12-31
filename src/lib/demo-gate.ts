@@ -6,7 +6,8 @@ import type { CheckCodeResult, CheckExitCodeResult, ConfirmEntryResult } from "@
 import { evaluatePassValidity, isVisitorBlocked, type GateReason, type PassForGateCheck } from "./gate-check";
 import { describeGateLogRow, type GateLogEntry, type GateLogRow } from "./gate-log";
 import { addDays, harareIsoDow, harareNowTime, harareToday } from "./time";
-import { firstName, formatPassCode } from "./visitors";
+import { arrivingNow, describePunctuality } from "./visit-times";
+import { firstName, formatPassCode, timeRange } from "./visitors";
 
 export const DEMO_ESTATE = "Acacia Ridge";
 export const DEMO_HOUSE = "14 Acacia Drive";
@@ -92,6 +93,10 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       reason,
       time_in: at,
       exit_confirmed_at: null,
+      exit_only: false,
+      exit_how: null,
+      expected_from: pass && `${pass.valid_from}T${pass.arrival_time_start}:00+02:00`,
+      expected_until: pass && `${pass.valid_from}T${pass.arrival_time_end}:00+02:00`,
       visitor_name: null,
       visitor_phone: null,
       vehicle_plate: null,
@@ -230,7 +235,14 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       }
       return {
         status: "valid",
-        pass: { ...pass!, visitor_phone: "", house_label: DEMO_HOUSE, resident_name: DEMO_RESIDENT },
+        pass: {
+          ...pass!,
+          visitor_phone: "",
+          house_label: DEMO_HOUSE,
+          resident_name: DEMO_RESIDENT,
+          expected: timeRange(pass!),
+          punctuality: describePunctuality(arrivingNow(pass!, now())),
+        },
       };
     },
 
@@ -278,12 +290,17 @@ export function createDemoGate(now: () => DemoNow = realNow, random: () => numbe
       const at = now().at;
       set({
         passes: changePass(pass.id, { leftAt: at }),
-        log: state.log.map((row) => (row.id === pass.arrivalRowId ? { ...row, exit_confirmed_at: at } : row)),
+        log: state.log.map((row) => (row.id === pass.arrivalRowId ? { ...row, exit_confirmed_at: at, exit_how: "code" } : row)),
         done: finished("out"),
         visitor: null,
         notice: { id: nextId++, title: "Visitor exited", body: `${pass.visitor_name} has left the estate.` },
       });
       return { ok: true };
+    },
+
+    // Every code in the demo works once, so nobody can turn up already inside.
+    async signOutWithoutCode(): Promise<ConfirmEntryResult> {
+      return { ok: false, message: "This visit could not be found." };
     },
   };
 }

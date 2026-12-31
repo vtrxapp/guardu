@@ -3,6 +3,7 @@ import { KeyRound, LogOut, Settings } from "lucide-react";
 import { signOut } from "@/app/(app)/login/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { harareDayRangeUtc } from "@/lib/time";
@@ -65,7 +66,7 @@ export default async function ResidentHome() {
   const houseLabel = house?.label ?? "";
 
   return (
-    <div className="flex flex-1 flex-col bg-navy lg:grid lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)]">
+    <div className="flex flex-1 flex-col bg-panel lg:grid lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-5 px-5 pt-5 pb-5 text-white lg:sticky lg:top-0 lg:h-dvh lg:px-8 lg:pt-8">
         <header className="flex items-center gap-3">
           <Avatar
@@ -85,6 +86,7 @@ export default async function ResidentHome() {
               {estateName}
             </p>
           </div>
+          <ThemeToggle className={`${roundButton} max-[479px]:hidden`} />
           <Link href="/settings" aria-label="Settings" className={roundButton}>
             <Settings className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -136,7 +138,7 @@ export default async function ResidentHome() {
                   >
                     <Avatar
                       size={56}
-                      className="!bg-white"
+                      className="!bg-card"
                       fallback={
                         <span className="text-[17px] font-semibold" aria-hidden="true">
                           {initials(person.name)}

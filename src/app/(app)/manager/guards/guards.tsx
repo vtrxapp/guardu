@@ -2,18 +2,27 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, UserPlus } from "lucide-react";
+import { Pencil, UserMinus, UserPlus } from "lucide-react";
 import { Button } from "@/components/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SearchBox } from "@/components/search-box";
 import { SidePanel } from "@/components/side-panel";
 import { useToast } from "@/components/toast-provider";
+import { Deactivated } from "../deactivated";
 import { EmptyNote, PageHeader } from "../page-header";
-import { dangerIconButton, iconButton, matchesPerson, PersonRow, removeIcon, type Person } from "../people";
-import { removeGuard } from "./actions";
+import { dangerIconButton, iconButton, matchesPerson, PersonRow, type Person } from "../people";
+import { deleteGuard, setGuardActive } from "./actions";
 import { GuardForm } from "./guard-form";
 
-export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince: Record<string, string> }) {
+export function Guards({
+  guards,
+  deactivated,
+  onDutySince,
+}: {
+  guards: Person[];
+  deactivated: Person[];
+  onDutySince: Record<string, string>;
+}) {
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState<{ open: boolean; form: number; guard?: Person }>({ open: false, form: 0 });
   const router = useRouter();
@@ -29,13 +38,13 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
     .sort((a, b) => Number(b.id in onDutySince) - Number(a.id in onDutySince));
   const onDuty = guards.filter((g) => g.id in onDutySince).length;
 
-  async function remove(guard: Person) {
-    const res = await removeGuard(guard.id);
+  async function deactivate(guard: Person) {
+    const res = await setGuardActive(guard.id, false);
     if (!res.ok) {
       showToast("error", res.message);
       return;
     }
-    showToast("success", `${guard.full_name} removed`);
+    showToast("success", `${guard.full_name} deactivated`);
     router.refresh();
   }
 
@@ -50,7 +59,7 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
         </Button>
       </PageHeader>
 
-      <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-5 pb-2">
         {guards.length === 0 ? (
           <EmptyNote title="No guards yet">Add your first guard, then you can put them on the duty schedule.</EmptyNote>
         ) : (
@@ -72,7 +81,7 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
                     person={guard}
                     badge={
                       onDutySince[guard.id] ? (
-                        <span className="inline-flex min-h-[30px] items-center rounded-full whitespace-nowrap bg-accent/45 px-3 text-sm font-semibold text-[#354800]">
+                        <span className="inline-flex min-h-[30px] items-center rounded-full whitespace-nowrap bg-inside px-3 text-sm font-semibold text-inside-ink">
                           On duty since {onDutySince[guard.id]}
                         </span>
                       ) : undefined
@@ -84,14 +93,14 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
                           <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
                         </button>
                         <ConfirmDialog
-                          triggerLabel={`Remove ${guard.full_name}`}
+                          triggerLabel={`Deactivate ${guard.full_name}`}
                           hideTriggerLabel
-                          triggerIcon={removeIcon}
+                          triggerIcon={<UserMinus className="h-[18px] w-[18px]" aria-hidden="true" />}
                           triggerClassName={dangerIconButton}
-                          title={`Remove ${guard.full_name}?`}
-                          description="This deletes their login entirely. They won't be able to sign in again, and this can't be undone."
-                          confirmLabel="Remove"
-                          onConfirm={() => remove(guard)}
+                          title={`Deactivate ${guard.full_name}?`}
+                          description="They won't be able to sign in, and they come off the duty schedule from today. The log still shows who they let in, and you can reactivate them later."
+                          confirmLabel="Deactivate"
+                          onConfirm={() => deactivate(guard)}
                         />
                       </>
                     }
@@ -102,6 +111,8 @@ export function Guards({ guards, onDutySince }: { guards: Person[]; onDutySince:
           </>
         )}
       </section>
+
+      <Deactivated people={deactivated} reactivate={(id) => setGuardActive(id, true)} remove={deleteGuard} />
 
       <SidePanel open={panel.open} onClose={closePanel} title={panel.guard ? "Edit guard" : "Add a guard"}>
         <GuardForm key={panel.form} guard={panel.guard} onDone={closePanel} />

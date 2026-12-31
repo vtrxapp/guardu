@@ -15,7 +15,7 @@ export function PageSkeleton({ title, children }: { title: string; children: Rea
 
 export function ListSkeleton() {
   return (
-    <div className="flex flex-col gap-5 rounded-[26px] bg-white p-5">
+    <div className="flex flex-col gap-5 rounded-[26px] bg-card p-5">
       <SkeletonBlock className="h-11 max-w-md" />
       {Array.from({ length: 5 }, (_, i) => (
         <SkeletonBlock key={i} className="h-11" />

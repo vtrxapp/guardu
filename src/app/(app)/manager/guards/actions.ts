@@ -8,7 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   createPerson,
   friendlyAdminError,
-  removePerson,
+  deletePerson,
+  setPersonActive,
   validateCreatePersonInput,
   type CreatePersonFieldErrors,
 } from "@/lib/manager-people";
@@ -82,20 +83,20 @@ export async function updateGuard(profileId: string, input: UpdateGuardInput): P
   return result;
 }
 
-export async function removeGuard(profileId: string): Promise<ActionResult> {
+export async function setGuardActive(profileId: string, active: boolean): Promise<ActionResult> {
   const manager = await requireManager();
+  const result = await setPersonActive(profileId, manager.estate_id, "guard", active);
+  if (result.ok) revalidatePath("/manager/guards");
+  return result;
+}
 
-  let result;
+export async function deleteGuard(profileId: string): Promise<ActionResult> {
+  const manager = await requireManager();
   try {
-    result = await removePerson(profileId, manager.estate_id, "guard");
+    const result = await deletePerson(profileId, manager.estate_id, "guard");
+    if (result.ok) revalidatePath("/manager/guards");
+    return result;
   } catch (err) {
     return { ok: false, message: friendlyAdminError(err) };
   }
-
-  if (!result.ok) {
-    return { ok: false, message: result.message };
-  }
-
-  revalidatePath("/manager/guards");
-  return { ok: true };
 }

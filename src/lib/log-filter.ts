@@ -1,4 +1,4 @@
-import { addDays, harareToday } from "@/lib/time";
+import { addDays, harareToday, isCalendarDate } from "@/lib/time";
 
 // What the visitor log can be narrowed to, and how that is written in the
 // address bar, so any view of it can be linked to, bookmarked or exported.
@@ -7,26 +7,26 @@ export const LOG_STATUSES = [
   { value: "in", label: "Let in" },
   { value: "inside", label: "Inside now" },
   { value: "left", label: "Left" },
-  { value: "open", label: "No exit logged" },
   { value: "away", label: "Turned away" },
+  { value: "early", label: "Came early" },
+  { value: "late", label: "Came late" },
+  { value: "nocode", label: "Left without a code" },
+  { value: "reported", label: "Resident said they left" },
+  { value: "open", label: "No exit logged" },
 ] as const;
 
 export type LogStatus = (typeof LOG_STATUSES)[number]["value"];
 export type LogFilter = { from: string; to: string; q: string; status: LogStatus };
 
-const DEFAULT_DAYS = 30;
+// This one is about this moment, so the dates don't apply to it.
+export const isAboutNow = (status: LogStatus) => status === "inside";
 
-function isDate(value: string | null | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  // "2026-02-30" has the right shape but silently becomes 2 March.
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
-}
+const DEFAULT_DAYS = 30;
 
 export function readLogFilter(get: (name: string) => string | null | undefined): LogFilter {
   const today = harareToday();
-  const to = isDate(get("to")) ? get("to")! : today;
-  const from = isDate(get("from")) ? get("from")! : addDays(to, -(DEFAULT_DAYS - 1));
+  const to = isCalendarDate(get("to")) ? get("to")! : today;
+  const from = isCalendarDate(get("from")) ? get("from")! : addDays(to, -(DEFAULT_DAYS - 1));
   const status = LOG_STATUSES.find((s) => s.value === get("status"))?.value ?? "";
   // Dates picked back to front still mean the days between them.
   return { from: from < to ? from : to, to: from < to ? to : from, q: get("q")?.trim() ?? "", status };

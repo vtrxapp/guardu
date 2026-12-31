@@ -11,7 +11,7 @@ type Shared = { label: string; error?: string | null; hint?: string; tone?: Tone
 
 const control = (tone: Tone, error?: string | null) =>
   `h-13 w-full rounded-[18px] px-4 text-base outline-none placeholder:text-navy/45 focus:ring-2 focus:ring-navy ${
-    tone === "stone" ? "bg-bg" : "bg-white"
+    tone === "stone" ? "bg-well" : "bg-card"
   } ${error ? "ring-2 ring-danger" : ""}`;
 
 function Field({ id, label, error, hint, children }: Shared & { id: string; children: ReactNode }) {
@@ -103,7 +103,7 @@ export function FormError({ children }: { children: ReactNode }) {
   return (
     <p
       role="alert"
-      className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[18px] bg-danger/10 px-4 py-3 text-[15px] font-medium text-[#96190f]"
+      className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2 rounded-[18px] bg-danger/10 px-4 py-3 text-[15px] font-medium text-alert-ink"
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       {children}

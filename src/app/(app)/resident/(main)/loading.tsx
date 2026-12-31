@@ -2,7 +2,7 @@ import { SkeletonBlock } from "@/components/skeleton-block";
 
 export default function ResidentHomeLoading() {
   return (
-    <div className="flex flex-1 flex-col bg-navy lg:grid lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)]">
+    <div className="flex flex-1 flex-col bg-panel lg:grid lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-5 p-5 lg:p-8">
         <SkeletonBlock className="h-12 !rounded-full !bg-white/10" />
         <SkeletonBlock className="h-44 !rounded-[28px] !bg-white/10" />

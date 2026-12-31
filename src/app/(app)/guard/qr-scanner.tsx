@@ -92,7 +92,7 @@ export function QrScanner({ onScan, onClose }: { onScan: (text: string) => void;
 
   return (
     <div className="flex w-full max-w-[min(28rem,58vh)] flex-col items-center gap-4">
-      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-3xl bg-navy" />
+      <div id={ELEMENT_ID} className="aspect-square w-full overflow-hidden rounded-3xl bg-solid" />
       {!error ? (
         <p className="text-center text-base text-navy/65">
           Point the camera at the QR code - it scans on its own, no need to tap anything.

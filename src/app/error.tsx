@@ -26,7 +26,7 @@ export default function Error({
       <button
         type="button"
         onClick={() => retry()}
-        className="flex h-14 items-center justify-center rounded-full bg-accent px-7 text-lg font-semibold text-navy transition-transform duration-100 active:scale-[0.98]"
+        className="flex h-14 items-center justify-center rounded-full bg-accent px-7 text-lg font-semibold text-ink transition-transform duration-100 active:scale-[0.98]"
       >
         Try again
       </button>

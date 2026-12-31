@@ -4,40 +4,49 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
-import { harareToday } from "@/lib/time";
+import { harareNowTime, harareToday } from "@/lib/time";
+import { scheduleProblem } from "@/lib/visitors";
 import { generatePassCode } from "@/lib/pass-code";
 
-export async function updateArrivalWindow(
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+// Moves a pass nobody has used yet to other days or times. A repeat pass
+// keeps its days of the week; its last day can move, which is how it's
+// extended.
+export async function reschedulePass(
   passId: string,
-  input: { arrivalStart: string; arrivalEnd: string },
-): Promise<{ ok: boolean; message?: string }> {
+  input: { date: string; until: string; start: string; end: string },
+): Promise<ActionResult> {
   const { profile } = await requireProfile();
   if (profile.role !== "resident") {
     redirect("/");
   }
 
-  if (!input.arrivalStart || !input.arrivalEnd) {
-    return { ok: false, message: "Enter an arrival window." };
-  }
-  if (input.arrivalStart >= input.arrivalEnd) {
-    return { ok: false, message: "The arrival window must end after it starts." };
-  }
-
   const supabase = await createClient();
   const { data: pass } = await supabase
     .from("visitor_passes")
-    .select("id, status, valid_until")
+    .select("id, status, pass_type, valid_from, recurring_days")
     .eq("id", passId)
     .eq("resident_id", profile.id)
-    .single();
+    .maybeSingle();
 
-  if (!pass || pass.status !== "active" || pass.valid_until < harareToday()) {
-    return { ok: false, message: "This pass can no longer be edited." };
+  if (!pass || pass.status !== "active") {
+    return { ok: false, message: "This pass can no longer be changed." };
   }
+
+  const repeat = pass.pass_type === "recurring";
+  const from = repeat ? pass.valid_from : input.date;
+  const until = repeat ? input.until : input.date;
+  const now = { today: harareToday(), time: harareNowTime() };
+  const problem = scheduleProblem(
+    { repeat, date: from, from, until, days: pass.recurring_days ?? [], start: input.start, end: input.end },
+    now,
+  );
+  if (problem) return { ok: false, message: problem };
 
   const { data: updatedRows, error } = await supabase
     .from("visitor_passes")
-    .update({ arrival_time_start: input.arrivalStart, arrival_time_end: input.arrivalEnd })
+    .update({ valid_from: from, valid_until: until, arrival_time_start: input.start, arrival_time_end: input.end })
     .eq("id", passId)
     .eq("resident_id", profile.id)
     .eq("status", "active")
@@ -52,6 +61,28 @@ export async function updateArrivalWindow(
     return { ok: false, message: "Something went wrong. Please try again." };
   }
 
+  return { ok: true };
+}
+
+// For a visitor who has already gone without the gate checking them out, for
+// example in the resident's own car. The guard and manager see that it was the
+// resident who said so.
+export async function markLeft(entryLogId: string): Promise<ActionResult> {
+  const { profile } = await requireProfile();
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+
+  const supabase = await createClient();
+  const { data: updated, error } = await supabase
+    .from("entry_log")
+    // The database fills in the real time, and that the resident said so.
+    .update({ exit_confirmed_at: new Date().toISOString(), exit_confirmed_by: profile.id })
+    .eq("id", entryLogId)
+    .is("exit_confirmed_at", null)
+    .select("id");
+  if (error) return { ok: false, message: "Something went wrong. Please try again." };
+  if (updated.length === 0) return { ok: false, message: "They have already been signed out." };
   return { ok: true };
 }
 

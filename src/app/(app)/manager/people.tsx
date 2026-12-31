@@ -14,7 +14,7 @@ export type Person = {
 };
 
 export const iconButton =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-100 hover:bg-bg active:scale-95";
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-100 hover:bg-well active:scale-95";
 export const dangerIconButton = `${iconButton} text-danger`;
 export const removeIcon = <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />;
 
@@ -29,7 +29,7 @@ export function PersonRow({ person, note, badge, actions }: { person: Person; no
       <Avatar
         src={person.avatar_url}
         size={44}
-        className="!bg-bg text-sm font-semibold"
+        className="!bg-well text-sm font-semibold"
         fallback={<span aria-hidden="true">{initials(person.full_name)}</span>}
       />
       <div className="min-w-0 flex-[1_1_9rem]">
@@ -42,7 +42,7 @@ export function PersonRow({ person, note, badge, actions }: { person: Person; no
           <a
             href={`tel:${person.phone}`}
             aria-label={`Call ${person.full_name} on ${person.phone}`}
-            className="mr-1 flex h-11 items-center gap-2 rounded-full bg-bg px-3 text-[15px] font-semibold transition-transform duration-100 active:scale-95 @3xl:px-4"
+            className="mr-1 flex h-11 items-center gap-2 rounded-full bg-well px-3 text-[15px] font-semibold transition-transform duration-100 active:scale-95 @3xl:px-4"
           >
             <Phone className="h-[17px] w-[17px]" aria-hidden="true" />
             <span className="hidden tabular-nums @3xl:inline">{person.phone}</span>

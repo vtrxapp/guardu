@@ -29,7 +29,7 @@ export const viewport: Viewport = { themeColor: "#10130f" };
 // The public website. The app's own pages don't use any of this.
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="site flex flex-1 flex-col text-navy">
+    <div className="site always-light flex flex-1 flex-col text-navy">
       <NoScripts />
       <a href="#main" className="absolute -top-20 left-4 z-50 rounded-full bg-white px-5 py-3 font-medium focus:top-3">
         Skip to the content

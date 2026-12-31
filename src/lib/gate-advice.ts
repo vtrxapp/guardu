@@ -9,8 +9,8 @@ export const ENTRY_ADVICE: Record<GateReason, string | null> = {
   cancelled: "The resident cancelled it. If the visitor is expected, the resident can send a new one.",
   used: "If the visitor is expected, the resident can send a new one.",
   blocked: "Do not let them in. Contact the estate manager.",
-  not_yet_valid: null,
-  expired: null,
+  not_yet_valid: "The resident can change the time from their phone.",
+  expired: "The resident can change the time from their phone.",
   verification_unavailable: null,
 };
 

@@ -35,7 +35,7 @@ const GROUPS: { name: string; items: Item[] }[] = [
   {
     name: "People",
     items: [
-      { href: "/manager/residents", label: "Residents and houses", icon: House },
+      { href: "/manager/residents", label: "Households", icon: House },
       { href: "/manager/guards", label: "Guards", icon: Shield },
     ],
   },
@@ -53,13 +53,15 @@ function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 function NavLink({ href, label, icon }: Item) {
-  const active = usePathname() === href;
+  const pathname = usePathname();
+  // The visitor log's own tabs count as the log.
+  const active = pathname === href || (href !== "/manager" && pathname.startsWith(`${href}/`));
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={`flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] font-medium whitespace-nowrap outline-offset-0 transition-colors duration-150 ${
-        active ? "bg-navy text-white" : "hover:bg-navy/7"
+        active ? "bg-solid text-white" : "hover:bg-navy/7"
       }`}
     >
       <NavIcon icon={icon} />
@@ -127,7 +129,7 @@ export function ManagerMenu({ children }: { children: ReactNode }) {
         onClick={() => setOpenAt(pathname)}
         aria-label="Menu"
         aria-haspopup="dialog"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card transition-transform duration-100 active:scale-95"
       >
         <Menu className="h-5 w-5" aria-hidden="true" />
       </button>

@@ -5,7 +5,7 @@ import { Logo, LogoMark } from "@/components/logo";
 // ink, and the form beside it (under it on a phone).
 export function AuthShell({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <main className="flex flex-1 flex-col bg-navy text-navy lg:grid lg:grid-cols-2">
+    <main className="flex flex-1 flex-col bg-panel text-navy lg:grid lg:grid-cols-2">
       <div className="flex items-center justify-center px-6 pt-8 pb-7 text-white lg:relative lg:items-end lg:justify-start lg:overflow-hidden lg:p-12">
         <Logo label="Vaultex" className="h-auto w-[190px] lg:absolute lg:top-12 lg:left-12" />
         <LogoMark

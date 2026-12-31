@@ -8,7 +8,7 @@ import { getHouseContacts, logManualEntry, type HouseContact, type HouseOption }
 const CALL_WAIT_SECONDS = 30;
 
 const inputClass =
-  "h-14 w-full rounded-[20px] border border-navy/20 bg-white px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
+  "h-14 w-full rounded-[20px] border border-navy/20 bg-card px-4 text-lg text-navy outline-none focus:border-navy focus:ring-2 focus:ring-accent";
 
 type Decision = "allow" | "deny";
 
@@ -276,7 +276,7 @@ export function CallResident({
         {houses.length === 0 ? (
           <p className="text-base text-navy/65">No houses have been set up for this estate yet.</p>
         ) : selectedHouse ? (
-          <div className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] bg-bg py-1 pr-1 pl-5">
+          <div className="flex min-h-14 items-center justify-between gap-3 rounded-[20px] bg-well py-1 pr-1 pl-5">
             <span className="text-lg font-semibold">{selectedHouse.label}</span>
             <button
               type="button"
@@ -308,7 +308,7 @@ export function CallResident({
                   <li key={house.id}>
                     <button
                       type="button"
-                      className="min-h-14 w-full rounded-[20px] bg-bg px-5 py-3 text-left text-lg font-medium active:bg-navy/10"
+                      className="min-h-14 w-full rounded-[20px] bg-well px-5 py-3 text-left text-lg font-medium active:bg-navy/10"
                       onClick={() => selectHouse(house)}
                     >
                       {house.label}
@@ -348,7 +348,7 @@ export function CallResident({
                   {c.phone ? (
                     <a
                       href={`tel:${c.phone}`}
-                      className="flex h-13 items-center gap-2.5 rounded-full bg-navy px-6 text-lg font-semibold text-white active:bg-navy/85"
+                      className="flex h-13 items-center gap-2.5 rounded-full bg-solid px-6 text-lg font-semibold text-white active:bg-solid/85"
                     >
                       <Phone className="h-5 w-5" aria-hidden="true" />
                       {c.phone}
@@ -372,7 +372,7 @@ export function CallResident({
                 <li key={c.id}>
                   <button
                     type="button"
-                    className="min-h-14 w-full rounded-[20px] bg-bg px-5 py-3 text-left text-lg font-medium active:bg-navy/10"
+                    className="min-h-14 w-full rounded-[20px] bg-well px-5 py-3 text-left text-lg font-medium active:bg-navy/10"
                     onClick={() => openForm(c)}
                   >
                     {c.full_name}
@@ -403,7 +403,7 @@ export function CallResident({
                   </Button>
                 </div>
               ) : (
-                <p className="rounded-[20px] bg-bg px-5 py-4 text-center text-base text-navy/75">
+                <p className="rounded-[20px] bg-well px-5 py-4 text-center text-base text-navy/75">
                   Call them first. You can log their answer in {secondsLeft}s.
                 </p>
               )

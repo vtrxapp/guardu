@@ -6,8 +6,11 @@ import { AlertCircle, Car, ChevronDown, ChevronLeft, MessageCircle, User } from 
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
 import { Segmented } from "@/components/segmented";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { addDays } from "@/lib/time";
+import { normalizePhone } from "@/lib/phone";
 import { describeInvite, firstName, initials, keepTimesTogether, laterNow, type Now } from "@/lib/visitors";
+import { DateTile, TimeTile } from "../schedule-fields";
 import { createPass, deleteSavedVisitor } from "./actions";
 
 type SavedVisitor = {
@@ -27,12 +30,22 @@ type EntryPass = {
 
 type Visitor = { name: string; phone: string; plate: string };
 type When = "today" | "tomorrow" | "pick" | "repeat";
-type Between = "day" | "afternoon" | "custom";
+type Quick = "day" | "afternoon";
+type Times = { start: string; end: string };
 
-const WINDOWS = {
-  day: { start: "08:00", end: "18:00" },
-  afternoon: { start: "14:00", end: "16:00" },
-};
+const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+// The usual times to arrive, one tap each. For today they start from the hour it is
+// now, because nobody is coming at 8 AM once it's 2 PM. Null when there's
+// nothing left of it today.
+function quickTimes(quick: Quick, date: string, now: Now): Times | null {
+  const hour = date === now.today ? Number(now.time.slice(0, 2)) : 0;
+  if (quick === "afternoon") {
+    return hour >= 16 ? null : { start: clock(Math.max(14, hour)), end: "17:00" };
+  }
+  if (hour >= 17) return { start: clock(hour), end: hour < 21 ? "22:00" : "23:59" };
+  return { start: clock(Math.max(8, hour)), end: "18:00" };
+}
 
 const DAYS = [
   { value: 1, short: "M", label: "Monday" },
@@ -46,7 +59,7 @@ const DAYS = [
 
 const chipClass = (on: boolean) =>
   `flex h-12 items-center justify-center rounded-full px-4 text-base font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
-    on ? "bg-navy text-white" : "bg-white"
+    on ? "bg-chosen text-chosen-ink" : "bg-card"
   }`;
 
 // Shares the row out, so four choices fit across a phone without wrapping.
@@ -56,7 +69,7 @@ const legendClass = "mb-2.5 text-[17px] font-semibold";
 
 function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <label className="flex min-h-16 items-center gap-3.5 rounded-[20px] bg-white px-4 focus-within:ring-2 focus-within:ring-navy">
+    <label className="flex min-h-16 items-center gap-3.5 rounded-[20px] bg-card px-4 focus-within:ring-2 focus-within:ring-navy">
       <span className="shrink-0 text-navy/65">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col py-2">
         <span className="text-[13px] leading-tight text-navy/65">{label}</span>
@@ -71,12 +84,15 @@ const fieldInput = "w-full bg-transparent text-[17px] font-medium outline-none p
 export function NewPassForm({
   savedVisitors,
   entryPasses,
+  insideGuests,
   initialSavedId,
   initialVisitor,
-  now: openedAt,
+  now: serverNow,
 }: {
   savedVisitors: SavedVisitor[];
   entryPasses: EntryPass[];
+  /** Whoever this resident has inside. They need to leave before a new code. */
+  insideGuests: { passId: string; name: string; phone: string }[];
   initialSavedId: string | null;
   initialVisitor: Visitor | null;
   now: Now;
@@ -87,8 +103,8 @@ export function NewPassForm({
   const [edited, setEdited] = useState(false);
 
   // This form can be left open past midnight.
-  const [now, setNow] = useState(openedAt);
-  const [opened] = useState(() => Date.now());
+  const [now, setNow] = useState(serverNow);
+  const [opened] = useState(() => ({ now: serverNow, at: Date.now() }));
   const [newDay, setNewDay] = useState(false);
 
   const [saved, setSaved] = useState(savedVisitors);
@@ -107,19 +123,17 @@ export function NewPassForm({
   const [until, setUntil] = useState(() => addDays(now.today, 30));
   const [days, setDays] = useState<number[]>([]);
 
-  const eveningNow = { start: `${now.time.slice(0, 2)}:00`, end: now.time < "21:00" ? "22:00" : "23:59" };
-  const startsLate = when === "today" && now.time > WINDOWS.day.end;
-  const [between, setBetween] = useState<Between>(startsLate ? "custom" : "day");
-  const [custom, setCustom] = useState(startsLate ? eveningNow : WINDOWS.day);
-  const { start, end } = between === "custom" ? custom : WINDOWS[between];
-
   const date = when === "today" ? now.today : when === "tomorrow" ? addDays(now.today, 1) : pickedDate;
+
+  const [quick, setQuick] = useState<Quick | null>("day");
+  const [custom, setCustom] = useState<Times>({ start: "08:00", end: "18:00" });
+  const { start, end } = (quick && quickTimes(quick, when === "repeat" ? "" : date, now)) || custom;
 
   // When a new day starts, "Tomorrow" becomes "Today" and keeps the date that
   // was chosen, while a "Today" that is over has to be chosen again. Returns
   // whether anything changed.
   function catchUp(): boolean {
-    const later = laterNow(openedAt, Date.now() - opened);
+    const later = laterNow(opened.now, Date.now() - opened.at);
     if (later.today === now.today) return false;
     setNow(later);
     if (when === "today" || when === "tomorrow") {
@@ -137,6 +151,9 @@ export function NewPassForm({
     { name: visitor.name, kind, repeat: when === "repeat", date, from, until, days, start, end },
     now,
   );
+
+  const phone = normalizePhone(visitor.phone);
+  const stillInside = kind === "entry" ? insideGuests.find((guest) => guest.phone === phone) : undefined;
 
   const error = newDay ? "It's past midnight now. Check the day, then try again." : state.error;
 
@@ -169,22 +186,28 @@ export function NewPassForm({
     }
   }
 
-  function chooseWhen(next: When) {
+  // Moving to another day keeps the times.
+  function moveTo(next: When, nextPicked: string) {
     setEdited(true);
+    const nextDate = next === "today" ? now.today : next === "tomorrow" ? addDays(now.today, 1) : nextPicked;
+    if (quick && !quickTimes(quick, nextDate, now)) setQuick("day");
     setWhen(next);
-    // Picking today after the usual hours means tonight, not 8 AM to 6 PM.
-    if (next === "today" && now.time > end) {
-      setCustom(eveningNow);
-      setBetween("custom");
-    }
+    setPickedDate(nextPicked);
   }
 
-  function chooseBetween(next: Between) {
+  // Starts from whatever is showing, so it's a nudge, not a restart.
+  function setTimes(change: Partial<Times>) {
     setEdited(true);
-    // Start "Set time" from whatever was showing, so it's a nudge, not a restart.
-    if (next === "custom" && between !== "custom") setCustom(WINDOWS[between]);
-    setBetween(next);
+    setCustom({ start, end, ...change });
+    setQuick(null);
   }
+
+  const quickPicks = (
+    [
+      ["day", when === "today" && now.time >= "17:00" ? "This evening" : "All day"],
+      ["afternoon", "Afternoon"],
+    ] as const
+  ).filter(([value]) => when === "repeat" || quickTimes(value, date, now));
 
   return (
     <main className="flex flex-1 flex-col bg-bg text-navy">
@@ -210,7 +233,7 @@ export function NewPassForm({
             <Link
               href="/resident"
               aria-label="Back"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card transition-transform duration-100 active:scale-95"
             >
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
             </Link>
@@ -232,7 +255,7 @@ export function NewPassForm({
 
           {kind === "exit" ? (
             <div className="flex flex-col gap-2">
-              <div className="relative rounded-[20px] bg-white focus-within:ring-2 focus-within:ring-navy">
+              <div className="relative rounded-[20px] bg-card focus-within:ring-2 focus-within:ring-navy">
                 <label className="flex min-h-16 flex-col justify-center py-2 pr-12 pl-4">
                   <span className="text-[13px] leading-tight text-navy/65">Their entry code (optional)</span>
                   <select
@@ -276,7 +299,7 @@ export function NewPassForm({
                       <span
                         aria-hidden="true"
                         className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] ${
-                          savedId === person.id ? "bg-accent text-navy" : "bg-bg"
+                          savedId === person.id ? "bg-accent text-ink" : "bg-well"
                         }`}
                       >
                         {initials(person.full_name)}
@@ -344,7 +367,7 @@ export function NewPassForm({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className={legendClass}>When</legend>
+            <legend className={legendClass}>{kind === "exit" ? "When are they leaving?" : "When are they coming?"}</legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -358,7 +381,7 @@ export function NewPassForm({
                   key={value}
                   type="button"
                   aria-pressed={when === value}
-                  onClick={() => chooseWhen(value)}
+                  onClick={() => moveTo(value, pickedDate)}
                   className={choiceClass(when === value)}
                 >
                   {label}
@@ -366,18 +389,16 @@ export function NewPassForm({
               ))}
             </div>
             <input type="hidden" name="pass_type" value={when === "repeat" ? "recurring" : "one_visit"} />
-            {when === "today" || when === "tomorrow" ? <input type="hidden" name="visit_date" value={date} /> : null}
+            {when !== "repeat" ? <input type="hidden" name="visit_date" value={date} /> : null}
 
             {when === "pick" ? (
               <div className="mt-3">
-                <DateField
-                  name="visit_date"
-                  required
-                  min={now.today}
-                  defaultValue={pickedDate}
-                  onValueChange={setPickedDate}
+                <DateTile
                   label="Visit day"
-                  className="h-14 !border-0 px-4 text-[17px]"
+                  value={pickedDate}
+                  onChange={(picked) => moveTo("pick", picked)}
+                  today={now.today}
+                  min={now.today}
                 />
               </div>
             ) : null}
@@ -436,69 +457,75 @@ export function NewPassForm({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className={legendClass}>Between</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["day", "All day"],
-                  ["afternoon", "Afternoon"],
-                  ["custom", "Set time"],
-                ] as const
-              ).map(([value, label]) => (
+            <legend className={legendClass}>{kind === "exit" ? "Leaving between" : "Arriving between"}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <TimeTile
+                label="From"
+                value={start}
+                onChange={(time) => setTimes({ start: time })}
+              />
+              <TimeTile
+                label="Until"
+                value={end}
+                onChange={(time) => setTimes({ end: time })}
+              />
+            </div>
+            <div role="group" aria-label="Usual times" className="mt-3 flex flex-wrap gap-1.5">
+              {quickPicks.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  aria-pressed={between === value}
-                  onClick={() => chooseBetween(value)}
-                  className={choiceClass(between === value)}
+                  aria-pressed={quick === value}
+                  onClick={() => {
+                    setEdited(true);
+                    setQuick(value);
+                  }}
+                  className={choiceClass(quick === value)}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            {between === "custom" ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {(["start", "end"] as const).map((key) => (
-                  <label
-                    key={key}
-                    className="flex min-h-16 min-w-0 flex-col justify-center rounded-[20px] bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-navy"
-                  >
-                    <span className="text-[13px] leading-tight text-navy/65">{key === "start" ? "From" : "Until"}</span>
-                    <input
-                      type="time"
-                      required
-                      value={custom[key]}
-                      onChange={(e) => setCustom({ ...custom, [key]: e.target.value })}
-                      className="w-full min-w-0 bg-transparent text-[17px] font-medium outline-none"
-                    />
-                  </label>
-                ))}
-              </div>
-            ) : null}
             <input type="hidden" name="arrival_time_start" value={start} />
             <input type="hidden" name="arrival_time_end" value={end} />
+            {kind === "entry" ? (
+              <p className="mt-3 px-1 text-[15px] leading-snug text-navy/65">
+                This is only when they arrive. They can leave whenever they like.
+              </p>
+            ) : null}
           </fieldset>
         </div>
 
-        <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-navy text-white">
+        <div className="sticky bottom-0 z-20 rounded-t-[32px] bg-panel text-white">
           <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {error && !pending && !edited ? (
               <p
                 role="alert"
-                className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger px-4 py-3 text-base font-medium motion-reduce:animate-none"
+                className="flex animate-[banner-in_0.25s_ease-out] items-start gap-2.5 rounded-[20px] bg-danger-solid px-4 py-3 text-base font-medium motion-reduce:animate-none"
               >
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 {error}
               </p>
             ) : null}
             <p role="status" className="text-[17px] leading-snug text-pretty">
-              {keepTimesTogether(summary.text)}
+              {stillInside ? (
+                <>
+                  {/* Notices them leaving while this is open. */}
+                  <TimedRefresh />
+                  {stillInside.name} is still inside. You can invite them again once they&apos;ve left.{" "}
+                  <Link href={`/resident/passes/${stillInside.passId}`} className="font-semibold underline underline-offset-2">
+                    Open their visit
+                  </Link>
+                </>
+              ) : (
+                keepTimesTogether(summary.text)
+              )}
             </p>
             <Button
               type="submit"
               size="lg"
               className="!rounded-full disabled:!bg-white/20 disabled:!text-white/75"
-              disabled={!summary.ok}
+              disabled={!summary.ok || !!stillInside}
               loading={pending}
               loadingText="Creating..."
             >

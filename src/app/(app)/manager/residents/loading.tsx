@@ -2,7 +2,7 @@ import { ListSkeleton, PageSkeleton } from "../page-skeleton";
 
 export default function ResidentsLoading() {
   return (
-    <PageSkeleton title="Residents and houses">
+    <PageSkeleton title="Households">
       <ListSkeleton />
     </PageSkeleton>
   );

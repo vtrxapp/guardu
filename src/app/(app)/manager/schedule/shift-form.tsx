@@ -92,13 +92,13 @@ export function ShiftForm({
           required
           defaultValue={dutyDate}
           onValueChange={setDutyDate}
-          className="h-13 !rounded-[18px] !border-transparent !bg-bg px-4 text-base"
+          className="h-13 !rounded-[18px] !border-transparent !bg-well px-4 text-base"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <span className="text-[15px] font-semibold">Shift</span>
-        <div className="rounded-full bg-bg [&_[role=group]]:!bg-transparent">
+        <div className="rounded-full bg-well [&_[role=group]]:!bg-transparent">
           <Segmented
             label="Shift"
             options={DUTY_SHIFT_KEYS.map((key) => ({ value: key, label: DUTY_SHIFTS[key].label }))}
@@ -113,7 +113,7 @@ export function ShiftForm({
         <>
           <div className="flex flex-col gap-1.5">
             <span className="text-[15px] font-semibold">Is it going ahead?</span>
-            <div className="rounded-full bg-bg [&_[role=group]]:!bg-transparent">
+            <div className="rounded-full bg-well [&_[role=group]]:!bg-transparent">
               <Segmented
                 label="Is it going ahead?"
                 options={[

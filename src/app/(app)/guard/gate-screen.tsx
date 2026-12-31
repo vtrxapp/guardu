@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Check, Phone, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronRight, LogOut, Phone, X } from "lucide-react";
 import {
   checkCode,
   checkExitCode,
   confirmEntry,
   confirmExit,
+  signOutWithoutCode,
   type CheckCodeResult,
   type CheckExitCodeResult,
   type HouseOption,
@@ -20,7 +22,8 @@ import { Button } from "@/components/button";
 import { ENTRY_ADVICE, EXIT_ADVICE } from "@/lib/gate-advice";
 import { REASON_LABELS } from "@/lib/gate-check";
 import type { GateLogEntry } from "@/lib/gate-log";
-import { describeValidWindow, formatHarareDateShort, formatHarareDateTime, formatTime12h } from "@/lib/time";
+import { describeValidWindow, formatHarareDateShort, formatHarareDateTime } from "@/lib/time";
+import { keepTimesTogether } from "@/lib/visitors";
 
 type View =
   | { kind: "idle"; error?: string }
@@ -35,7 +38,7 @@ const DONE_VISIBLE_MS = 6000;
 
 // What this screen asks of the estate. The demo page answers from the browser
 // instead, so what people try there is this same screen.
-const LIVE_GATE = { checkCode, checkExitCode, confirmEntry, confirmExit };
+const LIVE_GATE = { checkCode, checkExitCode, confirmEntry, confirmExit, signOutWithoutCode };
 
 export type Practice = {
   gate: typeof LIVE_GATE;
@@ -50,10 +53,13 @@ const RATE_LIMITED = { headline: "Too many wrong tries", advice: "Wait a minute 
 export function GateScreen({
   houses,
   lastChecks,
+  saidLeft = null,
   practice,
 }: {
   houses: HouseOption[];
   lastChecks: GateLogEntry[] | null;
+  /** What residents have just told the gate about visitors who've already gone. */
+  saidLeft?: string | null;
   /** Set by the demo page only. Must stay the same object between renders. */
   practice?: Practice;
 }) {
@@ -97,7 +103,9 @@ export function GateScreen({
   );
 
   // An approved visitor the guard hasn't yet let in, refused or logged out.
-  const awaitingDecision = (view.kind === "entry" || view.kind === "exit") && view.result.status === "valid";
+  const awaitingDecision =
+    (view.kind === "entry" || view.kind === "exit") &&
+    (view.result.status === "valid" || view.result.status === "already_inside");
   const locked = view.kind === "checking" || awaitingDecision || callFormOpen;
 
   function pressDigit(digit: string) {
@@ -165,7 +173,7 @@ export function GateScreen({
   }
 
   async function decideEntry(decision: "allow" | "deny") {
-    if (view.kind !== "entry" || view.result.status !== "valid" || submitting) return;
+    if (view.kind !== "entry" || !("pass" in view.result) || submitting) return;
     const { pass } = view.result;
     setSubmitting(decision);
     setDecisionError(null);
@@ -175,6 +183,21 @@ export function GateScreen({
       else setDecisionError(res.message);
     } catch {
       setDecisionError("Something went wrong logging that entry. Please try again.");
+    }
+    setSubmitting(null);
+  }
+
+  // Their last exit was never recorded: record it, then check the code afresh.
+  async function hadLeft(entryLogId: string) {
+    if (submitting) return;
+    setSubmitting("allow");
+    setDecisionError(null);
+    try {
+      const res = await gate.signOutWithoutCode(entryLogId);
+      if (res.ok) await submitCode(code, "in");
+      else setDecisionError(res.message);
+    } catch {
+      setDecisionError("Something went wrong logging that exit. Please try again.");
     }
     setSubmitting(null);
   }
@@ -212,7 +235,7 @@ export function GateScreen({
   const resting = view.kind === "idle" || view.kind === "checking";
 
   const errorNote = decisionError ? (
-    <p role="alert" className="mt-6 rounded-[20px] bg-white px-5 py-4 text-base font-medium text-danger">
+    <p role="alert" className="mt-6 rounded-[20px] bg-card px-5 py-4 text-base font-medium text-danger">
       {decisionError}
     </p>
   ) : null;
@@ -254,6 +277,44 @@ export function GateScreen({
     }
 
     const { pass } = result;
+    if (result.status === "already_inside") {
+      return (
+        <GatePanel tone="stop">
+          <div role="alert">
+            <AnswerBadge tone="stop">Already inside</AnswerBadge>
+            <AnswerHeadline>{pass.visitor_name}</AnswerHeadline>
+            <p className="mt-5 max-w-[34rem] text-lg leading-snug text-pretty split:text-xl">
+              This code let them in {keepTimesTogether(`on ${formatHarareDateTime(result.arrivedAt)}`)} and nobody has
+              signed them out. If this is a different person, refuse them.
+            </p>
+          </div>
+          {errorNote}
+          <AnswerActions>
+            <Button
+              variant="inverse"
+              size="xl"
+              loading={submitting === "allow"}
+              loadingText="Logging..."
+              disabled={submitting !== null}
+              onClick={() => hadLeft(result.entryLogId)}
+            >
+              They had left
+            </Button>
+            <Button
+              variant="on-color"
+              size="xl"
+              loading={submitting === "deny"}
+              loadingText="Logging..."
+              disabled={submitting !== null}
+              onClick={() => decideEntry("deny")}
+            >
+              Refuse
+            </Button>
+          </AnswerActions>
+        </GatePanel>
+      );
+    }
+
     return (
       <GatePanel tone="go">
         <div role="status">
@@ -265,13 +326,15 @@ export function GateScreen({
           {pass.resident_name ? <Fact label="Resident">{pass.resident_name}</Fact> : null}
           <Fact label="Vehicle">{pass.vehicle_plate || "None given"}</Fact>
           <Fact label="Expected">
-            <span className="whitespace-nowrap">{formatTime12h(pass.arrival_time_start)} to</span>{" "}
-            <span className="whitespace-nowrap">{formatTime12h(pass.arrival_time_end)}</span>
+            {keepTimesTogether(pass.expected)}
             {pass.pass_type === "recurring" ? (
               <span className="block text-[15px] font-normal">Repeat visitor until {formatHarareDateShort(pass.valid_until)}</span>
             ) : null}
           </Fact>
         </dl>
+        {pass.punctuality ? (
+          <p className="mt-4 self-start rounded-full bg-solid px-4 py-2 text-[17px] font-semibold text-white">{pass.punctuality}</p>
+        ) : null}
         {errorNote}
         <AnswerActions>
           <Button
@@ -362,10 +425,10 @@ export function GateScreen({
         );
       case "done":
         return (
-          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-6 bg-navy p-6 text-center text-white">
+          <div role="status" className="flex flex-1 flex-col items-center justify-center gap-6 bg-panel p-6 text-center text-white">
             <span
               className={`flex h-24 w-24 animate-[pop-in_280ms_cubic-bezier(.2,.8,.2,1)] items-center justify-center rounded-full motion-reduce:animate-none ${
-                view.ok ? "bg-accent text-navy" : "bg-danger text-white"
+                view.ok ? "bg-accent text-ink" : "bg-danger-solid text-white"
               }`}
             >
               {view.ok ? (
@@ -411,7 +474,7 @@ export function GateScreen({
     >
       <section
         aria-label="Answer"
-        className={`flex min-w-0 flex-col overflow-hidden rounded-[32px] bg-white ${resting ? "split:rounded-b-none" : ""}`}
+        className={`flex min-w-0 flex-col overflow-hidden rounded-[32px] bg-card ${resting ? "split:rounded-b-none" : ""}`}
       >
         {renderPanel()}
       </section>
@@ -430,7 +493,17 @@ export function GateScreen({
       />
 
       {resting ? (
-        <section className="min-w-0 rounded-[32px] bg-white px-6 pt-5 pb-3 split:rounded-t-none split:px-9 split:pb-5">
+        <section className="min-w-0 rounded-[32px] bg-card px-6 pt-5 pb-3 split:rounded-t-none split:px-9 split:pb-5">
+          {saidLeft ? (
+            <Link
+              href="/guard/inside"
+              className="-mx-2 mb-4 flex min-h-14 items-center gap-3 rounded-[20px] bg-well px-4 py-2.5 text-base font-semibold transition-transform duration-100 active:scale-[0.99]"
+            >
+              <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{saidLeft}</span>
+              <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </Link>
+          ) : null}
           <LastChecks entries={lastChecks} />
         </section>
       ) : null}

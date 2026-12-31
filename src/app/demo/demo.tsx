@@ -52,7 +52,7 @@ export function Demo({ signInUrl }: { signInUrl: string }) {
   }
 
   return (
-    <main className="flex flex-1 flex-col bg-bg px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-navy sm:px-6">
+    <main className="always-light flex flex-1 flex-col bg-bg px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-navy sm:px-6">
       <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col gap-4">
         <header className="flex items-center justify-between gap-3">
           <Link href="/" className="rounded-full">

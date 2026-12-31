@@ -115,7 +115,7 @@ export function PushNotificationsToggle() {
           disabled={pending || !working}
           onChange={(e) => (e.target.checked ? enable() : disable())}
         />
-        <span className="absolute inset-0 rounded-full bg-navy/20 transition-colors peer-checked:bg-success peer-focus-visible:ring-2 peer-focus-visible:ring-navy peer-focus-visible:ring-offset-2" />
+        <span className="absolute inset-0 rounded-full bg-navy/20 transition-colors peer-checked:bg-success-solid peer-focus-visible:ring-2 peer-focus-visible:ring-navy peer-focus-visible:ring-offset-2 ring-offset-card" />
         <span className="absolute left-1 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] peer-checked:translate-x-6 motion-reduce:transition-none" />
       </span>
     </label>

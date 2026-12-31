@@ -8,7 +8,7 @@ export type Direction = "in" | "out";
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const keyClass =
-  "flex items-center justify-center rounded-3xl bg-white/10 text-3xl font-medium text-white transition-[transform,background-color] duration-100 active:scale-95 active:bg-accent active:text-navy disabled:pointer-events-none";
+  "flex items-center justify-center rounded-3xl bg-white/10 text-3xl font-medium text-white transition-[transform,background-color] duration-100 active:scale-95 active:bg-accent active:text-ink disabled:pointer-events-none";
 
 // The half of the gate screen the guard touches: which way the visitor is
 // going, the code, and the keys. It stays put while the answer changes
@@ -40,7 +40,7 @@ export function CodePad({
   return (
     <section
       aria-label="Enter a code"
-      className={`flex flex-col gap-[clamp(0.5rem,1.6vh,0.75rem)] rounded-[32px] bg-navy p-4 text-white split:p-[clamp(0.75rem,2.4vh,1.25rem)] ${className}`}
+      className={`flex flex-col gap-[clamp(0.5rem,1.6vh,0.75rem)] rounded-[32px] bg-panel p-4 text-white split:p-[clamp(0.75rem,2.4vh,1.25rem)] ${className}`}
     >
       <Segmented
         label="Which way are they going?"

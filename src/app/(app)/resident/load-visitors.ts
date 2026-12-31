@@ -5,6 +5,7 @@ import { harareNowTime, harareToday } from "@/lib/time";
 import {
   describeVisit,
   hasOpenVisit,
+  nextVisitDate,
   sortVisitors,
   visitorGroup,
   type Now,
@@ -14,11 +15,17 @@ import {
 } from "@/lib/visitors";
 
 export const PASS_COLUMNS =
-  "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, linked_pass_id, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, visits:entry_log!entry_log_pass_id_fkey(id, time_in, exit_code, exit_confirmed_at)";
+  "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, linked_pass_id, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, visits:entry_log!entry_log_pass_id_fkey(id, time_in, exit_code, exit_confirmed_at, expected_from)";
 
 type PassRecord = Omit<VisitorPass, "display" | "visit"> & {
   status: string;
-  visits: { id: string; time_in: string; exit_code: string | null; exit_confirmed_at: string | null }[];
+  visits: {
+    id: string;
+    time_in: string;
+    exit_code: string | null;
+    exit_confirmed_at: string | null;
+    expected_from: string | null;
+  }[];
 };
 
 export function toVisitorPass(record: unknown, now: Now): VisitorPass {
@@ -30,9 +37,13 @@ export function toVisitorPass(record: unknown, now: Now): VisitorPass {
         timeIn: latest.time_in,
         exitCode: latest.exit_code,
         exitConfirmedAt: latest.exit_confirmed_at,
+        expectedFrom: latest.expected_from,
       }
     : null;
-  return { ...pass, display: computeDisplayStatus({ ...pass, status }, now.today), visit };
+  const display = computeDisplayStatus({ ...pass, status }, now.today);
+  // Just after midnight the gate still takes a code that was due late last night.
+  const stillWorks = display === "expired" && nextVisitDate(pass, now) !== null;
+  return { ...pass, display: stillWorks ? "active" : display, visit };
 }
 
 // Everything a visitor row shows, worked out on the server so the list

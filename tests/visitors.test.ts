@@ -6,15 +6,18 @@ import {
   formatPassCode,
   hasOpenVisit,
   initials,
+  type InviteDraft,
   laterNow,
+  midSentence,
   nextVisitDate,
   relativeDay,
+  scheduleProblem,
   sortVisitors,
   upcomingVisit,
   visitorGroup,
-  type InviteDraft,
   type VisitorPass,
 } from "@/lib/visitors";
+import { evaluatePassValidity } from "@/lib/gate-check";
 import { buildPassMessage } from "@/lib/whatsapp";
 
 const NOW = { today: "2026-06-10", time: "10:00" }; // a Wednesday
@@ -48,11 +51,12 @@ const weekly = (overrides: Partial<VisitorPass> = {}) =>
     ...overrides,
   });
 // 08:00Z is 10 AM in Harare.
-const visit = (timeIn: string, exitConfirmedAt: string | null = null) => ({
+const visit = (timeIn: string, exitConfirmedAt: string | null = null, expectedFrom: string | null = null) => ({
   id: "v1",
   timeIn,
   exitCode: null,
   exitConfirmedAt,
+  expectedFrom,
 });
 
 describe("names, codes and days", () => {
@@ -77,6 +81,14 @@ describe("names, codes and days", () => {
     expect(relativeDay("2027-01-01", "2026-12-31")).toBe("Tomorrow");
   });
 
+  test("those words lose their capital inside a sentence, with or without a time", () => {
+    expect(["Yesterday", "Yesterday, 5:46 PM", "Sat 20 Jun, 5 PM"].map(midSentence)).toEqual([
+      "yesterday",
+      "yesterday, 5:46 PM",
+      "Sat 20 Jun, 5 PM",
+    ]);
+  });
+
   test("repeating days read naturally whatever order they're stored in", () => {
     expect(describeDays([4, 1])).toBe("Mon and Thu");
     expect(describeDays([5, 1, 3])).toBe("Mon, Wed and Fri");
@@ -86,11 +98,25 @@ describe("names, codes and days", () => {
 });
 
 describe("nextVisitDate", () => {
-  test("one visit counts until its last minute, then not at all", () => {
+  test("one visit counts until the gate stops accepting it, then not at all", () => {
     expect(nextVisitDate(pass(), NOW)).toBe("2026-06-10");
-    expect(nextVisitDate(pass(), { ...NOW, time: "16:00" })).toBe("2026-06-10");
-    expect(nextVisitDate(pass(), { ...NOW, time: "16:01" })).toBeNull();
+    expect(nextVisitDate(pass(), { ...NOW, time: "16:30" })).toBe("2026-06-10");
+    expect(nextVisitDate(pass(), { ...NOW, time: "16:31" })).toBeNull();
     expect(nextVisitDate(pass({ valid_from: "2026-06-20" }), NOW)).toBe("2026-06-20");
+  });
+
+  test("one visit due just before midnight still counts just after it", () => {
+    const late = pass({ arrival_time_start: "23:00:00", arrival_time_end: "23:50:00" });
+    const after = (time: string) => ({ today: "2026-06-11", time });
+    expect(nextVisitDate(late, after("00:20"))).toBe("2026-06-10");
+    expect(nextVisitDate(late, after("00:21"))).toBeNull();
+    expect(describeVisit(late, after("00:10"))).toBe("Yesterday, 11 PM to 11:50 PM");
+    expect(nextVisitDate(pass(), after("00:10"))).toBeNull();
+    // The list and the gate have to agree.
+    for (const time of ["00:20", "00:21"]) {
+      const gate = evaluatePassValidity({ ...late, status: "active" }, false, { ...after(time), isoDow: 4 });
+      expect(gate.ok).toBe(nextVisitDate(late, after(time)) !== null);
+    }
   });
 
   test("a repeat pass gives the next chosen day", () => {
@@ -111,6 +137,12 @@ describe("visitorGroup", () => {
     const p = pass({ display: "used", visit: visit("2026-06-10T07:20:00Z") });
     expect(visitorGroup(p, NOW)).toBe("inside");
     expect(describeVisit(p, NOW)).toBe("Arrived 9:20 AM");
+  });
+
+  test("someone expected stays inside until they're signed out, however long that is", () => {
+    const p = pass({ display: "used", visit: visit("2026-06-07T07:20:00Z", null, "2026-06-07T07:00:00Z") });
+    expect(visitorGroup(p, NOW)).toBe("inside");
+    expect(describeVisit(p, NOW)).toBe("Arrived Sun 7 Jun, 9:20 AM");
   });
 
   test("an old arrival with no exit logged isn't still inside, but can still get an exit code", () => {
@@ -188,6 +220,16 @@ describe("describeInvite", () => {
     expect(describeInvite({ ...draft, repeat: true, days: [1, 2, 3, 4, 5] }, NOW).text).toContain("on weekdays");
   });
 
+  test("an invitation can't start in the past, but a repeat pass that has begun can be changed", () => {
+    expect(describeInvite({ ...draft, date: "2026-06-09" }, NOW).ok).toBe(false);
+    const begun = { ...draft, repeat: true, days: [1], from: "2026-06-01" };
+    expect(describeInvite(begun, NOW).ok).toBe(false);
+    expect(scheduleProblem(begun, NOW)).toBeNull();
+    expect(scheduleProblem({ ...draft, start: "nonsense" }, NOW)).not.toBeNull();
+    expect(scheduleProblem({ ...draft, date: "2026-99-99" }, NOW)).not.toBeNull();
+    expect(scheduleProblem({ ...draft, date: "2027-02-30" }, NOW)).not.toBeNull();
+  });
+
   test("catches a pass that could never open the gate", () => {
     expect(describeInvite(draft, { ...NOW, time: "17:00" }).ok).toBe(false);
     expect(describeInvite({ ...draft, end: "14:00" }, NOW).ok).toBe(false);
@@ -201,6 +243,7 @@ test("the WhatsApp message calls an exit code an exit code", () => {
   expect(exit).toContain("here is your exit code");
   expect(exit).toContain("when you leave");
   expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).toContain("visitor access code");
+  expect(buildPassMessage(pass(), "Test Estate", "1 Acacia Close", "Rutendo")).not.toMatch(/leav/);
 });
 
 describe("laterNow", () => {

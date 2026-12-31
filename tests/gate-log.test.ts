@@ -9,6 +9,10 @@ function row(overrides: Partial<GateLogRow> = {}): GateLogRow {
     reason: null,
     time_in: "2026-06-10T09:20:00Z",
     exit_confirmed_at: null,
+    exit_only: false,
+    exit_how: null,
+    expected_from: null,
+    expected_until: null,
     visitor_name: null,
     visitor_phone: null,
     vehicle_plate: null,
@@ -43,9 +47,15 @@ describe("describeGateLogRow", () => {
     );
   });
 
+  test("someone the resident said had already left", () => {
+    expect(describeGateLogRow(row({ exit_confirmed_at: "2026-06-10T12:00:00Z", exit_how: "resident" })).outcome).toBe(
+      "In at 11:20 AM, left at 2 PM, says the resident",
+    );
+  });
+
   test("a standing exit pass is a departure, not an arrival", () => {
     const pass = { ...row().pass!, pass_kind: "exit" as const };
-    expect(describeGateLogRow(row({ pass, exit_confirmed_at: "2026-06-10T09:20:00Z" })).outcome).toBe("Left at 11:20 AM");
+    expect(describeGateLogRow(row({ pass, exit_only: true, exit_confirmed_at: "2026-06-10T09:20:00Z" })).outcome).toBe("Left at 11:20 AM");
   });
 
   test("an unknown code that was turned away", () => {
@@ -78,6 +88,10 @@ describe("describeVisitRow", () => {
     reason: null,
     time_in: "2026-12-26T09:20:00Z",
     exit_confirmed_at: null,
+    exit_only: false,
+    exit_how: null,
+    expected_from: null,
+    expected_until: null,
     visitor_name: null,
     visitor_phone: null,
     vehicle_plate: null,
@@ -119,9 +133,41 @@ describe("describeVisitRow", () => {
     });
   });
 
-  test("a visit agreed by phone can't be tracked out", () => {
+  test("a visit agreed by phone is inside until signed out, then only for a day", () => {
     const row = visit({ pass: null, visitor_name: "Courier", house: { label: "4 Flamboyant Rd" } });
-    expect(describeVisitRow(row, today)).toMatchObject({ code: null, status: "Let in", detail: "Agreed by phone" });
+    expect(describeVisitRow(row, today)).toMatchObject({ code: null, status: "Inside", detail: "Agreed by phone" });
+    const old = { ...row, time_in: "2026-12-20T15:00:00Z" };
+    expect(describeVisitRow(old, today)).toMatchObject({ status: "Let in", detail: "Agreed by phone" });
+  });
+
+  // Expected between 10 and 11 AM; arrived at 11:20 AM.
+  const planned = (over: Partial<VisitRow> = {}) =>
+    visit({ expected_from: "2026-12-26T08:00:00Z", expected_until: "2026-12-26T09:00:00Z", ...over });
+
+  test("someone expected is inside for as long as they stay", () => {
+    for (const day of ["2026-12-26", "2026-12-29"]) {
+      expect(describeVisitRow(planned(), day)).toMatchObject({
+        tone: "inside",
+        status: "Inside",
+        detail: null,
+        expected: "10 AM to 11 AM",
+        punctuality: "20 min late",
+      });
+    }
+  });
+
+  test("says how someone left when no exit code was checked", () => {
+    const left = (exit_how: VisitRow["exit_how"]) =>
+      describeVisitRow(planned({ exit_confirmed_at: "2026-12-26T11:00:00Z", exit_how }), today);
+    expect(left("code")).toMatchObject({ status: "Left 1 PM", detail: null });
+    expect(left("guard").detail).toBe("Signed out without a code");
+    expect(left("resident").detail).toBe("The resident said they'd left");
+  });
+
+  test("the visit's own record of who and where wins over the pass", () => {
+    const moved = visit({ visitor_name: "Peter John", house: { label: "9 Old House" } });
+    expect(describeVisitRow(moved, today).house).toBe("9 Old House");
+    expect(matchesSearch(moved, "old house")).toBe(true);
   });
 
   test("someone turned away, and why", () => {

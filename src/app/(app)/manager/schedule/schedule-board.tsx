@@ -41,7 +41,7 @@ export function ScheduleBoard({
             <li
               key={date}
               aria-label={formatHarareDate(date)}
-              className="grid grid-cols-2 gap-2 rounded-[26px] bg-white p-3 @4xl:row-span-3 @4xl:grid-cols-1 @4xl:grid-rows-subgrid @4xl:p-2"
+              className="grid grid-cols-2 gap-2 rounded-[26px] bg-card p-3 @4xl:row-span-3 @4xl:grid-cols-1 @4xl:grid-rows-subgrid @4xl:p-2"
             >
               <div className="col-span-2 flex items-center gap-2 px-1 pt-1 @4xl:col-span-1">
                 <span className={`text-[15px] font-semibold ${date < today ? "text-navy/65" : ""}`}>
@@ -49,7 +49,7 @@ export function ScheduleBoard({
                 </span>
                 <span
                   className={`flex h-8 min-w-8 items-center justify-center rounded-full px-1 text-[15px] font-semibold tabular-nums ${
-                    isToday ? "bg-navy text-white" : "text-navy/65"
+                    isToday ? "bg-chosen text-chosen-ink" : "text-navy/65"
                   }`}
                 >
                   {Number(date.slice(8))}
@@ -75,7 +75,7 @@ export function ScheduleBoard({
                           type="button"
                           onClick={() => openPanel(date, shift, entry)}
                           className={`min-h-11 rounded-[14px] px-2.5 py-2 text-left text-[15px] leading-tight transition-transform duration-100 active:scale-[0.97] ${
-                            cancelled ? "text-navy/65 ring-1 ring-navy/15 ring-inset" : "bg-navy font-semibold text-white"
+                            cancelled ? "text-navy/65 ring-1 ring-navy/15 ring-inset" : "bg-solid font-semibold text-white"
                           }`}
                         >
                           <span className={cancelled ? "line-through" : ""}>{entry.guard_name}</span>

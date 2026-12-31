@@ -97,7 +97,7 @@ export default async function ShiftLogPage() {
   const allowedCount = entries.filter((e) => e.allowed).length;
 
   return (
-    <section className="flex flex-1 flex-col rounded-[32px] bg-white p-6 split:px-9 split:py-8">
+    <section className="flex flex-1 flex-col rounded-[32px] bg-card p-6 split:px-9 split:py-8">
       <RealtimeRefresh table="entry_log" filter={`guard_id=eq.${profile.id}`} />
 
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">

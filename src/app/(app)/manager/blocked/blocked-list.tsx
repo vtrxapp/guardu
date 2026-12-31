@@ -106,7 +106,7 @@ export function BlockedList({ entries }: { entries: BlockedEntry[] }) {
         </Button>
       </PageHeader>
 
-      <section className="rounded-[26px] bg-white px-2 pt-2 pb-2">
+      <section className="rounded-[26px] bg-card px-2 pt-2 pb-2">
         {entries.length === 0 ? (
           <EmptyNote title="Nobody is blocked">Block a name or a number plate and the gate turns them away from the very next check.</EmptyNote>
         ) : (

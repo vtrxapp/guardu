@@ -38,7 +38,7 @@ export default async function GuardSchedulePage() {
   const upcoming = error ? [] : ((data ?? []) as ScheduleRow[]);
 
   return (
-    <section className="flex flex-1 flex-col rounded-[32px] bg-white p-6 split:px-9 split:py-8">
+    <section className="flex flex-1 flex-col rounded-[32px] bg-card p-6 split:px-9 split:py-8">
       <h1 className="text-[28px] font-semibold leading-[1.05] tracking-[-0.035em] split:text-[40px]">My schedule</h1>
       <p className="mt-2 text-base text-navy/65">Your shifts from today onwards</p>
 
@@ -61,7 +61,7 @@ export default async function GuardSchedulePage() {
               <li key={row.id} className="flex items-center gap-4 py-4">
                 <span
                   className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
-                    row.shift === "day" ? "bg-bg text-navy" : "bg-navy text-white"
+                    row.shift === "day" ? "bg-well text-navy" : "bg-solid text-white"
                   } ${cancelled ? "opacity-40" : ""}`}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -78,7 +78,7 @@ export default async function GuardSchedulePage() {
                 </div>
                 <span
                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ${
-                    cancelled ? "bg-danger/10 text-danger" : row.duty_date === today ? "bg-accent text-navy" : "bg-bg text-navy"
+                    cancelled ? "bg-danger/10 text-danger" : row.duty_date === today ? "bg-accent text-ink" : "bg-well text-navy"
                   }`}
                 >
                   {cancelled ? <ShieldAlert className="h-4 w-4" aria-hidden="true" /> : null}

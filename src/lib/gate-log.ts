@@ -3,10 +3,11 @@
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { isInside } from "@/lib/overview";
 import { formatHarareClockTime, harareIso } from "@/lib/time";
+import { arrivedWhen, describePunctuality } from "@/lib/visit-times";
 import { formatPassCode, relativeDay } from "@/lib/visitors";
 
 export const GATE_LOG_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_how, expected_from, expected_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
 
 export type GateLogRow = {
   id: string;
@@ -14,6 +15,12 @@ export type GateLogRow = {
   reason: string | null;
   time_in: string;
   exit_confirmed_at: string | null;
+  /** Records only someone leaving, with no arrival to match. */
+  exit_only: boolean;
+  /** Exit code checked, signed out by a guard without one, or the resident said so. */
+  exit_how: "code" | "guard" | "resident" | null;
+  expected_from: string | null;
+  expected_until: string | null;
   visitor_name: string | null;
   visitor_phone: string | null;
   vehicle_plate: string | null;
@@ -50,22 +57,27 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
   let outcome: string;
   if (!allowed) {
     outcome = `Turned away, ${time}`;
-  } else if (row.pass?.pass_kind === "exit") {
+  } else if (row.exit_only) {
     // A standing exit pass with no arrival to match it to: the row records
     // the person leaving, so its time_in was never an arrival.
     outcome = `Left at ${time}`;
   } else if (row.exit_confirmed_at) {
     outcome = `In at ${time}, left at ${formatHarareClockTime(row.exit_confirmed_at)}`;
+    if (row.exit_how === "resident") outcome += ", says the resident";
   } else {
     outcome = `In at ${time}`;
   }
+  const note = allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null;
+  if (note && !row.exit_confirmed_at) outcome += `, ${note}`;
 
+  // The visit's own copy comes first: it says who came and where to on the
+  // day, whatever has happened to the pass or the household since.
   return {
     id: row.id,
-    name: row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code",
-    house: row.pass?.house?.label ?? row.house?.label ?? "No house",
-    phone: row.pass?.visitor_phone ?? row.visitor_phone,
-    plate: row.pass?.vehicle_plate ?? row.vehicle_plate,
+    name: row.visitor_name ?? row.pass?.visitor_name ?? "Unknown code",
+    house: row.house?.label ?? row.pass?.house?.label ?? "No house",
+    phone: row.visitor_phone ?? row.pass?.visitor_phone ?? null,
+    plate: row.vehicle_plate ?? row.pass?.vehicle_plate ?? null,
     allowed,
     manual,
     outcome,
@@ -76,7 +88,7 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
 // The same log as the manager reads it: across days, with the code and the
 // guard, and with where each visitor is now.
 export const VISIT_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_how, expected_from, expected_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
 
 export type VisitRow = Omit<GateLogRow, "pass"> & {
   pass: (NonNullable<GateLogRow["pass"]> & { code: string }) | null;
@@ -96,6 +108,10 @@ export type VisitView = {
   guard: string;
   /** e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
   time: string;
+  /** When they were expected to arrive, e.g. "10 AM to 2 PM". */
+  expected: string | null;
+  /** e.g. "20 min early". */
+  punctuality: string | null;
   tone: VisitTone;
   status: string;
   /** Anything worth knowing beyond the status itself. */
@@ -107,6 +123,13 @@ function dayAndTime(timestamp: string, today: string): string {
   const time = formatHarareClockTime(timestamp);
   return day === today ? time : `${relativeDay(day, today)}, ${time}`;
 }
+
+function expectedTimes(row: Pick<GateLogRow, "expected_from" | "expected_until">): string | null {
+  if (!row.expected_from || !row.expected_until) return null;
+  return `${formatHarareClockTime(row.expected_from)} to ${formatHarareClockTime(row.expected_until)}`;
+}
+
+const HOW_THEY_LEFT = { code: null, guard: "Signed out without a code", resident: "The resident said they'd left" };
 
 export function describeVisitRow(row: VisitRow, today: string): VisitView {
   const entry = describeGateLogRow(row);
@@ -120,10 +143,11 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
   } else if (row.exit_confirmed_at) {
     const sameDay = harareIso(row.exit_confirmed_at).slice(0, 10) === harareIso(row.time_in).slice(0, 10);
     status = `Left ${sameDay ? formatHarareClockTime(row.exit_confirmed_at) : dayAndTime(row.exit_confirmed_at, today)}`;
-    if (row.pass?.pass_kind === "exit") detail = "No arrival logged";
+    detail = row.exit_only ? "No arrival logged" : row.exit_how && HOW_THEY_LEFT[row.exit_how];
   } else if (isInside(row, today)) {
     tone = "inside";
     status = "Inside";
+    detail = entry.manual ? "Agreed by phone" : null;
   } else {
     status = "Let in";
     detail = entry.manual ? "Agreed by phone" : row.pass ? "No exit logged" : null;
@@ -138,6 +162,8 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
     code: row.pass ? formatPassCode(row.pass.code) : null,
     guard: row.guard?.full_name ?? "Unknown guard",
     time: dayAndTime(row.time_in, today),
+    expected: entry.allowed ? expectedTimes(row) : null,
+    punctuality: entry.allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null,
     tone,
     status,
     detail,
@@ -150,8 +176,8 @@ export function matchesSearch(row: VisitRow, search: string): boolean {
   if (!needle) return true;
   const squash = (text: string) => text.replace(/\s+/g, "");
   // Codes and plates get typed with or without the gap ("482 913").
-  const spaced = [row.pass?.visitor_name ?? row.visitor_name, row.pass?.house?.label ?? row.house?.label, row.guard?.full_name];
-  const packed = [row.pass?.code, row.pass?.vehicle_plate ?? row.vehicle_plate];
+  const spaced = [row.visitor_name ?? row.pass?.visitor_name, row.house?.label ?? row.pass?.house?.label, row.guard?.full_name];
+  const packed = [row.pass?.code, row.vehicle_plate ?? row.pass?.vehicle_plate];
   return (
     spaced.some((text) => text?.toLowerCase().includes(needle)) ||
     packed.some((text) => text && squash(text).toLowerCase().includes(squash(needle)))

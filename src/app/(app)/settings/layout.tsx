@@ -27,7 +27,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
           <Link
             href={`/${profile.role}`}
             aria-label="Back"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-100 active:scale-95"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card transition-transform duration-100 active:scale-95"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
           </Link>

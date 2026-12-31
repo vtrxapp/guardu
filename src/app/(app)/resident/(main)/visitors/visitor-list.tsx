@@ -66,7 +66,7 @@ export function VisitorList({ rows }: { rows: VisitorRow[] }) {
       <header className="sticky top-0 z-20 bg-bg/95 pt-5 pb-3 backdrop-blur-sm">
         <div className="mx-auto w-full max-w-4xl px-5">
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Visitors</h1>
-          <label className="mt-3 flex h-14 items-center gap-3 rounded-[20px] bg-white px-4 focus-within:ring-2 focus-within:ring-navy">
+          <label className="mt-3 flex h-14 items-center gap-3 rounded-[20px] bg-card px-4 focus-within:ring-2 focus-within:ring-navy">
             <Search className="h-5 w-5 shrink-0 text-navy/65" aria-hidden="true" />
             <span className="sr-only">Search your visitors</span>
             <input
@@ -85,7 +85,7 @@ export function VisitorList({ rows }: { rows: VisitorRow[] }) {
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
                 className={`h-11 shrink-0 rounded-full px-4 text-[15px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${
-                  filter === f.value ? "bg-navy text-white" : "bg-white"
+                  filter === f.value ? "bg-chosen text-chosen-ink" : "bg-card"
                 }`}
               >
                 {f.label}

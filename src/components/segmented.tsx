@@ -1,8 +1,8 @@
 "use client";
 
 const TONES = {
-  light: { track: "bg-white", thumb: "bg-navy", on: "text-white", off: "text-navy/65" },
-  dark: { track: "bg-white/10", thumb: "bg-white", on: "text-navy", off: "text-white/75" },
+  light: { track: "bg-card", thumb: "bg-chosen", on: "text-chosen-ink", off: "text-navy/65" },
+  dark: { track: "bg-white/10", thumb: "bg-white", on: "text-ink", off: "text-white/75" },
 };
 
 // A short row of either/or choices with one thumb that slides between them,
