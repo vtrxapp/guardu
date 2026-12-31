@@ -9,7 +9,9 @@ export type GateEvent = {
   result: "allowed" | "denied";
   reason: string | null;
   exit_confirmed_at: string | null;
-  pass: { pass_kind: "entry" | "exit" } | null;
+  /** A row that only records someone leaving. */
+  exit_only: boolean;
+  expected_out_at: string | null;
 };
 
 export type Period = "today" | "week" | "month";
@@ -39,20 +41,19 @@ export const MONTH_DAYS = 28;
 
 // Someone came in. A standing exit pass with no arrival to match is logged
 // as "allowed" too, but that row records a person leaving.
-export function isArrival(event: Pick<GateEvent, "result" | "pass">): boolean {
-  return event.result === "allowed" && event.pass?.pass_kind !== "exit";
+export function isArrival(event: Pick<GateEvent, "result" | "exit_only">): boolean {
+  return event.result === "allowed" && !event.exit_only;
 }
 
-// Came in with a pass today or yesterday and hasn't been logged out. The
-// same rule as the resident's own "Inside" list: exits aren't always
-// logged, so an older arrival says nothing about who is here now. Visits
-// agreed by phone have no exit code, so they can't be tracked at all.
+// Came in and hasn't been signed out. The same rule as the resident's own
+// "Inside" list: with a leaving time, someone is inside until a guard signs
+// them out, however overdue. Without one (older visits, and those agreed by
+// phone) exits often went unlogged, so only today's and yesterday's count.
 export function isInside(event: Omit<GateEvent, "reason">, today: string): boolean {
   return (
-    event.result === "allowed" &&
-    event.pass?.pass_kind === "entry" &&
+    isArrival(event) &&
     event.exit_confirmed_at === null &&
-    harareIso(event.time_in).slice(0, 10) >= addDays(today, -1)
+    (event.expected_out_at !== null || harareIso(event.time_in).slice(0, 10) >= addDays(today, -1))
   );
 }
 

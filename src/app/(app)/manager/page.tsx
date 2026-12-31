@@ -3,14 +3,18 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { SearchBox } from "@/components/search-box";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { requireProfile } from "@/lib/auth";
 import { DUTY_SHIFTS, type DutyShiftKey } from "@/lib/duty-schedule";
 import { fetchAll } from "@/lib/fetch-all";
 import { describeVisitRow, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
-import { countUnassignedShifts, isInside, MONTH_DAYS, nextShift, summarisePeriods, type GateEvent } from "@/lib/overview";
+import { countUnassignedShifts, MONTH_DAYS, nextShift, summarisePeriods, type GateEvent } from "@/lib/overview";
+import { loadInside } from "@/lib/log-query";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatTime12h, harareDayRangeUtc, harareNowTime, harareToday } from "@/lib/time";
-import { logHref } from "./log/filter";
+import { minutesOverdue } from "@/lib/visit-times";
+import { logHref } from "@/lib/log-filter";
+import { Overdue } from "./overdue";
 import { OnDuty, type OnDutyShift } from "./on-duty";
 import { Overview } from "./overview";
 import { EmptyNote } from "./page-header";
@@ -31,11 +35,12 @@ export default async function ManagerHome() {
   const now = { today: harareToday(), time: harareNowTime() };
   const comingDays = Array.from({ length: 7 }, (_, i) => addDays(now.today, i));
 
-  const [events, latest, openShifts, duty] = await Promise.all([
+  const [inside, events, latest, openShifts, duty] = await Promise.all([
+    loadInside(profile.estate_id),
     fetchAll<GateEvent & { id: string }>((from, to) =>
       supabase
         .from("entry_log")
-        .select("id, time_in, result, reason, exit_confirmed_at, pass:visitor_passes(pass_kind)", { count: "exact" })
+        .select("id, time_in, result, reason, exit_confirmed_at, exit_only, expected_out_at", { count: "exact" })
         .eq("estate_id", profile.estate_id)
         .gte("time_in", harareDayRangeUtc(addDays(now.today, -(MONTH_DAYS - 1))).start)
         .lt("time_in", harareDayRangeUtc(now.today).end)
@@ -71,7 +76,10 @@ export default async function ManagerHome() {
   const failed = latest.error ?? openShifts.error ?? duty.error;
   if (failed) throw new Error(`Could not load the overview: ${failed.message}`);
 
-  const visits = (latest.data ?? []).map((row) => describeVisitRow(row, now.today));
+  const visits = (latest.data ?? []).map((row) => describeVisitRow(row, now));
+  const overdue = inside
+    .filter((row) => minutesOverdue(row, now) > 0)
+    .map((row) => ({ ...describeVisitRow(row, now), resident: row.pass?.resident ?? row.approver }));
   const roster = duty.data ?? [];
   const next = nextShift(now);
   const shift = DUTY_SHIFTS[next.shift];
@@ -80,14 +88,15 @@ export default async function ManagerHome() {
   return (
     <>
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
+      <TimedRefresh />
 
       <Overview
         date={new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(
           new Date(`${now.today}T00:00:00Z`),
         )}
         periods={summarisePeriods(events, now)}
-        inside={events.filter((event) => isInside(event, now.today)).length}
-        insideSince={addDays(now.today, -1)}
+        inside={inside.length}
+        overdue={overdue.length}
         unassigned={countUnassignedShifts(comingDays, roster, now)}
       >
         <OnDuty
@@ -102,6 +111,8 @@ export default async function ManagerHome() {
           }}
         />
       </Overview>
+
+      {overdue.length > 0 ? <Overdue visits={overdue} /> : null}
 
       <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
         <div className="flex flex-wrap items-center gap-3 px-4 pb-3">

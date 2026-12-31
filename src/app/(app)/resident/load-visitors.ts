@@ -2,9 +2,11 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { computeDisplayStatus } from "@/lib/pass-status";
 import { harareNowTime, harareToday } from "@/lib/time";
+import { dueOut } from "@/lib/visit-times";
 import {
   describeVisit,
   hasOpenVisit,
+  overdueBy,
   sortVisitors,
   visitorGroup,
   type Now,
@@ -14,11 +16,18 @@ import {
 } from "@/lib/visitors";
 
 export const PASS_COLUMNS =
-  "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, linked_pass_id, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, visits:entry_log!entry_log_pass_id_fkey(id, time_in, exit_code, exit_confirmed_at)";
+  "id, code, visitor_name, visitor_phone, vehicle_plate, pass_type, pass_kind, status, linked_pass_id, valid_from, valid_until, arrival_time_start, arrival_time_end, recurring_days, visits:entry_log!entry_log_pass_id_fkey(id, time_in, exit_code, exit_confirmed_at, expected_out_at, extended_until)";
 
 type PassRecord = Omit<VisitorPass, "display" | "visit"> & {
   status: string;
-  visits: { id: string; time_in: string; exit_code: string | null; exit_confirmed_at: string | null }[];
+  visits: {
+    id: string;
+    time_in: string;
+    exit_code: string | null;
+    exit_confirmed_at: string | null;
+    expected_out_at: string | null;
+    extended_until: string | null;
+  }[];
 };
 
 export function toVisitorPass(record: unknown, now: Now): VisitorPass {
@@ -30,6 +39,7 @@ export function toVisitorPass(record: unknown, now: Now): VisitorPass {
         timeIn: latest.time_in,
         exitCode: latest.exit_code,
         exitConfirmedAt: latest.exit_confirmed_at,
+        dueOutAt: dueOut(latest),
       }
     : null;
   return { ...pass, display: computeDisplayStatus({ ...pass, status }, now.today), visit };
@@ -46,6 +56,8 @@ export type VisitorRow = {
   group: VisitorGroup;
   display: VisitorPass["display"];
   when: string;
+  /** How long they've stayed past their leaving time, e.g. "40 min". */
+  overdue: string | null;
   exitCode: string | null;
   canGetExitCode: boolean;
 };
@@ -85,6 +97,7 @@ export const loadVisitors = cache(async function loadVisitors(residentId: string
     group,
     display: pass.display,
     when: describeVisit(pass, now),
+    overdue: overdueBy(pass, now),
     exitCode: pass.visit?.exitCode ?? null,
     canGetExitCode: hasOpenVisit(pass),
   });

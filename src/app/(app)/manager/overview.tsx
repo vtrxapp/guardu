@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Segmented } from "@/components/segmented";
 import type { Period, PeriodSummary } from "@/lib/overview";
 import { ArrivalsChart } from "./arrivals-chart";
-import { logHref, type LogFilter } from "./log/filter";
+import { logHref, type LogFilter } from "@/lib/log-filter";
 import { PageHeader } from "./page-header";
 
 const PERIODS: { value: Period; label: string; so: string; chart: string }[] = [
@@ -51,14 +51,14 @@ export function Overview({
   date,
   periods,
   inside,
-  insideSince,
+  overdue,
   unassigned,
   children,
 }: {
   date: string;
   periods: Record<Period, PeriodSummary>;
   inside: number;
-  insideSince: string;
+  overdue: number;
   unassigned: number;
   /** Who's on duty, beside the chart. */
   children: ReactNode;
@@ -80,8 +80,8 @@ export function Overview({
         <Stat
           label="Inside now"
           value={inside}
-          note="with a code, not logged out"
-          href={logHref({ from: insideSince, status: "inside" })}
+          note={overdue > 0 ? `${overdue} past their leaving time` : "nobody overdue"}
+          href={logHref({ status: "inside" })}
           className="bg-navy text-white"
         />
         <Stat label="Arrivals" value={now.arrivals} note={words.so} href={log("in")} className="bg-accent" />

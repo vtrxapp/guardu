@@ -4,40 +4,54 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { withToast } from "@/lib/toast-redirect";
-import { harareToday } from "@/lib/time";
+import { harareNowTime, harareToday } from "@/lib/time";
+import { dueOut } from "@/lib/visit-times";
+import { LONGEST_VISIT_DAYS, scheduleProblem } from "@/lib/visitors";
 import { generatePassCode } from "@/lib/pass-code";
 
-export async function updateArrivalWindow(
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
+// Moves a pass nobody has used yet to other days or times. A repeat pass
+// keeps its days of the week; its last day can move, which is how it's
+// extended.
+export async function reschedulePass(
   passId: string,
-  input: { arrivalStart: string; arrivalEnd: string },
-): Promise<{ ok: boolean; message?: string }> {
+  input: { date: string; leaveDate: string; start: string; end: string },
+): Promise<ActionResult> {
   const { profile } = await requireProfile();
   if (profile.role !== "resident") {
     redirect("/");
   }
 
-  if (!input.arrivalStart || !input.arrivalEnd) {
-    return { ok: false, message: "Enter an arrival window." };
-  }
-  if (input.arrivalStart >= input.arrivalEnd) {
-    return { ok: false, message: "The arrival window must end after it starts." };
-  }
-
   const supabase = await createClient();
   const { data: pass } = await supabase
     .from("visitor_passes")
-    .select("id, status, valid_until")
+    .select("id, status, pass_type, pass_kind, valid_from, recurring_days")
     .eq("id", passId)
     .eq("resident_id", profile.id)
-    .single();
+    .maybeSingle();
 
-  if (!pass || pass.status !== "active" || pass.valid_until < harareToday()) {
-    return { ok: false, message: "This pass can no longer be edited." };
+  if (!pass || pass.status !== "active") {
+    return { ok: false, message: "This pass can no longer be changed." };
+  }
+
+  const repeat = pass.pass_type === "recurring";
+  const from = repeat ? pass.valid_from : input.date;
+  const until = !repeat && pass.pass_kind === "exit" ? input.date : input.leaveDate;
+  const now = { today: harareToday(), time: harareNowTime() };
+  const problem = scheduleProblem(
+    { repeat, date: from, leaveDate: until, from, until, days: pass.recurring_days ?? [], start: input.start, end: input.end },
+    now,
+  );
+  if (problem) return { ok: false, message: problem };
+  // Leaving a day as it was is fine, even once it has begun.
+  if (!repeat && from < now.today && from !== pass.valid_from) {
+    return { ok: false, message: "That day has already passed." };
   }
 
   const { data: updatedRows, error } = await supabase
     .from("visitor_passes")
-    .update({ arrival_time_start: input.arrivalStart, arrival_time_end: input.arrivalEnd })
+    .update({ valid_from: from, valid_until: until, arrival_time_start: input.start, arrival_time_end: input.end })
     .eq("id", passId)
     .eq("resident_id", profile.id)
     .eq("status", "active")
@@ -53,6 +67,55 @@ export async function updateArrivalWindow(
   }
 
   return { ok: true };
+}
+
+export type ExtendResult = { ok: true; until: string } | { ok: false; message: string };
+
+// Lets a visitor who is inside stay longer. Only this visit changes: a repeat
+// pass is back to its usual times the next time they come.
+export async function extendVisit(
+  entryLogId: string,
+  input: { minutes: number } | { date: string; time: string },
+): Promise<ExtendResult> {
+  const { profile } = await requireProfile();
+  if (profile.role !== "resident") {
+    redirect("/");
+  }
+
+  const supabase = await createClient();
+  const { data: visit } = await supabase
+    .from("entry_log")
+    .select("id, result, exit_confirmed_at, expected_out_at, extended_until")
+    .eq("id", entryLogId)
+    .maybeSingle();
+  if (!visit || visit.result !== "allowed" || visit.exit_confirmed_at) {
+    return { ok: false, message: "They have already left." };
+  }
+
+  let until: number;
+  if ("minutes" in input) {
+    // From when they were due to leave, or from now if that has passed.
+    until = Math.max(Date.parse(dueOut(visit) ?? ""), Date.now()) + input.minutes * 60_000;
+  } else {
+    until = Date.parse(`${input.date}T${input.time}:00+02:00`);
+  }
+  if (!Number.isFinite(until)) return { ok: false, message: "Choose a day and a time." };
+  if (until <= Date.now()) return { ok: false, message: "Choose a time that hasn't passed yet." };
+  if (until > Date.now() + LONGEST_VISIT_DAYS * 24 * 60 * 60_000) {
+    return { ok: false, message: `A visit can be extended by up to ${LONGEST_VISIT_DAYS} days.` };
+  }
+
+  const untilIso = new Date(until).toISOString();
+  const { data: updated, error } = await supabase
+    .from("entry_log")
+    .update({ extended_until: untilIso })
+    .eq("id", entryLogId)
+    .is("exit_confirmed_at", null)
+    .select("id");
+  if (error || !updated || updated.length === 0) {
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+  return { ok: true, until: untilIso };
 }
 
 export async function cancelPass(passId: string) {

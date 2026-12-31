@@ -53,7 +53,9 @@ function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 function NavLink({ href, label, icon }: Item) {
-  const active = usePathname() === href;
+  const pathname = usePathname();
+  // The visitor log's own tabs count as the log.
+  const active = pathname === href || (href !== "/manager" && pathname.startsWith(`${href}/`));
   return (
     <Link
       href={href}

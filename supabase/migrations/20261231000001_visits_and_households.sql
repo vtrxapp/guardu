@@ -104,10 +104,12 @@ alter table public.visitor_passes
 
 alter table public.entry_log
   -- When this particular visit was due to start and end. Kept on the visit,
-  -- not only on the pass, so extending one visit leaves the next ones alone
-  -- and rescheduling a repeat pass doesn't rewrite the visits already made.
+  -- not only on the pass, so rescheduling a repeat pass doesn't rewrite the
+  -- visits already made.
   add column expected_in_at timestamptz,
   add column expected_out_at timestamptz,
+  -- The resident let them stay on until then. The plan above stays as it was.
+  add column extended_until timestamptz,
   -- Someone leaving on a standing exit pass who was never logged coming in.
   add column exit_only boolean not null default false,
   -- The guard signed them out by hand, without checking an exit code.
@@ -166,6 +168,7 @@ begin
   new.exit_without_code := false;
   new.expected_in_at := null;
   new.expected_out_at := null;
+  new.extended_until := null;
 
   if new.pass_id is null then
     return new;
@@ -212,9 +215,9 @@ begin
   end if;
 
   -- Every column not named here is history and stays as it was written.
-  if (to_jsonb(new) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'expected_out_at'])
+  if (to_jsonb(new) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'extended_until'])
     is distinct from
-     (to_jsonb(old) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'expected_out_at'])
+     (to_jsonb(old) - array['exit_code', 'exit_code_generated_at', 'exit_confirmed_at', 'exit_confirmed_by', 'exit_without_code', 'extended_until'])
   then
     raise exception 'entry_log is append-only: only exit-tracking columns may be updated';
   end if;
@@ -233,15 +236,15 @@ begin
     then
       raise exception 'an exit code has already been generated for this visit';
     end if;
-    if new.expected_out_at is distinct from old.expected_out_at
-      and (new.expected_out_at is null
-        or new.expected_out_at <= now()
-        or new.expected_out_at > now() + interval '31 days')
+    if new.extended_until is distinct from old.extended_until
+      and (new.extended_until is null
+        or new.extended_until <= now()
+        or new.extended_until > now() + interval '31 days')
     then
       raise exception 'a visit can only be extended to a later time within the next month';
     end if;
   elsif private.current_role() in ('guard', 'manager') then
-    if new.expected_out_at is distinct from old.expected_out_at then
+    if new.extended_until is distinct from old.extended_until then
       raise exception 'only the resident can change when a visit is due to end';
     end if;
 

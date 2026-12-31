@@ -6,13 +6,20 @@ export const LOG_STATUSES = [
   { value: "", label: "Everyone" },
   { value: "in", label: "Let in" },
   { value: "inside", label: "Inside now" },
+  { value: "overdue", label: "Overdue" },
   { value: "left", label: "Left" },
-  { value: "open", label: "No exit logged" },
   { value: "away", label: "Turned away" },
+  { value: "early", label: "Came early" },
+  { value: "late", label: "Came late" },
+  { value: "nocode", label: "Left without a code" },
+  { value: "open", label: "No exit logged" },
 ] as const;
 
 export type LogStatus = (typeof LOG_STATUSES)[number]["value"];
 export type LogFilter = { from: string; to: string; q: string; status: LogStatus };
+
+// These are about this moment, so the dates don't apply to them.
+export const isAboutNow = (status: LogStatus) => status === "inside" || status === "overdue";
 
 const DEFAULT_DAYS = 30;
 

@@ -1,4 +1,4 @@
-import { describeValidWindow, type PassWindow } from "@/lib/time";
+import { describeValidWindow, formatHarareDate, formatTime12h, type PassWindow } from "@/lib/time";
 
 // ZvikoLabz, who build Vaultex, on WhatsApp: the number on zvikolabz.dev. A
 // manager's "Contact support" and the demo both go here. Residents and guards
@@ -18,9 +18,11 @@ export function buildPassMessage(
   residentName: string,
 ): string {
   const leaving = pass.pass_kind === "exit";
+  const sameDay = pass.pass_type === "recurring" || pass.valid_from === pass.valid_until;
+  const leaveBy = `${sameDay ? "" : `${formatHarareDate(pass.valid_until)}, `}${formatTime12h(pass.arrival_time_end)}`;
   return (
     `Hi ${pass.visitor_name}, here is your ${leaving ? "exit" : "visitor access"} code for ${estateName}: ${pass.code}\n\n` +
-    `Please show this code to the guard at the gate${leaving ? " when you leave" : ""}, ${describeValidWindow(pass)}.\n\n` +
+    `Please show this code to the guard at the gate${leaving ? " when you leave" : ""}, ${describeValidWindow(pass)}.${leaving ? "" : ` Please leave by ${leaveBy}.`}\n\n` +
     `Visiting: ${houseLabel} (${residentName})`
   );
 }

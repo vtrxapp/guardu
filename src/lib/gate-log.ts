@@ -3,10 +3,19 @@
 import { REASON_LABELS, type GateReason } from "@/lib/gate-check";
 import { isInside } from "@/lib/overview";
 import { formatHarareClockTime, harareIso } from "@/lib/time";
-import { formatPassCode, relativeDay } from "@/lib/visitors";
+import {
+  arrivedWhen,
+  describePunctuality,
+  dueOut,
+  GRACE_MINUTES,
+  lengthOfTime,
+  minutesOverdue,
+  type Clock,
+} from "@/lib/visit-times";
+import { formatPassCode, moment, relativeDay } from "@/lib/visitors";
 
 export const GATE_LOG_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_without_code, expected_in_at, expected_out_at, extended_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, visitor_name, visitor_phone, vehicle_plate, house:houses(label))";
 
 export type GateLogRow = {
   id: string;
@@ -14,6 +23,12 @@ export type GateLogRow = {
   reason: string | null;
   time_in: string;
   exit_confirmed_at: string | null;
+  /** Records only someone leaving, with no arrival to match. */
+  exit_only: boolean;
+  exit_without_code: boolean;
+  expected_in_at: string | null;
+  expected_out_at: string | null;
+  extended_until: string | null;
   visitor_name: string | null;
   visitor_phone: string | null;
   vehicle_plate: string | null;
@@ -50,7 +65,7 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
   let outcome: string;
   if (!allowed) {
     outcome = `Turned away, ${time}`;
-  } else if (row.pass?.pass_kind === "exit") {
+  } else if (row.exit_only) {
     // A standing exit pass with no arrival to match it to: the row records
     // the person leaving, so its time_in was never an arrival.
     outcome = `Left at ${time}`;
@@ -59,13 +74,17 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
   } else {
     outcome = `In at ${time}`;
   }
+  const note = allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null;
+  if (note && !row.exit_confirmed_at) outcome += `, ${note}`;
 
+  // The visit's own copy comes first: it says who came and where to on the
+  // day, whatever has happened to the pass or the household since.
   return {
     id: row.id,
-    name: row.pass?.visitor_name ?? row.visitor_name ?? "Unknown code",
-    house: row.pass?.house?.label ?? row.house?.label ?? "No house",
-    phone: row.pass?.visitor_phone ?? row.visitor_phone,
-    plate: row.pass?.vehicle_plate ?? row.vehicle_plate,
+    name: row.visitor_name ?? row.pass?.visitor_name ?? "Unknown code",
+    house: row.house?.label ?? row.pass?.house?.label ?? "No house",
+    phone: row.visitor_phone ?? row.pass?.visitor_phone ?? null,
+    plate: row.vehicle_plate ?? row.pass?.vehicle_plate ?? null,
     allowed,
     manual,
     outcome,
@@ -76,14 +95,14 @@ export function describeGateLogRow(row: GateLogRow): GateLogEntry {
 // The same log as the manager reads it: across days, with the code and the
 // guard, and with where each visitor is now.
 export const VISIT_SELECT =
-  "id, result, reason, time_in, exit_confirmed_at, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
+  "id, result, reason, time_in, exit_confirmed_at, exit_only, exit_without_code, expected_in_at, expected_out_at, extended_until, visitor_name, visitor_phone, vehicle_plate, house:houses(label), pass:visitor_passes(pass_kind, code, visitor_name, visitor_phone, vehicle_plate, house:houses(label)), guard:profiles!entry_log_guard_id_fkey(full_name)";
 
 export type VisitRow = Omit<GateLogRow, "pass"> & {
   pass: (NonNullable<GateLogRow["pass"]> & { code: string }) | null;
   guard: { full_name: string } | null;
 };
 
-export type VisitTone = "inside" | "gone" | "away";
+export type VisitTone = "inside" | "overdue" | "gone" | "away";
 
 export type VisitView = {
   id: string;
@@ -96,6 +115,10 @@ export type VisitView = {
   guard: string;
   /** e.g. "2:06 PM", or "Yesterday, 2:06 PM". */
   time: string;
+  /** When they were invited for, e.g. "10 AM to 2 PM". */
+  expected: string | null;
+  /** e.g. "20 min early". */
+  punctuality: string | null;
   tone: VisitTone;
   status: string;
   /** Anything worth knowing beyond the status itself. */
@@ -108,7 +131,16 @@ function dayAndTime(timestamp: string, today: string): string {
   return day === today ? time : `${relativeDay(day, today)}, ${time}`;
 }
 
-export function describeVisitRow(row: VisitRow, today: string): VisitView {
+// "10 AM to 2 PM", naming the last day of a visit that runs past the first.
+export function expectedTimes(row: Pick<GateLogRow, "expected_in_at" | "expected_out_at">, today: string): string | null {
+  if (!row.expected_in_at || !row.expected_out_at) return null;
+  const [inDay, outDay] = [row.expected_in_at, row.expected_out_at].map((at) => harareIso(at).slice(0, 10));
+  const until = outDay === inDay ? formatHarareClockTime(row.expected_out_at) : moment(row.expected_out_at, today);
+  return `${formatHarareClockTime(row.expected_in_at)} to ${until}`;
+}
+
+export function describeVisitRow(row: VisitRow, now: Clock): VisitView {
+  const { today } = now;
   const entry = describeGateLogRow(row);
   let tone: VisitTone = "gone";
   let status: string;
@@ -120,10 +152,23 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
   } else if (row.exit_confirmed_at) {
     const sameDay = harareIso(row.exit_confirmed_at).slice(0, 10) === harareIso(row.time_in).slice(0, 10);
     status = `Left ${sameDay ? formatHarareClockTime(row.exit_confirmed_at) : dayAndTime(row.exit_confirmed_at, today)}`;
-    if (row.pass?.pass_kind === "exit") detail = "No arrival logged";
+    const due = dueOut(row);
+    const over = due ? (Date.parse(row.exit_confirmed_at) - Date.parse(due)) / 60_000 : 0;
+    detail = row.exit_only
+      ? "No arrival logged"
+      : [over > GRACE_MINUTES ? `${lengthOfTime(over)} over` : null, row.exit_without_code ? "Signed out without a code" : null]
+          .filter(Boolean)
+          .join(". ") || null;
   } else if (isInside(row, today)) {
-    tone = "inside";
-    status = "Inside";
+    const due = dueOut(row);
+    const over = minutesOverdue(row, now);
+    tone = over > 0 ? "overdue" : "inside";
+    status = over > 0 ? `${lengthOfTime(over)} over` : "Inside";
+    detail = due
+      ? `${over > 0 ? "Due to leave" : "Leaves by"} ${moment(due, today)}`
+      : entry.manual
+        ? "Agreed by phone"
+        : null;
   } else {
     status = "Let in";
     detail = entry.manual ? "Agreed by phone" : row.pass ? "No exit logged" : null;
@@ -138,6 +183,8 @@ export function describeVisitRow(row: VisitRow, today: string): VisitView {
     code: row.pass ? formatPassCode(row.pass.code) : null,
     guard: row.guard?.full_name ?? "Unknown guard",
     time: dayAndTime(row.time_in, today),
+    expected: entry.allowed ? expectedTimes(row, today) : null,
+    punctuality: entry.allowed && !row.exit_only ? describePunctuality(arrivedWhen(row)) : null,
     tone,
     status,
     detail,
@@ -150,8 +197,8 @@ export function matchesSearch(row: VisitRow, search: string): boolean {
   if (!needle) return true;
   const squash = (text: string) => text.replace(/\s+/g, "");
   // Codes and plates get typed with or without the gap ("482 913").
-  const spaced = [row.pass?.visitor_name ?? row.visitor_name, row.pass?.house?.label ?? row.house?.label, row.guard?.full_name];
-  const packed = [row.pass?.code, row.pass?.vehicle_plate ?? row.vehicle_plate];
+  const spaced = [row.visitor_name ?? row.pass?.visitor_name, row.house?.label ?? row.pass?.house?.label, row.guard?.full_name];
+  const packed = [row.pass?.code, row.vehicle_plate ?? row.pass?.vehicle_plate];
   return (
     spaced.some((text) => text?.toLowerCase().includes(needle)) ||
     packed.some((text) => text && squash(text).toLowerCase().includes(squash(needle)))

@@ -23,6 +23,11 @@
   --color-bg: #ecede8;
   /* A step lighter than bg, for the manager's work area beside the sidebar. */
   --color-paper: #f6f7f3;
+  /* Where a visitor is: inside, and overdue or turned away. */
+  --color-inside: #e9f7b4;
+  --color-inside-ink: #354800;
+  --color-alert: #f7d9d6;
+  --color-alert-ink: #96190f;
 }
 
 @theme inline {

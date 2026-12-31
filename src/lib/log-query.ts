@@ -1,0 +1,119 @@
+import { fetchAll } from "@/lib/fetch-all";
+import { matchesSearch, VISIT_SELECT, type VisitRow } from "@/lib/gate-log";
+import { createClient } from "@/lib/supabase/server";
+import { addDays, harareDayRangeUtc, harareToday } from "@/lib/time";
+import { arrivedWhen, dueOut } from "@/lib/visit-times";
+import { isAboutNow, type LogFilter, type LogStatus } from "@/lib/log-filter";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+// Early and late are worked out from two times on the same row, which the
+// database can't compare for us, so those are narrowed down afterwards.
+const isWorkedOut = (status: LogStatus) => status === "early" || status === "late";
+
+function visitsQuery(supabase: Supabase, estateId: string, filter: LogFilter, select: string, head = false) {
+  let query = supabase.from("entry_log").select(select, { count: "exact", head }).eq("estate_id", estateId);
+  if (!isAboutNow(filter.status)) {
+    query = query
+      .gte("time_in", harareDayRangeUtc(filter.from).start)
+      .lt("time_in", harareDayRangeUtc(filter.to).end);
+  }
+
+  const recent = harareDayRangeUtc(addDays(harareToday(), -1)).start;
+  const now = new Date().toISOString();
+  const arrivals = () => query.eq("result", "allowed").eq("exit_only", false);
+  switch (filter.status) {
+    case "in":
+      return arrivals();
+    // Inside, overdue and "no exit logged" follow isInside in lib/overview.ts.
+    case "inside":
+      return arrivals()
+        .is("exit_confirmed_at", null)
+        .or(`expected_out_at.not.is.null,time_in.gte."${recent}"`);
+    case "overdue":
+      return arrivals()
+        .is("exit_confirmed_at", null)
+        .or(`extended_until.lt."${now}",and(extended_until.is.null,expected_out_at.lt."${now}")`);
+    case "open":
+      return arrivals().is("exit_confirmed_at", null).is("expected_out_at", null).lt("time_in", recent);
+    case "early":
+    case "late":
+      return arrivals().not("expected_in_at", "is", null);
+    case "nocode":
+      return arrivals().eq("exit_without_code", true);
+    case "left":
+      return query.not("exit_confirmed_at", "is", null);
+    case "away":
+      return query.eq("result", "denied");
+    default:
+      return query;
+  }
+}
+
+export type LogResult = {
+  rows: VisitRow[];
+  /** Everything that matches, however many rows were asked for. */
+  total: number;
+  turnedAway: number;
+};
+
+// Newest first. Without a search the database does the counting and only
+// hands over the rows that will be shown. A search looks across the pass,
+// the house and the guard at once, which has to happen here, over every
+// row in the period.
+export async function searchLog(estateId: string, filter: LogFilter, limit = Infinity): Promise<LogResult> {
+  const supabase = await createClient();
+  const page = (from: number, to: number) =>
+    visitsQuery(supabase, estateId, filter, VISIT_SELECT)
+      .order("time_in", { ascending: false })
+      .order("id")
+      .range(from, to)
+      .overrideTypes<VisitRow[], { merge: false }>();
+
+  if (filter.q || limit === Infinity || isWorkedOut(filter.status)) {
+    const matching = (await fetchAll<VisitRow>(page)).filter(
+      (row) =>
+        matchesSearch(row, filter.q) && (!isWorkedOut(filter.status) || arrivedWhen(row)?.kind === filter.status),
+    );
+    return {
+      rows: matching.slice(0, limit),
+      total: matching.length,
+      turnedAway: matching.filter((row) => row.result === "denied").length,
+    };
+  }
+
+  const [{ data, count, error }, { count: turnedAway, error: awayError }] = await Promise.all([
+    page(0, limit - 1),
+    visitsQuery(supabase, estateId, filter, "id", true).eq("result", "denied"),
+  ]);
+  if (error || awayError) throw new Error(`Could not load the log: ${(error ?? awayError)!.message}`);
+  return { rows: data ?? [], total: count ?? 0, turnedAway: turnedAway ?? 0 };
+}
+
+type Contact = { full_name: string; phone: string | null };
+export type InsideRow = VisitRow & {
+  /** Who agreed to a visit that came without a code. */
+  approver: Contact | null;
+  pass: (NonNullable<VisitRow["pass"]> & { resident: Contact | null }) | null;
+};
+
+const CONTACT = "full_name, phone";
+const INSIDE_SELECT = `${VISIT_SELECT.replace(
+  "pass:visitor_passes(",
+  `pass:visitor_passes(resident:profiles!visitor_passes_resident_id_fkey(${CONTACT}), `,
+)}, approver:profiles!entry_log_approved_by_fkey(${CONTACT})`;
+
+// Everyone inside right now and who to ring about them: longest overdue or
+// soonest to leave first, and those with no leaving time last.
+export async function loadInside(estateId: string): Promise<InsideRow[]> {
+  const supabase = await createClient();
+  const rows = await fetchAll<InsideRow>((from, to) =>
+    visitsQuery(supabase, estateId, { from: "", to: "", q: "", status: "inside" }, INSIDE_SELECT)
+      .order("time_in", { ascending: true })
+      .order("id")
+      .range(from, to)
+      .overrideTypes<InsideRow[], { merge: false }>(),
+  );
+  const due = (row: InsideRow) => Date.parse(dueOut(row) ?? "") || Infinity;
+  return rows.sort((a, b) => (due(a) === due(b) ? 0 : due(a) - due(b)));
+}

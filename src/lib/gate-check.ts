@@ -2,6 +2,8 @@
 // be tested on their own. Given a pass (or none) and today's Harare date,
 // time and day of week, this works out whether a code should be let
 // through, and if not, exactly why.
+import { GRACE_MINUTES, passSpan, wallMinutes } from "@/lib/visit-times";
+
 export type GateReason =
   | "not_found"
   | "wrong_direction"
@@ -50,15 +52,18 @@ export function evaluatePassValidity(
   if (pass.status === "used") return { ok: false, reason: "used" };
   if (isBlocked) return { ok: false, reason: "blocked" };
 
-  if (now.today < pass.valid_from) return { ok: false, reason: "not_yet_valid" };
   if (now.today > pass.valid_until) return { ok: false, reason: "expired" };
-
-  if (pass.pass_type === "recurring" && !(pass.recurring_days ?? []).includes(now.isoDow)) {
-    return { ok: false, reason: "not_yet_valid" };
+  if (pass.pass_type === "recurring") {
+    if (now.today < pass.valid_from) return { ok: false, reason: "not_yet_valid" };
+    if (!(pass.recurring_days ?? []).includes(now.isoDow)) return { ok: false, reason: "not_yet_valid" };
   }
 
-  if (now.time < pass.arrival_time_start.slice(0, 5)) return { ok: false, reason: "not_yet_valid" };
-  if (now.time > pass.arrival_time_end.slice(0, 5)) return { ok: false, reason: "expired" };
+  // A little early is fine; well before the agreed time is for the resident
+  // to decide. Nobody comes in after the time they were due to have left.
+  const { start, end } = passSpan(pass, now);
+  const minutes = wallMinutes(now.today, now.time);
+  if (minutes < start - GRACE_MINUTES) return { ok: false, reason: "not_yet_valid" };
+  if (minutes > end) return { ok: false, reason: "expired" };
 
   return { ok: true };
 }

@@ -28,7 +28,7 @@ export function VisitorRowLink({ row, showPlate = false }: { row: VisitorRow; sh
         />
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] leading-snug font-semibold break-words">{row.name}</span>
-          <span className="block text-[15px] leading-snug text-navy/65">
+          <span className={`block text-[15px] leading-snug ${row.overdue ? "font-medium text-danger" : "text-navy/65"}`}>
             {row.kind === "exit" ? "Going out. " : ""}
             {keepTimesTogether(row.when)}
           </span>

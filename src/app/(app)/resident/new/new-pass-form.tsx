@@ -8,6 +8,7 @@ import { DateField } from "@/components/date-field";
 import { Segmented } from "@/components/segmented";
 import { addDays } from "@/lib/time";
 import { describeInvite, firstName, initials, keepTimesTogether, laterNow, type Now } from "@/lib/visitors";
+import { DateTile, TimeTile } from "../schedule-fields";
 import { createPass, deleteSavedVisitor } from "./actions";
 
 type SavedVisitor = {
@@ -27,12 +28,25 @@ type EntryPass = {
 
 type Visitor = { name: string; phone: string; plate: string };
 type When = "today" | "tomorrow" | "pick" | "repeat";
-type Between = "day" | "afternoon" | "custom";
+type Quick = "day" | "afternoon" | "overnight";
+type Times = { start: string; end: string; leaveDate: string };
 
-const WINDOWS = {
-  day: { start: "08:00", end: "18:00" },
-  afternoon: { start: "14:00", end: "16:00" },
-};
+const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+// The usual visits, one tap each. For today they start from the hour it is
+// now, because nobody is coming at 8 AM once it's 2 PM. Null when there's
+// nothing left of it today.
+function quickTimes(quick: Quick, date: string, now: Now): Times | null {
+  const hour = date === now.today ? Number(now.time.slice(0, 2)) : 0;
+  if (quick === "overnight") {
+    return { start: clock(Math.max(18, hour)), end: "10:00", leaveDate: date ? addDays(date, 1) : "" };
+  }
+  if (quick === "afternoon") {
+    return hour >= 16 ? null : { start: clock(Math.max(14, hour)), end: "17:00", leaveDate: date };
+  }
+  if (hour >= 17) return { start: clock(hour), end: hour < 21 ? "22:00" : "23:59", leaveDate: date };
+  return { start: clock(Math.max(8, hour)), end: "18:00", leaveDate: date };
+}
 
 const DAYS = [
   { value: 1, short: "M", label: "Monday" },
@@ -107,13 +121,15 @@ export function NewPassForm({
   const [until, setUntil] = useState(() => addDays(now.today, 30));
   const [days, setDays] = useState<number[]>([]);
 
-  const eveningNow = { start: `${now.time.slice(0, 2)}:00`, end: now.time < "21:00" ? "22:00" : "23:59" };
-  const startsLate = when === "today" && now.time > WINDOWS.day.end;
-  const [between, setBetween] = useState<Between>(startsLate ? "custom" : "day");
-  const [custom, setCustom] = useState(startsLate ? eveningNow : WINDOWS.day);
-  const { start, end } = between === "custom" ? custom : WINDOWS[between];
-
   const date = when === "today" ? now.today : when === "tomorrow" ? addDays(now.today, 1) : pickedDate;
+
+  const [quick, setQuick] = useState<Quick | null>("day");
+  const [custom, setCustom] = useState<Times>({ start: "08:00", end: "18:00", leaveDate: "" });
+  // Only someone coming in, once, can stay on to another day.
+  const oneStay = when !== "repeat" && kind === "entry";
+  const chosen = (quick && quickTimes(quick, when === "repeat" ? "" : date, now)) || custom;
+  const { start, end } = chosen;
+  const leaveDate = oneStay ? chosen.leaveDate || date : date;
 
   // When a new day starts, "Tomorrow" becomes "Today" and keeps the date that
   // was chosen, while a "Today" that is over has to be chosen again. Returns
@@ -134,7 +150,7 @@ export function NewPassForm({
   });
 
   const summary = describeInvite(
-    { name: visitor.name, kind, repeat: when === "repeat", date, from, until, days, start, end },
+    { name: visitor.name, kind, repeat: when === "repeat", date, leaveDate, from, until, days, start, end },
     now,
   );
 
@@ -169,22 +185,39 @@ export function NewPassForm({
     }
   }
 
-  function chooseWhen(next: When) {
+  // Moving to another day keeps the times, and how many nights they stay.
+  function moveTo(next: When, nextPicked: string) {
     setEdited(true);
-    setWhen(next);
-    // Picking today after the usual hours means tonight, not 8 AM to 6 PM.
-    if (next === "today" && now.time > end) {
-      setCustom(eveningNow);
-      setBetween("custom");
+    const nextDate = next === "today" ? now.today : next === "tomorrow" ? addDays(now.today, 1) : nextPicked;
+    if (quick) {
+      if ((quick === "overnight" && next === "repeat") || !quickTimes(quick, nextDate, now)) setQuick("day");
+    } else if (date && nextDate && next !== "repeat" && custom.leaveDate) {
+      const nights = (Date.parse(custom.leaveDate) - Date.parse(date)) / 86_400_000;
+      setCustom({ ...custom, leaveDate: addDays(nextDate, Math.max(0, nights)) });
     }
+    setWhen(next);
+    setPickedDate(nextPicked);
   }
 
-  function chooseBetween(next: Between) {
-    setEdited(true);
-    // Start "Set time" from whatever was showing, so it's a nudge, not a restart.
-    if (next === "custom" && between !== "custom") setCustom(WINDOWS[between]);
-    setBetween(next);
+  function chooseKind(next: "entry" | "exit") {
+    if (next === "exit" && quick === "overnight") setQuick("day");
+    setKind(next);
   }
+
+  // Starts from whatever is showing, so it's a nudge, not a restart.
+  function setTimes(change: Partial<Times>) {
+    setEdited(true);
+    setCustom({ start, end, leaveDate, ...change });
+    setQuick(null);
+  }
+
+  const quickPicks = (
+    [
+      ["day", when === "today" && now.time >= "17:00" ? "This evening" : "All day"],
+      ["afternoon", "Afternoon"],
+      ["overnight", "Overnight"],
+    ] as const
+  ).filter(([value]) => (value === "overnight" ? oneStay : when === "repeat" || quickTimes(value, date, now)));
 
   return (
     <main className="flex flex-1 flex-col bg-bg text-navy">
@@ -226,7 +259,7 @@ export function NewPassForm({
               { value: "exit", label: "Going out" },
             ]}
             value={kind}
-            onChange={setKind}
+            onChange={chooseKind}
           />
           <input type="hidden" name="pass_kind" value={kind} />
 
@@ -344,7 +377,7 @@ export function NewPassForm({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className={legendClass}>When</legend>
+            <legend className={legendClass}>{kind === "exit" ? "When are they leaving?" : "When are they coming?"}</legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -358,7 +391,7 @@ export function NewPassForm({
                   key={value}
                   type="button"
                   aria-pressed={when === value}
-                  onClick={() => chooseWhen(value)}
+                  onClick={() => moveTo(value, pickedDate)}
                   className={choiceClass(when === value)}
                 >
                   {label}
@@ -366,18 +399,16 @@ export function NewPassForm({
               ))}
             </div>
             <input type="hidden" name="pass_type" value={when === "repeat" ? "recurring" : "one_visit"} />
-            {when === "today" || when === "tomorrow" ? <input type="hidden" name="visit_date" value={date} /> : null}
+            {when !== "repeat" ? <input type="hidden" name="visit_date" value={date} /> : null}
 
             {when === "pick" ? (
               <div className="mt-3">
-                <DateField
-                  name="visit_date"
-                  required
-                  min={now.today}
-                  defaultValue={pickedDate}
-                  onValueChange={setPickedDate}
+                <DateTile
                   label="Visit day"
-                  className="h-14 !border-0 px-4 text-[17px]"
+                  value={pickedDate}
+                  onChange={(picked) => moveTo("pick", picked)}
+                  today={now.today}
+                  min={now.today}
                 />
               </div>
             ) : null}
@@ -436,47 +467,50 @@ export function NewPassForm({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className={legendClass}>Between</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["day", "All day"],
-                  ["afternoon", "Afternoon"],
-                  ["custom", "Set time"],
-                ] as const
-              ).map(([value, label]) => (
+            <legend className="sr-only">Times</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <TimeTile
+                label={kind === "exit" ? "From" : "Arriving"}
+                value={start}
+                onChange={(time) => setTimes({ start: time })}
+              />
+              <TimeTile
+                label={kind === "exit" ? "Until" : "Leaving by"}
+                value={end}
+                onChange={(time) => setTimes({ end: time })}
+              />
+              {oneStay ? (
+                <div className="col-span-2">
+                  <DateTile
+                    label="Leaving on"
+                    value={leaveDate}
+                    onChange={(day) => setTimes({ leaveDate: day })}
+                    today={now.today}
+                    min={date || now.today}
+                    sameAs={date}
+                  />
+                </div>
+              ) : null}
+            </div>
+            <div role="group" aria-label="Usual visits" className="mt-3 flex flex-wrap gap-1.5">
+              {quickPicks.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  aria-pressed={between === value}
-                  onClick={() => chooseBetween(value)}
-                  className={choiceClass(between === value)}
+                  aria-pressed={quick === value}
+                  onClick={() => {
+                    setEdited(true);
+                    setQuick(value);
+                  }}
+                  className={choiceClass(quick === value)}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            {between === "custom" ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {(["start", "end"] as const).map((key) => (
-                  <label
-                    key={key}
-                    className="flex min-h-16 min-w-0 flex-col justify-center rounded-[20px] bg-white px-4 py-2 focus-within:ring-2 focus-within:ring-navy"
-                  >
-                    <span className="text-[13px] leading-tight text-navy/65">{key === "start" ? "From" : "Until"}</span>
-                    <input
-                      type="time"
-                      required
-                      value={custom[key]}
-                      onChange={(e) => setCustom({ ...custom, [key]: e.target.value })}
-                      className="w-full min-w-0 bg-transparent text-[17px] font-medium outline-none"
-                    />
-                  </label>
-                ))}
-              </div>
-            ) : null}
             <input type="hidden" name="arrival_time_start" value={start} />
             <input type="hidden" name="arrival_time_end" value={end} />
+            <input type="hidden" name="leave_date" value={leaveDate} />
           </fieldset>
         </div>
 

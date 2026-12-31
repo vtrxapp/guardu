@@ -195,24 +195,24 @@ describe.skipIf(!isLocal)("visit and household rules", () => {
 
     test("only the resident can extend, only forwards, and never sign out", async () => {
       const { data: visit } = await letIn(guard, await invite(ann, houseA));
-      const set = (who: Person, values: object) => who.client.from("entry_log").update(values).eq("id", visit.id).select("expected_out_at");
+      const set = (who: Person, values: object) => who.client.from("entry_log").update(values).eq("id", visit.id).select("extended_until");
       const later = new Date(Date.now() + 26 * 3600_000).toISOString();
-      expect((await set(ann, { expected_out_at: later })).data).toHaveLength(1);
+      expect((await set(ann, { extended_until: later })).data).toHaveLength(1);
       // Still possible after an exit code has been made.
       await must(set(ann, { exit_code: String(nextCode++), exit_code_generated_at: new Date().toISOString() }));
-      expect((await set(ann, { expected_out_at: later })).error).toBeNull();
-      expect((await set(ann, { expected_out_at: "2020-01-01T00:00:00Z" })).error?.message).toMatch(/extended/);
-      expect((await set(guard, { expected_out_at: later.replace("Z", "+00:01") })).error?.message).toMatch(/only the resident/);
+      expect((await set(ann, { extended_until: later })).error).toBeNull();
+      expect((await set(ann, { extended_until: "2020-01-01T00:00:00Z" })).error?.message).toMatch(/extended/);
+      expect((await set(guard, { extended_until: later.replace("Z", "+00:01") })).error?.message).toMatch(/only the resident/);
       expect((await set(ann, { exit_confirmed_at: later })).error?.message).toMatch(/cannot confirm/);
       // Someone else's visitor is simply not there.
-      expect((await set(ben, { expected_out_at: later })).data).toEqual([]);
+      expect((await set(ben, { extended_until: later })).data).toEqual([]);
     });
 
     test("history can't be rewritten or written in another guard's name", async () => {
       const id = await invite(ann, houseA);
       expect((await letIn(guard, id, { guard_id: guard2.id })).error?.message).toMatch(/row-level security/);
       const { data: visit } = await letIn(guard, id);
-      for (const values of [{ time_in: "2020-01-01T00:00:00Z" }, { visitor_name: "X" }, { house_id: houseB }, { result: "denied" }, { exit_only: true }]) {
+      for (const values of [{ time_in: "2020-01-01T00:00:00Z" }, { visitor_name: "X" }, { house_id: houseB }, { result: "denied" }, { exit_only: true }, { expected_out_at: "2030-01-01T00:00:00Z" }]) {
         expect((await guard.client.from("entry_log").update(values).eq("id", visit.id)).error?.message).toMatch(/append-only/);
       }
       expect((await manager.client.from("entry_log").delete().eq("id", visit.id).select("id")).data).toEqual([]);

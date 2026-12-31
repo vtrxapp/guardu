@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { axisStep, type ChartPoint } from "@/lib/overview";
-import { logHref } from "./log/filter";
+import { logHref } from "@/lib/log-filter";
 
 const WIDTH = 700;
 const HEIGHT = 210;

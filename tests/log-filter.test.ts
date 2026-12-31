@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { logHref, readLogFilter } from "@/app/(app)/manager/log/filter";
+import { logHref, readLogFilter } from "@/lib/log-filter";
 
 const read = (params: Record<string, string>) => readLogFilter((name) => params[name]);
 

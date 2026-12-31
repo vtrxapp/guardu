@@ -7,12 +7,13 @@ import { ShareQrButton } from "@/components/share-qr-button";
 import { requireProfile } from "@/lib/auth";
 import { STATUS_LABELS } from "@/lib/pass-status";
 import { createClient } from "@/lib/supabase/server";
-import { formatHarareDate, harareNowTime, harareToday } from "@/lib/time";
-import { describeDays, describeVisit, hasOpenVisit, relativeDay, timeRange, visitorGroup } from "@/lib/visitors";
+import { formatHarareDate, formatTime12h, harareIso, harareNowTime, harareToday } from "@/lib/time";
+import { describeDays, describeVisit, hasOpenVisit, moment, overdueBy, relativeDay, timeRange, visitorGroup } from "@/lib/visitors";
 import { buildPassMessage, buildWhatsAppLink } from "@/lib/whatsapp";
 import { PASS_COLUMNS, toVisitorPass } from "../../load-visitors";
 import { ExitCodeCard } from "./exit-code-card";
 import { PassControls } from "./pass-controls";
+import { StayCard } from "./stay-card";
 
 const leaf = "pointer-events-none fixed inset-y-0 z-40 w-[50.5%] bg-navy will-change-transform motion-reduce:hidden";
 
@@ -91,7 +92,12 @@ export default async function PassPage({
           ["Days", describeDays(pass.recurring_days)],
           ["Dates", `${formatHarareDate(pass.valid_from)} to ${formatHarareDate(pass.valid_until)}`],
         ] as [string, string][])),
-    [leaving ? "Can leave" : "Can arrive", timeRange(pass)],
+    ...(pass.pass_type === "one_visit" && pass.valid_until > pass.valid_from
+      ? ([
+          ["Arriving", formatTime12h(pass.arrival_time_start)],
+          ["Leaving by", `${formatHarareDate(pass.valid_until)}, ${formatTime12h(pass.arrival_time_end)}`],
+        ] as [string, string][])
+      : [[leaving ? "Can leave" : "Expected", timeRange(pass)] as [string, string]]),
     ...(linked ? [["Entry code", `Linked to ${linked.visitor_name}'s`] as [string, string]] : []),
   ];
 
@@ -131,6 +137,17 @@ export default async function PassPage({
           </h1>
           <p className="mt-2 text-[17px] leading-snug">{describeVisit(pass, now)}</p>
         </header>
+
+        {inside && pass.visit?.dueOutAt ? (
+          <StayCard
+            entryLogId={pass.visit.id}
+            visitorName={pass.visitor_name}
+            due={moment(pass.visit.dueOutAt, now.today)}
+            dueDate={harareIso(pass.visit.dueOutAt).slice(0, 10)}
+            overdue={overdueBy(pass, now)}
+            today={now.today}
+          />
+        ) : null}
 
         {hasOpenVisit(pass) && pass.visit ? (
           <ExitCodeCard
@@ -192,8 +209,14 @@ export default async function PassPage({
             <PassControls
               passId={pass.id}
               visitorName={pass.visitor_name}
-              start={pass.arrival_time_start.slice(0, 5)}
-              end={pass.arrival_time_end.slice(0, 5)}
+              schedule={{
+                date: pass.valid_from,
+                leaveDate: pass.valid_until,
+                start: pass.arrival_time_start.slice(0, 5),
+                end: pass.arrival_time_end.slice(0, 5),
+              }}
+              today={now.today}
+              repeat={pass.pass_type === "recurring"}
               leaving={leaving}
             />
           </>

@@ -1,12 +1,14 @@
 import { RealtimeRefresh } from "@/components/realtime-refresh";
+import { TimedRefresh } from "@/components/timed-refresh";
 import { requireProfile } from "@/lib/auth";
 import { describeVisitRow } from "@/lib/gate-log";
-import { formatHarareDateShort, harareToday } from "@/lib/time";
+import { formatHarareDateShort, harareNowTime, harareToday } from "@/lib/time";
 import { EmptyNote, PageHeader } from "../page-header";
 import { Visits } from "../visits";
-import { logHref, readLogFilter } from "./filter";
+import { isAboutNow, logHref, readLogFilter } from "@/lib/log-filter";
+import { LogTabs } from "./log-tabs";
 import { LogFilters } from "./log-filters";
-import { searchLog } from "./query";
+import { searchLog } from "@/lib/log-query";
 import { ShowMore } from "./show-more";
 
 const STEP = 50;
@@ -28,14 +30,20 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         ? "today"
         : `on ${formatHarareDateShort(filter.from)}`
       : `from ${formatHarareDateShort(filter.from)} to ${filter.to === today ? "today" : formatHarareDateShort(filter.to)}`;
-  const summary = `${count(total)} ${total === 1 ? "visit" : "visits"} ${dates}`;
+  const aboutNow = isAboutNow(filter.status);
+  const summary = aboutNow
+    ? `${count(total)} ${total === 1 ? "visitor" : "visitors"} ${filter.status === "overdue" ? "past their leaving time" : "inside now"}`
+    : `${count(total)} ${total === 1 ? "visit" : "visits"} ${dates}`;
   const next = Math.min(STEP, total - rows.length);
 
   return (
     <>
       <RealtimeRefresh table="entry_log" filter={`estate_id=eq.${profile.estate_id}`} />
+      {aboutNow ? <TimedRefresh /> : null}
 
-      <PageHeader title="Visitor log" note="Everyone who has been to the gate, newest first." />
+      <PageHeader title="Visitor log" note="Everyone who has been to the gate, newest first.">
+        <LogTabs />
+      </PageHeader>
 
       <section className="rounded-[26px] bg-white px-2 pt-5 pb-2">
         <LogFilters filter={filter} today={today} />
@@ -55,12 +63,14 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             <EmptyNote title="Nobody matches that">
               Try part of a name, a house or a number plate, or look further back.
             </EmptyNote>
+          ) : aboutNow ? (
+            <EmptyNote title={filter.status === "overdue" ? "Nobody is overdue" : "Nobody is inside"} />
           ) : (
             <EmptyNote title="No visits to show">Choose different dates, or show everyone.</EmptyNote>
           )
         ) : (
           <>
-            <Visits visits={rows.map((row) => describeVisitRow(row, today))} showCode />
+            <Visits visits={rows.map((row) => describeVisitRow(row, { today, time: harareNowTime() }))} showCode />
             {next > 0 && showing < 1000 ? (
               <ShowMore
                 href={`${logHref(filter)}&show=${showing + STEP}`}

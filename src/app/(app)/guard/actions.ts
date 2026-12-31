@@ -8,6 +8,8 @@ import { evaluatePassValidity, isVisitorBlocked, type GateReason } from "@/lib/g
 import { harareIsoDow, harareNowTime, harareToday, type PassWindow } from "@/lib/time";
 import { normalizePhone } from "@/lib/phone";
 import { sendPushToResident } from "@/lib/push";
+import { arrivingNow, describePunctuality, dueOut } from "@/lib/visit-times";
+import { visitTimes } from "@/lib/visitors";
 
 type PassDetails = {
   id: string;
@@ -21,11 +23,16 @@ type PassDetails = {
   valid_until: string;
   arrival_time_start: string;
   arrival_time_end: string;
+  /** e.g. "10 AM to 2 PM". */
+  expected: string;
+  /** e.g. "20 min early", or null when they're about on time. */
+  punctuality: string | null;
 };
 
 export type CheckCodeResult =
   | { status: "rate_limited" }
   | { status: "denied"; reason: GateReason; window?: PassWindow; usedAt?: string }
+  | { status: "already_inside"; pass: PassDetails; entryLogId: string; arrivedAt: string }
   | { status: "valid"; pass: PassDetails };
 
 async function requireGuard() {
@@ -112,11 +119,8 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
     isBlocked = isVisitorBlocked(blockedRows ?? [], pass.visitor_name, pass.vehicle_plate);
   }
 
-  const result = evaluatePassValidity(
-    pass,
-    isBlocked,
-    { today: harareToday(), time: harareNowTime(), isoDow: harareIsoDow() },
-  );
+  const now = { today: harareToday(), time: harareNowTime(), isoDow: harareIsoDow() };
+  const result = evaluatePassValidity(pass, isBlocked, now);
 
   if (!result.ok) {
     await supabase.from("code_check_attempts").insert({ estate_id: profile.estate_id, guard_id: profile.id });
@@ -161,22 +165,36 @@ export async function checkCode(rawCode: string): Promise<CheckCodeResult> {
   const house = Array.isArray(pass!.house) ? pass!.house[0] : pass!.house;
   const resident = Array.isArray(pass!.resident) ? pass!.resident[0] : pass!.resident;
 
-  return {
-    status: "valid",
-    pass: {
-      id: pass!.id,
-      visitor_name: pass!.visitor_name,
-      visitor_phone: pass!.visitor_phone,
-      vehicle_plate: pass!.vehicle_plate,
-      house_label: house?.label ?? "",
-      resident_name: resident?.full_name ?? null,
-      pass_type: pass!.pass_type as "one_visit" | "recurring",
-      valid_from: pass!.valid_from,
-      valid_until: pass!.valid_until,
-      arrival_time_start: pass!.arrival_time_start,
-      arrival_time_end: pass!.arrival_time_end,
-    },
+  const details: PassDetails = {
+    id: pass!.id,
+    visitor_name: pass!.visitor_name,
+    visitor_phone: pass!.visitor_phone,
+    vehicle_plate: pass!.vehicle_plate,
+    house_label: house?.label ?? "",
+    resident_name: resident?.full_name ?? null,
+    pass_type: pass!.pass_type as "one_visit" | "recurring",
+    valid_from: pass!.valid_from,
+    valid_until: pass!.valid_until,
+    arrival_time_start: pass!.arrival_time_start,
+    arrival_time_end: pass!.arrival_time_end,
+    expected: visitTimes(pass as Parameters<typeof visitTimes>[0], now.today),
+    punctuality: describePunctuality(arrivingNow(pass as Parameters<typeof arrivingNow>[0], now)),
   };
+
+  // A repeat visitor whose last exit was never recorded, or someone using a
+  // code that already let a person in. The guard can see which it is.
+  const { data: open } = await supabase
+    .from("entry_log")
+    .select("id, time_in")
+    .eq("pass_id", details.id)
+    .eq("result", "allowed")
+    .eq("exit_only", false)
+    .is("exit_confirmed_at", null)
+    .limit(1)
+    .maybeSingle();
+  if (open) return { status: "already_inside", pass: details, entryLogId: open.id, arrivedAt: open.time_in };
+
+  return { status: "valid", pass: details };
 }
 
 export type ConfirmEntryResult = { ok: true } | { ok: false; message: string };
@@ -282,6 +300,11 @@ export async function confirmEntry(passId: string, decision: "allow" | "deny"): 
         };
       }
     }
+    // The database allows one open visit per pass, so a second tablet (or a
+    // second tap) can't let the same visitor in twice.
+    if (logError.code === "23505") {
+      return { ok: false, message: "They have already been let in. Check the code again to see when." };
+    }
     return { ok: false, message: "Could not record this decision. Please try again." };
   }
   after(() =>
@@ -308,6 +331,7 @@ export type CheckExitCodeResult =
             houseLabel: string;
             vehiclePlate: string | null;
             arrivedAt: string;
+            dueOutAt: string | null;
           }
         | {
             kind: "standing_pass";
@@ -347,25 +371,25 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
 
   const { data: visit } = await supabase
     .from("entry_log")
-    .select("id, time_in, pass:visitor_passes(visitor_name, vehicle_plate, house:houses(label))")
+    .select("id, time_in, expected_out_at, extended_until, visitor_name, vehicle_plate, house:houses(label)")
     .eq("estate_id", profile.estate_id)
     .eq("exit_code", code)
     .is("exit_confirmed_at", null)
     .maybeSingle();
 
   if (visit) {
-    const pass = Array.isArray(visit.pass) ? visit.pass[0] : visit.pass;
-    const house = pass ? (Array.isArray(pass.house) ? pass.house[0] : pass.house) : null;
+    const house = Array.isArray(visit.house) ? visit.house[0] : visit.house;
 
     return {
       status: "valid",
       visit: {
         kind: "arrival",
         entryLogId: visit.id,
-        visitorName: pass?.visitor_name ?? "",
+        visitorName: visit.visitor_name ?? "",
         houseLabel: house?.label ?? "",
-        vehiclePlate: pass?.vehicle_plate ?? null,
+        vehiclePlate: visit.vehicle_plate,
         arrivedAt: visit.time_in,
+        dueOutAt: dueOut(visit),
       },
     };
   }
@@ -411,22 +435,28 @@ export async function checkExitCode(rawCode: string): Promise<CheckExitCodeResul
   };
 }
 
-async function confirmArrivalExit(entryLogId: string, guardId: string): Promise<ConfirmEntryResult> {
+// Records that someone who was let in has left: with the exit code the guard
+// has just checked, or without one when the visitor has none to show.
+async function recordExit(entryLogId: string, guardId: string, withoutCode: boolean): Promise<ConfirmEntryResult> {
   const supabase = await createClient();
 
   const { data: visit } = await supabase
     .from("entry_log")
-    .select("id, estate_id, exit_code, exit_confirmed_at, pass:visitor_passes(resident_id, visitor_name)")
+    .select("id, estate_id, exit_code, exit_confirmed_at, approved_by, visitor_name, pass:visitor_passes(resident_id)")
     .eq("id", entryLogId)
     .maybeSingle();
 
-  if (!visit || !visit.exit_code || visit.exit_confirmed_at) {
-    return { ok: false, message: "This visit could not be found or has already been marked as exited." };
+  if (!visit || visit.exit_confirmed_at || (!withoutCode && !visit.exit_code)) {
+    return { ok: false, message: "This visit could not be found, or they have already been signed out." };
   }
 
   const { data: updated, error } = await supabase
     .from("entry_log")
-    .update({ exit_confirmed_at: new Date().toISOString(), exit_confirmed_by: guardId })
+    .update({
+      exit_confirmed_at: new Date().toISOString(),
+      exit_confirmed_by: guardId,
+      ...(withoutCode ? { exit_without_code: true } : {}),
+    })
     .eq("id", entryLogId)
     .is("exit_confirmed_at", null)
     .select("id");
@@ -436,13 +466,14 @@ async function confirmArrivalExit(entryLogId: string, guardId: string): Promise<
   }
 
   const passInfo = Array.isArray(visit.pass) ? visit.pass[0] : visit.pass;
-  if (passInfo) {
+  const tell = passInfo?.resident_id ?? visit.approved_by;
+  if (tell) {
     const { data: estate } = await supabase.from("estates").select("name").eq("id", visit.estate_id).single();
     const estateName = estate?.name ?? "";
     after(() =>
-      sendPushToResident(passInfo.resident_id, {
+      sendPushToResident(tell, {
         title: "Visitor exited",
-        body: `${estateName}\n${passInfo.visitor_name} has left the estate.`,
+        body: `${estateName}\n${visit.visitor_name ?? "Your visitor"} has left the estate.`,
         url: "/resident",
       }),
     );
@@ -575,9 +606,15 @@ export async function confirmExit(
   const profile = await requireGuard();
 
   if (target.kind === "arrival") {
-    return confirmArrivalExit(target.entryLogId, profile.id);
+    return recordExit(target.entryLogId, profile.id, false);
   }
   return confirmStandingPassExit(target.exitPassId, profile.id, profile.estate_id);
+}
+
+// For someone leaving with no code to show, from the list of who is inside.
+export async function signOutWithoutCode(entryLogId: string): Promise<ConfirmEntryResult> {
+  const profile = await requireGuard();
+  return recordExit(entryLogId, profile.id, true);
 }
 
 export type HouseOption = { id: string; label: string };
@@ -602,7 +639,11 @@ export async function getHouseContacts(houseId: string): Promise<HouseContact[]>
     .from("profiles")
     .select("id, full_name, phone")
     .eq("house_id", houseId)
-    .eq("role", "resident");
+    .eq("role", "resident")
+    .is("deactivated_at", null)
+    // The main contact is the one to try first.
+    .order("is_primary_contact", { ascending: false })
+    .order("full_name");
   return data ?? [];
 }
 
@@ -657,6 +698,7 @@ export async function logManualEntry(input: {
     .eq("id", input.approvedByProfileId)
     .eq("house_id", input.houseId)
     .eq("role", "resident")
+    .is("deactivated_at", null)
     .maybeSingle();
   if (!approver) {
     return { ok: false, message: "Could not confirm that resident. Please try again." };

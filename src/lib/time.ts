@@ -184,6 +184,9 @@ export function describeValidWindow(pass: PassWindow): string {
   const start = formatTime12h(pass.arrival_time_start);
   const end = formatTime12h(pass.arrival_time_end);
 
+  if (pass.pass_type === "one_visit" && pass.valid_until > pass.valid_from) {
+    return `from ${formatHarareDate(pass.valid_from)}, ${start}, to ${formatHarareDate(pass.valid_until)}, ${end}`;
+  }
   if (pass.pass_type === "one_visit") {
     return `on ${formatHarareDate(pass.valid_from)}, between ${start} and ${end}`;
   }

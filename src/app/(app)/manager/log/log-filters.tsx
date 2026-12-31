@@ -7,7 +7,7 @@ import { DateField } from "@/components/date-field";
 import { SearchBox } from "@/components/search-box";
 import { ThreeDotLoader } from "@/components/three-dot-loader";
 import { addDays } from "@/lib/time";
-import { LOG_STATUSES, logHref, logQuery, readLogFilter, type LogFilter } from "./filter";
+import { isAboutNow, LOG_STATUSES, logHref, logQuery, readLogFilter, type LogFilter } from "@/lib/log-filter";
 
 const RANGES = [
   { label: "Today", back: 0 },
@@ -108,7 +108,8 @@ export function LogFilters({ filter, today }: { filter: LogFilter; today: string
         </a>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+      {/* Who is inside now has nothing to do with dates. */}
+      <div className={isAboutNow(draft.status) ? "hidden" : "flex flex-wrap items-center gap-x-2 gap-y-3"}>
         {RANGES.map(({ label, back }) => {
           const from = addDays(today, -back);
           const on = draft.to === today && draft.from === from;

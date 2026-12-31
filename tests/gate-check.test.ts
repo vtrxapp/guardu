@@ -67,6 +67,26 @@ describe("evaluatePassValidity", () => {
     expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: false, reason: "not_yet_valid" });
   });
 
+  test("up to half an hour early is fine, any earlier isn't", () => {
+    const pass = onePass({ arrival_time_start: "10:30", arrival_time_end: "18:00" });
+    expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: true });
+    expect(evaluatePassValidity(pass, false, { ...NOW, time: "09:59" })).toEqual({ ok: false, reason: "not_yet_valid" });
+  });
+
+  test("early still counts just before midnight", () => {
+    const pass = onePass({ valid_from: "2026-06-11", valid_until: "2026-06-11", arrival_time_start: "00:10" });
+    expect(evaluatePassValidity(pass, false, { ...NOW, time: "23:45" })).toEqual({ ok: true });
+  });
+
+  test("an overnight stay works from its first evening to its last morning", () => {
+    const pass = onePass({ valid_until: "2026-06-11", arrival_time_start: "18:00", arrival_time_end: "09:00" });
+    const on = (today: string, time: string) => evaluatePassValidity(pass, false, { today, time, isoDow: 3 });
+    expect(on("2026-06-10", "10:00")).toEqual({ ok: false, reason: "not_yet_valid" });
+    expect(on("2026-06-10", "23:00")).toEqual({ ok: true });
+    expect(on("2026-06-11", "08:00")).toEqual({ ok: true });
+    expect(on("2026-06-11", "09:01")).toEqual({ ok: false, reason: "expired" });
+  });
+
   test("arriving after the window closes is expired", () => {
     const pass = onePass({ arrival_time_start: "06:00", arrival_time_end: "09:00" });
     expect(evaluatePassValidity(pass, false, NOW)).toEqual({ ok: false, reason: "expired" });
